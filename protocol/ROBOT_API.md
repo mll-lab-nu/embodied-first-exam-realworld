@@ -162,15 +162,15 @@ python3 robot_service/service.py \
 
 驱动自己要有看门狗：0.5 秒内既没收到 `command()` 也没收到 `heartbeat()`，就让机器人停下。
 
-## 4. AI 怎么知道接口
+## 4. AI 的 prompt
+
+AI 收到的 `instruction.md` 由 `tools/make_task.py` 生成，分三层，格式见 [TASK_TEMPLATE.md](TASK_TEMPLATE.md)：
+- **任务**：任务目标和成功判定，所有实验室相同；
+- **场地**：实验室填的场地文件，只能填任务声明的项；
+- **机器人**：本服务的 `/spec`，自动生成接口用法、关节、相机和限位。
 
 ```bash
-python3 tools/make_instruction.py --spec <机器人 /spec 的 JSON> --task tasks/<任务>/task.md > tasks/<任务>/instruction.md
+python3 tools/make_task.py tasks/<任务> --site tasks/<任务>/sites/<实验室>.json --spec-url http://<机器人电脑>:8000/spec --out <输出目录>
 ```
-
-生成的 `instruction.md` 由三部分组成：
-- 任务内容（`task.md`）；
-- 规则（时限、步数、结束方式）；
-- 接口用法：本文第 1 节的 AI 版本，填入这台机器人的关节、相机和限位。
 
 AI 容器里有 `rw_client.py`，几行代码即可调用；不用它也可以直接发 HTTP 请求。任务的 `docker-compose.yaml` 用 `SIM_URL=http://<机器人电脑>:8000` 告诉 AI 地址。

@@ -11,7 +11,8 @@
 | `mujoco_cover_blocks/` | 仿真场景（双臂、三方块、三杯子、三相机 + 两台裁判相机）和驱动 |
 | `robot_pc.sh` | 启动假机器人电脑：AI 接口 `172.17.0.1:18000`，控制台 `127.0.0.1:18080` |
 | `test_agent.py` | 脚本化的测试 agent：只用公开接口看、动、结束，不解任务 |
-| `run_pipeline.sh` | 一键：启动假机器人电脑 → 按"复位完成" → Harbor 跑真实任务文件夹 → 显示记录 |
+| `spec.json` | 测试台的 `/spec`，用来生成仓库里的 `instruction.md` |
+| `run_pipeline.sh` | 一键：启动假机器人电脑 → 按"复位完成" → `make_task.py` 生成部署任务（场地文件默认参考场地，`RW_SITE=` 可换）→ Harbor 跑 → 显示记录 |
 
 ## 用法
 

@@ -21,6 +21,7 @@ class Driver:
           "robot": "arx-x5-bimanual",
           "control_hz": 25,
           "joints": [{"name": "left_joint1", "lo": -3.1, "hi": 3.1, "vmax": 2.0}, ...],  # the action vector, in order
+          "action_units": "rad; grippers 0 = closed .. 1 = open",   # optional, default "rad"
           "home": [0.0, ...],                                   # start pose, one value per joint
           "cameras": {                                          # cameras the AGENT may see
             "cam_head": {"resolution": [640, 480], "intrinsic_cv": [[fx, 0, cx], [0, fy, cy], [0, 0, 1]],

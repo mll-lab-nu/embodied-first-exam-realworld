@@ -316,7 +316,7 @@ class MujocoCoverBlocks(Driver):
         ws = {f"{s}_link6": {"x": [-0.75, 0.45] if s == "left" else [-0.45, 0.75], "y": [-0.6, 0.5],
                              "z": [round(z_lo, 3), 1.5]} for s in SIDES}
         return {"robot": "arx-x5-bimanual", "simulated": f"mujoco {mujoco.__version__} real2sim rig, {self.ic}",
-                "control_hz": self.control_hz, "joints": joints, "home": list(self.home), "cameras": cams,
+                "control_hz": self.control_hz, "joints": joints, "action_units": "rad; grippers 0 = closed .. 1 = open", "home": list(self.home), "cameras": cams,
                 "witness_cameras": list(WITNESS_CAMS), "witness_resolution": list(RES["witness"]),
                 "proprio": {"names": layout, "groups": groups}, "kinematics_links": [f"{s}_link6" for s in SIDES],
                 "world": {"frame": "x right (from the left arm to the right arm), y forward (away from the arms), z up;"
