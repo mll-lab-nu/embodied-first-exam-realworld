@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conformance test for a robot service (protocol/ROBOT_API.md). Run it from the AI host against a freshly started
+"""Conformance test for a robot service (docs/protocol/robot_api.md). Run it from the AI host against a freshly started
 service (operator has pressed "reset done"), with the robot at its start pose and people out of reach:
 
   python3 robot_service/conformance.py --url http://<robot-pc>:8000 [--finish]

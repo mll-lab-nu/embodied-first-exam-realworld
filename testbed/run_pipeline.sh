@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pipeline test: the real task folder, run by Harbor exactly as on a real robot, against the fake robot PC.
 #   1. start the fake robot PC (robot_pc.sh) — the AI container reaches it at 172.17.0.1:18000, nothing in between;
-#   2. make the lab's task with tools/make_task.py (site file + the robot's /spec; the robot PC goes in the allowlist),
+#   2. make the lab's task with scripts/make_task.py (site file + the robot's /spec; the robot PC goes in the allowlist),
 #      and for the oracle add the scripted test agent as solution/ (Harbor's oracle agent runs it in the AI container);
 #   3. harbor run; then show what the robot PC recorded.
 # Usage: testbed/run_pipeline.sh [trial id]
@@ -20,7 +20,7 @@ fi
 for i in $(seq 120); do curl -sf http://172.17.0.1:18000/spec >/dev/null && break; sleep 1; done
 curl -sf -X POST -H "X-Token: $TOKEN" -d '{"kind": "reset_done"}' http://127.0.0.1:18080/api/button >/dev/null   # the operator's button
 T=$R/tasks/robodojo/robodojo-cover-blocks-real   # the lab's deployment of the task: site file + this robot's /spec
-python3 "$R/tools/make_task.py" "$T" --site "${RW_SITE:-$T/sites/reference.md}" --spec-url http://172.17.0.1:18000/spec --out "$W/task"
+python3 "$R/scripts/make_task.py" "$T" --site "${RW_SITE:-$T/sites/reference.md}" --spec-url http://172.17.0.1:18000/spec --out "$W/task"
 if [ "${RW_AGENT:-oracle}" = oracle ]; then
   mkdir -p "$W/task/solution"; cp "$R/testbed/test_agent.py" "$W/task/solution/"
   printf '#!/bin/bash\npython3 /solution/test_agent.py\n' > "$W/task/solution/solve.sh"; chmod +x "$W/task/solution/solve.sh"
