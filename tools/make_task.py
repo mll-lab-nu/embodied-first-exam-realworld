@@ -2,14 +2,15 @@
 """Make a runnable real-robot task from three layers (protocol/TASK_TEMPLATE.md):
 
   task   tasks/<b>/<task>/template/{task.md,SOP.md}   the same for every lab: goal, success, procedure
-  site   tasks/<b>/<task>/sites/<lab>.json             one lab's scene: only the slots of site_schema.json, within range
+  site   tasks/<b>/<task>/sites/<lab>.md               one lab's scene: a table of the slots of site_schema.json
   robot  the robot service's /spec                     joints, cameras, API (automatic)
 
+  make_task.py TASK --new-site sites/<lab>.md                 a site form for a lab, filled with the reference values
   make_task.py TASK --site S                                  check the site file only
   make_task.py TASK --site S --spec SPEC|--spec-url URL --out DIR
                                                               a Harbor task for that lab: instruction.md, SOP.md, the
                                                               robot PC in the allowlist, the site and /spec recorded
-  make_task.py TASK --site sites/reference.json --spec testbed/spec.json --in-place | --check
+  make_task.py TASK --site sites/reference.md --spec testbed/spec.json --in-place | --check
                                                               the task folder's own SOP.md and instruction.md
 
 Templates: {{ expr }} where expr reads the site file, e.g. {{ blocks.spacing_mm / 10 }}. Standard library only.
@@ -19,7 +20,7 @@ import argparse, hashlib, json, os, re, shutil, sys, tomllib, urllib.parse, urll
 
 # ---------------------------------------------------------------- site layer: JSON Schema subset + cross-field checks
 class NS(dict):
-    __getattr__ = dict.__getitem__
+    __getattr__ = dict.get                                  # an empty optional slot reads as None
 
 
 def ns(v):
@@ -59,14 +60,89 @@ def validate(v, sch, path="site"):
     return errs
 
 
-def check_site(task, site):
-    sch = json.load(open(os.path.join(task, "site_schema.json")))
+def check_site(task, site, sch):
     errs = validate(site, sch)
     if not errs:
         for c in sch.get("x-checks", []):
             if not ev(c["expr"], site):
                 errs.append(f"{c['message']}  ({c['expr']})")
     return errs
+
+
+def leaves(sch, path=""):
+    """(dotted key, schema) of every slot, in schema order."""
+    for k, v in sch.get("properties", {}).items():
+        key = f"{path}.{k}" if path else k
+        yield from (leaves(v, key) if v.get("type") == "object" else [(key, v)])
+
+
+def show(v):
+    if isinstance(v, list):
+        return ", ".join(show(x) for x in v)
+    if isinstance(v, float) and v == int(v):
+        v = int(v)
+    return str(v).replace("-", "−") if isinstance(v, (int, float)) else str(v)
+
+
+def read_site(path, sch):
+    """The table of sites/<lab>.md -> nested dict, values typed by the schema. Rows: | `key` | value | ... |"""
+    flat, types, errs = {}, dict(leaves(sch)), []
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"\s*\|\s*`([\w.]+)`\s*\|([^|]*)\|", line)
+        if not m:
+            continue
+        key, raw = m.group(1), m.group(2).strip()
+        if raw == "":
+            continue                                        # empty = not given (fine for optional slots)
+        t = types.get(key, {})
+        try:
+            num = lambda x: (lambda f: int(f) if f == int(f) else f)(float(x.strip().replace("−", "-")))
+            flat[key] = ([num(x) for x in raw.split(",")] if t.get("type") == "array" else
+                         num(raw) if t.get("type") in ("number", "integer") else raw)
+        except ValueError:
+            errs.append(f"{key}: '{raw}' is not a number")
+    site = {}
+    for key, v in flat.items():
+        d = site
+        for k in key.split(".")[:-1]:
+            d = d.setdefault(k, {})
+        d[key.split(".")[-1]] = v
+    return site, errs
+
+
+def site_form(sch, site, name):
+    """sites/<lab>.md: one row per slot; the lab edits the 值 column only."""
+    rows = []
+    for key, t in leaves(sch):
+        v = ns(site)
+        for k in key.split("."):
+            v = (v or {}).get(k)
+        unit = t.get("x-unit", "")
+        sp = "" if unit in ("", "°") else " "
+        rng = (f"{show(t['minimum'])} ~ {show(t['maximum'])}{sp}{unit}" if "minimum" in t else
+               f"{t['minItems']} 个数，{unit}" if t.get("type") == "array" else
+               f"文字，≤ {t['maxLength']} 字符" if "maxLength" in t else "")
+        need = "" if key.split(".")[-1] in leaf_required(sch, key) else "（可空）"
+        rows.append(f"| `{key}` | {'' if v is None else show(v)} | {'★ ' if t.get('x-prompt') else ''}{t.get('description', '')}{need} | {rng} |")
+    checks = "\n".join(f"- {c['message']}" for c in sch.get("x-checks", []))
+    return f"""# 场地：{name}
+
+只改"值"一列。★ 的项会写进 AI 的 prompt，用英文填。数值的单位见"允许范围"一列，坐标系见任务 SOP 第 1 节。
+自查：`python3 tools/make_task.py <任务文件夹> --site <本文件>`
+
+| 项 | 值 | 说明 | 允许范围 |
+|---|---|---|---|
+{chr(10).join(rows)}
+
+另外要满足：
+{checks}
+"""
+
+
+def leaf_required(sch, key):
+    for k in key.split(".")[:-1]:
+        sch = sch["properties"][k]
+    return sch.get("required", [])
 
 
 def render(text, site):
@@ -227,13 +303,23 @@ def sha(b):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("task"); ap.add_argument("--site", required=True)
+    ap.add_argument("task"); ap.add_argument("--site"); ap.add_argument("--new-site")
     ap.add_argument("--spec"); ap.add_argument("--spec-url")
     g = ap.add_mutually_exclusive_group(); g.add_argument("--out"); g.add_argument("--in-place", action="store_true")
     g.add_argument("--check", action="store_true")
     a = ap.parse_args()
-    site_raw = open(a.site, "rb").read(); site = json.loads(site_raw)
-    errs = check_site(a.task, site)
+    sch = json.load(open(os.path.join(a.task, "site_schema.json")))
+    if a.new_site:
+        if os.path.exists(a.new_site):
+            sys.exit(f"{a.new_site} exists")
+        ref, _ = read_site(os.path.join(a.task, "sites", "reference.md"), sch)
+        name = os.path.splitext(os.path.basename(a.new_site))[0]; ref["site"]["name"] = name
+        open(a.new_site, "w", encoding="utf-8").write(site_form(sch, ref, name))
+        return print(f"wrote {a.new_site}: the reference values; change the 值 column, then check it with --site")
+    if not a.site:
+        sys.exit("--site or --new-site is needed")
+    site_raw = open(a.site, "rb").read(); site, errs = read_site(a.site, sch)
+    errs += check_site(a.task, site, sch)
     if errs:
         sys.exit("site file rejected:\n  " + "\n  ".join(errs))
     if not (a.out or a.in_place or a.check):
@@ -257,7 +343,7 @@ def main():
     for f, t in files.items():
         open(os.path.join(a.out, f), "w").write(t)
     os.makedirs(os.path.join(a.out, "deployment"))
-    open(os.path.join(a.out, "deployment", "site.json"), "wb").write(site_raw)
+    open(os.path.join(a.out, "deployment", "site.md"), "wb").write(site_raw)
     open(os.path.join(a.out, "deployment", "spec.json"), "wb").write(spec_raw)
     toml = open(os.path.join(a.out, "task.toml")).read()
     host = urllib.parse.urlsplit(a.spec_url).hostname if a.spec_url else None

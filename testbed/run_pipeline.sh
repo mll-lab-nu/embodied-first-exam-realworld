@@ -20,7 +20,7 @@ fi
 for i in $(seq 120); do curl -sf http://172.17.0.1:18000/spec >/dev/null && break; sleep 1; done
 curl -sf -X POST -H "X-Token: $TOKEN" -d '{"kind": "reset_done"}' http://127.0.0.1:18080/api/button >/dev/null   # the operator's button
 T=$R/tasks/robodojo/robodojo-cover-blocks-real   # the lab's deployment of the task: site file + this robot's /spec
-python3 "$R/tools/make_task.py" "$T" --site "${RW_SITE:-$T/sites/reference.json}" --spec-url http://172.17.0.1:18000/spec --out "$W/task"
+python3 "$R/tools/make_task.py" "$T" --site "${RW_SITE:-$T/sites/reference.md}" --spec-url http://172.17.0.1:18000/spec --out "$W/task"
 if [ "${RW_AGENT:-oracle}" = oracle ]; then
   mkdir -p "$W/task/solution"; cp "$R/testbed/test_agent.py" "$W/task/solution/"
   printf '#!/bin/bash\npython3 /solution/test_agent.py\n' > "$W/task/solution/solve.sh"; chmod +x "$W/task/solution/solve.sh"

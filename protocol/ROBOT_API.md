@@ -170,7 +170,7 @@ AI 收到的 `instruction.md` 由 `tools/make_task.py` 生成，分三层，格�
 - **机器人**：本服务的 `/spec`，自动生成接口用法、关节、相机和限位。
 
 ```bash
-python3 tools/make_task.py tasks/<任务> --site tasks/<任务>/sites/<实验室>.json --spec-url http://<机器人电脑>:8000/spec --out <输出目录>
+python3 tools/make_task.py tasks/<任务> --site tasks/<任务>/sites/<实验室>.md --spec-url http://<机器人电脑>:8000/spec --out <输出目录>
 ```
 
 AI 容器里有 `rw_client.py`，几行代码即可调用；不用它也可以直接发 HTTP 请求。任务的 `docker-compose.yaml` 用 `SIM_URL=http://<机器人电脑>:8000` 告诉 AI 地址。

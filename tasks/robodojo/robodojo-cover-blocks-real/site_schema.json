@@ -1,42 +1,42 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "robodojo-cover-blocks-real: one lab's site",
-  "description": "What a lab may set for this task. Everything else (goal, success, procedure) is the task's and the same everywhere. Slots marked (prompt) reach the AI; the rest only the SOP.",
+  "title": "robodojo-cover-blocks-real 的场地项",
+  "description": "实验室能改的项；其余（目标、成功判定、流程）各实验室相同。x-prompt = 写进 AI 的 prompt。实验室填的是 sites/<实验室>.md，由 tools/make_task.py 按本文件检查。",
   "type": "object",
   "additionalProperties": false,
   "required": ["site", "robot", "blocks", "cups", "head_camera", "wrist_camera"],
   "properties": {
     "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
-      "name": {"type": "string", "maxLength": 40, "description": "short id of the lab and setup, e.g. nu-arx-1"}}},
+      "name": {"type": "string", "maxLength": 40, "description": "场地编号，如 nu-arx-1"}}},
     "robot": {"type": "object", "additionalProperties": false,
       "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
-      "model": {"type": "string", "maxLength": 40, "description": "(prompt) arm model, e.g. ARX X5"},
-      "gripper": {"type": "string", "maxLength": 60, "description": "(prompt) e.g. parallel two-finger gripper"},
-      "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "description": "distance between the two arm bases"},
-      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator (Chinese ok)"},
-      "notes": {"type": "string", "maxLength": 300, "description": "(prompt) anything the AI must know about this robot that /spec cannot say; English; reviewed"}}},
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "机械臂型号（英文）"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "夹爪（英文），如 parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "x-unit": "mm", "description": "两臂底座间距"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "初始位姿，写给操作员"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "给 AI 的机器人补充说明（英文，需审核）"}}},
     "blocks": {"type": "object", "additionalProperties": false, "required": ["size_mm", "spacing_mm", "y_mm"], "properties": {
-      "size_mm": {"type": "number", "minimum": 22, "maximum": 30, "description": "(prompt) cube edge"},
-      "spacing_mm": {"type": "number", "minimum": 180, "maximum": 220, "description": "(prompt) centre to centre"},
-      "y_mm": {"type": "number", "minimum": -200, "maximum": -60, "description": "y of the block row (origin: see SOP)"}}},
+      "size_mm": {"type": "number", "minimum": 22, "maximum": 30, "x-unit": "mm", "x-prompt": true, "description": "方块边长"},
+      "spacing_mm": {"type": "number", "minimum": 180, "maximum": 220, "x-unit": "mm", "x-prompt": true, "description": "方块中心间距"},
+      "y_mm": {"type": "number", "minimum": -200, "maximum": -60, "x-unit": "mm", "description": "方块排的 y 坐标"}}},
     "cups": {"type": "object", "additionalProperties": false,
       "required": ["rim_diameter_mm", "base_diameter_mm", "height_mm", "offset_mm", "source"], "properties": {
-      "rim_diameter_mm": {"type": "number", "minimum": 60, "maximum": 90, "description": "(prompt) outer diameter at the rim"},
-      "base_diameter_mm": {"type": "number", "minimum": 40, "maximum": 80},
-      "height_mm": {"type": "number", "minimum": 60, "maximum": 90, "description": "(prompt)"},
-      "offset_mm": {"type": "number", "minimum": 80, "maximum": 120, "description": "(prompt) from each block towards the arms"},
-      "source": {"type": "string", "maxLength": 120, "description": "how the lab makes or buys them (SOP)"}}},
+      "rim_diameter_mm": {"type": "number", "minimum": 60, "maximum": 90, "x-unit": "mm", "x-prompt": true, "description": "杯口外径"},
+      "base_diameter_mm": {"type": "number", "minimum": 40, "maximum": 80, "x-unit": "mm", "description": "杯底直径"},
+      "height_mm": {"type": "number", "minimum": 60, "maximum": 90, "x-unit": "mm", "x-prompt": true, "description": "杯高"},
+      "offset_mm": {"type": "number", "minimum": 80, "maximum": 120, "x-unit": "mm", "x-prompt": true, "description": "杯子中心到方块中心（朝机械臂方向）"},
+      "source": {"type": "string", "maxLength": 120, "description": "杯子怎么做 / 买"}}},
     "head_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
-      "model": {"type": "string", "maxLength": 40},
-      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "description": "x, y, z"},
-      "pitch_deg": {"type": "number", "minimum": 20, "maximum": 75, "description": "down from horizontal, facing +y"}}},
+      "model": {"type": "string", "maxLength": 40, "description": "头部相机型号"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "头部相机位置 x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 20, "maximum": 75, "x-unit": "°", "description": "头部相机俯角（朝 +y，向下）"}}},
     "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
-      "model": {"type": "string", "maxLength": 40},
-      "mount": {"type": "string", "maxLength": 80, "description": "how it is mounted (SOP)"}}}
+      "model": {"type": "string", "maxLength": 40, "description": "腕部相机型号"},
+      "mount": {"type": "string", "maxLength": 80, "description": "腕部相机怎么装"}}}
   },
   "x-checks": [
-    {"expr": "cups.rim_diameter_mm - 8 >= 1.415 * blocks.size_mm + 10", "message": "a cup must fit over a block with 5 mm to spare (rim wall taken as 4 mm)"},
-    {"expr": "cups.offset_mm - cups.rim_diameter_mm / 2 - blocks.size_mm / 2 >= 20", "message": "at the start the cups must stand at least 20 mm clear of the blocks"},
-    {"expr": "blocks.spacing_mm - cups.rim_diameter_mm >= 50", "message": "two placed cups must stand at least 50 mm apart"}
+    {"expr": "cups.rim_diameter_mm - 8 >= 1.415 * blocks.size_mm + 10", "message": "杯子要能罩住方块，四周至少留 5 mm（杯壁按 4 mm 算）"},
+    {"expr": "cups.offset_mm - cups.rim_diameter_mm / 2 - blocks.size_mm / 2 >= 20", "message": "开始时杯子离方块至少 20 mm"},
+    {"expr": "blocks.spacing_mm - cups.rim_diameter_mm >= 50", "message": "两个放下的杯子之间至少 50 mm"}
   ]
 }
