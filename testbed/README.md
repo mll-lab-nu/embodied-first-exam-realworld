@@ -14,7 +14,7 @@ A MuJoCo cover-blocks scene that poses as a robot PC, to run the whole pipeline 
 | `robot_pc.sh` | starts the stand-in robot PC and waits until it answers: AI API `172.17.0.1:18000`, console `127.0.0.1:18080` |
 | `test_agent.py` | a scripted test agent: looks, moves and finishes through the public API only; does not solve the task |
 | `spec.json` | the testbed's `/spec`, used to generate the repository's `instruction.md` |
-| `run_pipeline.sh` | regression test of the whole pipeline: the steps of the [README quick start](../README.md#quick-start-the-whole-pipeline-without-a-robot) in one script, with the test agent (`RW_AGENT=codex RW_MODEL=...` for a real AI) |
+| `run_pipeline.sh` | regression test of the whole pipeline: the steps of the [README quick start](../README.md#quick-start-the-whole-pipeline-without-a-robot) in one script, with the test agent and the live board on 127.0.0.1:18090 (`RW_AGENT=codex RW_MODEL=...` for a real AI) |
 
 ## Usage
 

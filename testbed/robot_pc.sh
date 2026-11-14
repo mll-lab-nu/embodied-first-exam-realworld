@@ -13,7 +13,7 @@ docker rm -f rw-testbed-robotpc >/dev/null 2>&1 || true
 export RW_CONSOLE_TOKEN=$TOKEN; umask 077; echo "$TOKEN" > "$DATA/.console_token"; umask 022
 docker run -d --name rw-testbed-robotpc --cpus 6 -m 8g --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -p 172.17.0.1:18000:8000 -p 127.0.0.1:18080:8080 \
-  -e MUJOCO_GL=osmesa -e RW_CONSOLE_TOKEN -e RW_AGENT_WATCH -e PYTHONPATH=/opt/rw -v "$R":/opt/rw:ro -v "$DATA":/data/trials \
+  -e MUJOCO_GL=osmesa -e RW_CONSOLE_TOKEN -e RW_LIVE_BOARD -e PYTHONPATH=/opt/rw -v "$R":/opt/rw:ro -v "$DATA":/data/trials \
   rw-testbed-mujoco:local \
   python3 -u /opt/rw/robot_service/service.py \
     --driver testbed.mujoco_cover_blocks.driver:MujocoCoverBlocks --driver-args "{\"ic\": \"$IC\"}" \

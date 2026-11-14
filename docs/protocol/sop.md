@@ -14,7 +14,7 @@ Two roles; the same people may hold both:
 ┌──────────────────────────────── lab site ──────────────────────────────────────┐
 │  AI host (Linux + Docker, runs Harbor)                                         │
 │    AI container (agent under test) ──── LAN :8000 ────┐                        │
-│    agent_watch (read-only view of the AI container)   │                        │
+│    live board :8090 (watch the trial, chat)           │                        │
 │                                                       ▼                        │
 │  Robot PC: robot service :8000 (for the AI), operator console :8080, records   │
 │      ↕ every control period: joint targets / measured joints, images           │
@@ -24,7 +24,7 @@ Two roles; the same people may hold both:
 
 | Device | Runs | Network |
 |---|---|---|
-| AI host | Harbor (the AI container) and `agent_watch`. Linux x86_64 + Docker, no GPU needed; best kept separate from the robot PC | internet (model APIs, package registries) and port 8000 of the robot PC |
+| AI host | Harbor (the AI container) and the [live board](../live_board.md). Linux x86_64 + Docker, no GPU needed; best kept separate from the robot PC | internet (model APIs, package registries) and port 8000 of the robot PC |
 | Robot PC | the robot service: port 8000 for the AI, port 8080 for the operator console | same LAN as the AI host, no internet needed. 8000 open to the AI host only; 8080 to the lab's LAN only ([firewall example](robot_api.md#network)) |
 | Arms and cameras | execute joint targets, capture images | wired to the robot PC |
 | Judges' cameras | record the whole trial; never shown to the AI | connected to the robot PC |
@@ -57,11 +57,11 @@ Open `http://<robot PC>:8080/?token=<token>` in a browser (the token given to `s
   - its running processes;
   - the files it writes.
 
-  This comes from `agent_side/agent_watch.py` on the AI host, which reads Harbor's agent log (read-only). Pass its
-  address to the service with `--agent-watch`.
+  This comes from the [live board](../live_board.md) on the AI host, which reads Harbor's agent log (read-only).
+  Pass its address to the service with `--live-board`.
 
 **Talking with the AI** (assisted trials only: `"assistance": "chat"` in `service.json`)
-- **Operator → AI**: type in the console. The message arrives with the response to the AI's next API call; with the
+- **Operator → AI**: type in the console (or in the [live board](../live_board.md)). The message arrives with the response to the AI's next API call; with the
   hook in `agent_side/hooks/`, it enters the model's context at its next step.
 - **AI → operator**: the AI calls `POST /message`; the message shows on the console at once.
 - Every message is time-stamped. A trial with any operator message or pause is an "assisted trial", reported

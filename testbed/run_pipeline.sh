@@ -10,13 +10,12 @@ set -eu
 R=$(cd "$(dirname "$0")/.." && pwd); TRIAL=${1:-T-PIPE-$(date +%H%M%S)}
 W=${RW_WORK:-$R/testbed/runs/$TRIAL}; rm -rf "$W"; mkdir -p "$W"
 TOKEN=$(head -c 9 /dev/urandom | base64 | tr -d '/+='); export RW_CONSOLE_TOKEN=$TOKEN
-if [ "${RW_AGENT:-oracle}" != oracle ]; then   # the console's view of the AI container: agent_watch reads Harbor's agent log
-  python3 "$R/agent_side/agent_watch.py" --log "$W/jobs/*/*/agent/*.txt" --token "$TOKEN" --bind 127.0.0.1 --port 18798 \
-    > "$W/agent_watch.log" 2>&1 &
-  WATCH_PID=$!; trap 'kill $WATCH_PID 2>/dev/null' EXIT
-  export RW_AGENT_WATCH="http://127.0.0.1:18798/?token=$TOKEN"
-fi
+export RW_LIVE_BOARD="http://127.0.0.1:18090/?token=$TOKEN"   # the console's AI-container panel reads the live board
 "$R/testbed/robot_pc.sh" "$TRIAL"
+python3 "$R/live_board/live_board.py" --console http://127.0.0.1:18080 --jobs "$W/jobs" --token "$TOKEN" --port 18090 \
+  > "$W/live_board.log" 2>&1 &
+BOARD_PID=$!; trap 'kill $BOARD_PID 2>/dev/null' EXIT
+echo "live board: http://127.0.0.1:18090/?token=<the console token, testbed/trials/.console_token>"
 curl -sf -X POST -H "X-Token: $TOKEN" -d '{"kind": "reset_done"}' http://127.0.0.1:18080/api/button >/dev/null   # the operator's button
 T=$R/tasks/robodojo/robodojo-cover-blocks-real   # the lab's deployment of the task: site file + this robot's /spec
 python3 "$R/scripts/make_task.py" "$T" --site "${RW_SITE:-$T/sites/reference.md}" --spec-url http://172.17.0.1:18000/spec \

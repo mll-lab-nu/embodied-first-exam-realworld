@@ -74,13 +74,13 @@ async function poll(){
 }
 setInterval(poll,700);poll();
 function tab(b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['tr','pr','fi'].forEach(id=>$(id).style.display=id===b.dataset.t?'':'none')}
-// AI container: served read-only by agent_watch.py on the AI host
+// AI container: from the live board on the AI host (live_board/live_board.py), read-only
 let toff=0;
 async function watch(){
-  if(!CFG.agent_watch){$('tr').textContent='agent_watch on the AI host is not configured (--agent-watch URL)';return}
-  const [W0,WT='']=CFG.agent_watch.split('?token='), W=W0.replace(/\/$/,''), q='token='+encodeURIComponent(WT);
-  try{const j=await (await fetch(`${W}/api/transcript?off=${toff}&${q}`)).json();toff=j.off;
-    j.items.forEach(it=>add($('tr'),`<span class="t">${it.t?hms(it.t):''}</span> <span class="${it.kind==='tool'?'tool':it.kind==='assistant'?'agent':'t'}">[${it.kind}]</span> ${esc(it.text)}`));
+  if(!CFG.live_board){$('tr').textContent='The live board is not configured (service.py --live-board URL?token=...).';return}
+  const [W0,WT='']=CFG.live_board.split('?token='), W=W0.replace(/\/$/,''), q='token='+encodeURIComponent(WT);
+  try{const j=await (await fetch(`${W}/api/transcript?since=${toff}&${q}`)).json();toff=j.next;
+    j.items.filter(it=>it.kind!=='image').forEach(it=>add($('tr'),`<span class="t">${it.t?hms(it.t):''}</span> <span class="${it.kind==='tool'?'tool':it.kind==='assistant'?'agent':'t'}">[${it.kind}${it.name?' '+esc(it.name):''}]</span> ${esc(it.text.length>1500?it.text.slice(0,1500)+' …':it.text)}`));
     $('pr').textContent=(await (await fetch(`${W}/api/procs?${q}`)).json()).text;
     $('fi').textContent=(await (await fetch(`${W}/api/files?${q}`)).json()).text;
   }catch(err){}

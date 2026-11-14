@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live board</title>
+<style>
+:root{--bg:#f3f2ee;--fg:#1c1c1a;--mut:#6d6c66;--card:#fff;--line:#e0dfd8;--soft:#f7f6f2;--acc:#2f5fd0;--live:#d33a2c;--ok:#2d8a4e;--warn:#b7791f;
+  --think:#7a5bb5;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--fg:#e9e8e4;--mut:#9b9a94;--card:#1f1f22;--line:#34343a;--soft:#26262a;--acc:#86a8ff;--live:#ff6b5e;
+  --ok:#6fd08f;--warn:#e3b341;--think:#b9a0ec}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.onair{display:inline-flex;align-items:center;gap:6px;font-weight:700;letter-spacing:.08em;font-size:12px;padding:3px 9px;border-radius:4px;border:1.5px solid var(--mut);color:var(--mut)}
+.onair i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.onair.on{border-color:var(--live);color:var(--live)}.onair.on i{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.title{font-weight:650;font-size:16px}.sub{color:var(--mut);font-size:13px}
+.chip{padding:2px 10px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:13px}
+.spacer{flex:1}
+.clock{font:600 22px/1 var(--mono);font-variant-numeric:tabular-nums}
+.meter{width:140px}.meter b{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter b i{display:block;height:100%;background:var(--acc)}
+.meter span{font-size:12px;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding:14px 16px;align-items:start}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.col{display:grid;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.card h2{flex-wrap:wrap;margin:0 0 10px;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);display:flex;gap:8px;align-items:center}
+.card h2 .spacer{flex:1}
+.view{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:4/3}
+.view img{width:100%;height:100%;object-fit:contain;display:block}
+.cap{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:22px}
+.cap span{background:var(--soft);border:1px solid var(--line);font-size:12px;padding:1px 8px;border-radius:4px}
+.empty{display:grid;place-items:center;color:#aaa;height:100%;font-size:13px;text-align:center;padding:16px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button,.btn{font:inherit;font-size:13px;padding:3px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.tabs button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
+.strip button{flex:0 0 auto;width:86px;padding:0;border:2px solid transparent;border-radius:5px;background:#000;cursor:pointer;position:relative}
+.strip button.on{border-color:var(--acc)}
+.strip img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:3px}
+.strip small{position:absolute;left:2px;bottom:2px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:0 4px;border-radius:3px}
+.cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.cams figure{margin:0}.cams img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:5px;display:block}
+.cams figcaption{font-size:12px;color:var(--mut);margin-top:2px}.tag{font-size:11px;color:var(--warn)}
+.feed{height:min(68vh,760px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.it{border-left:3px solid var(--line);padding:2px 0 2px 10px;min-width:0}
+.it .h{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);display:flex;gap:8px}
+.it .h time{font-weight:400;letter-spacing:0;text-transform:none}
+.it .b{white-space:pre-wrap;word-break:break-word}
+.it.thinking{border-color:var(--think)}.it.thinking .b{color:var(--think);font-style:italic}
+.it.assistant{border-color:var(--acc)}.it.assistant .b{font-size:14.5px}
+.it.tool{border-color:var(--ok)}.it.tool .b,.it.result .b,.it.log .b{font:12.5px/1.45 var(--mono)}
+.it.tool .b{background:var(--soft);padding:6px 8px;border-radius:5px}
+.it.result summary{cursor:pointer;color:var(--mut);font-size:12px}.it.result.err{border-color:var(--live)}
+.it.result .b{max-height:320px;overflow:auto;background:var(--soft);padding:6px 8px;border-radius:5px;margin-top:4px}
+.it.log .b{color:var(--mut)}.it .b code{font:12.5px var(--mono);background:var(--soft);padding:0 3px;border-radius:3px}.it.image img{max-width:min(100%,360px);border-radius:5px;cursor:zoom-in;display:block;margin-top:4px}
+.more{border:0;background:none;color:var(--acc);cursor:pointer;padding:0;font:inherit;font-size:12px}
+.mono{font:12px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;height:min(68vh,760px);overflow:auto;margin:0}
+.chat{height:240px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:85%;padding:6px 10px;border-radius:10px;white-space:pre-wrap;word-break:break-word}
+.msg.agent{align-self:flex-start;background:var(--soft);border:1px solid var(--line)}
+.msg.people{align-self:flex-end;background:var(--acc);color:#fff}
+.msg small{display:block;font-size:11px;opacity:.75}
+.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+input{font:inherit;padding:7px 9px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-width:0}
+#msg{flex:1}#who{width:120px}
+.note{color:var(--mut);font-size:12.5px;margin:6px 0 0}
+.calls{font:12px/1.5 var(--mono);height:min(68vh,760px);overflow:auto}
+.calls div{border-bottom:1px dotted var(--line);padding:1px 0}.calls .ev{color:var(--warn)}.calls .bad{color:var(--live)}
+#err{color:var(--live);font-size:12px}
+dialog{border:0;padding:0;background:transparent;max-width:96vw}dialog img{max-width:96vw;max-height:92vh;display:block}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+</style></head><body>
+<header>
+  <span class="onair" id="onair"><i></i>LIVE</span>
+  <div><div class="title" id="task">Live board</div><div class="sub" id="who-run">connecting…</div></div>
+  <span class="chip" id="status">…</span>
+  <span class="spacer"></span>
+  <div class="meter"><b><i id="stepbar" style="width:0"></i></b><span id="steps">steps</span></div>
+  <div style="text-align:right"><div class="clock" id="clock">--:--</div><span class="sub">time left</span></div>
+</header>
+<main>
+<div class="col">
+  <section class="card">
+    <h2>What the AI sees <span class="spacer"></span><span class="tabs" id="vcams"></span>
+      <button class="btn" id="follow-view" title="Show each new image as it arrives">● live</button></h2>
+    <div class="view" id="view"><div class="empty">No images yet. They appear when the AI calls /observe or /submit.</div></div>
+    <div class="cap" id="vcap"></div>
+    <div class="strip" id="strip"></div>
+  </section>
+  <section class="card">
+    <h2>Robot cameras, live</h2>
+    <div class="cams" id="cams"></div>
+  </section>
+</div>
+<div class="col">
+  <section class="card">
+    <h2><span class="tabs" id="rtabs">
+      <button class="on" data-t="feed">Thinking</button><button data-t="calls">Robot calls</button>
+      <button data-t="procs">Processes</button><button data-t="files">Files</button></span>
+      <span class="spacer"></span><button class="btn" id="follow-feed">● follow</button></h2>
+    <div class="feed" id="feed"><div class="note" id="feed-empty">Waiting for the agent's log…</div></div>
+    <div class="calls" id="calls" hidden></div>
+    <pre class="mono" id="procs" hidden></pre><pre class="mono" id="files" hidden></pre>
+  </section>
+  <section class="card">
+    <h2>Chat with the AI</h2>
+    <div class="chat" id="chat"></div>
+    <div class="row"><input id="who" placeholder="Your name" maxlength="40"><input id="msg" placeholder="Message to the AI" maxlength="2000"><button class="btn" id="send">Send</button></div>
+    <p class="note" id="chat-note"></p><div id="err"></div>
+  </section>
+</div>
+</main>
+<dialog id="zoom"><img id="zoom-img" alt=""></dialog>
+<script>
+const TOKEN=new URLSearchParams(location.search).get('token')||'', TQ='token='+encodeURIComponent(TOKEN);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const md=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>');   // bold and code only
+const hms=t=>t?new Date(t*1000).toLocaleTimeString([], {hour12:false}):'';
+const ago=t=>{const s=Math.max(0,Date.now()/1000-t);return s<60?`${Math.round(s)} s ago`:`${Math.floor(s/60)} min ago`};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const idx={transcript:0,calls:0,events:0,messages:0,views:0};
+let cfg=null, views=[], vcam=null, pinned=null, followView=true, followFeed=true, built='', tab='feed', agentTrial=null;
+
+// ---------- what the AI sees
+function showView(){
+  const w=pinned?views.find(v=>v.id===pinned):views[views.length-1];
+  if(!w){return}
+  const cams=w.cameras; if(!cams.includes(vcam))vcam=cams[0];
+  $('vcams').innerHTML=cams.map(c=>`<button class="${c===vcam?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('view').innerHTML=`<img alt="${esc(vcam)}" src="/api/view/${w.id}/${encodeURIComponent(vcam)}.jpg?${TQ}">`;
+  $('vcap').innerHTML=`<span>${esc(w.path)}</span><span>step ${w.step}</span><span>${w.n_frames} frame${w.n_frames>1?'s':''} returned, the last shown</span><span data-t="${w.t}">${ago(w.t)}</span>`;
+  document.querySelectorAll('#strip button').forEach(b=>b.classList.toggle('on',+b.dataset.id===w.id));
+}
+$('vcams').onclick=e=>{const c=e.target.dataset.c;if(c){vcam=c;showView()}};
+$('strip').onclick=e=>{const b=e.target.closest('button');if(!b)return;pinned=+b.dataset.id;followView=false;$('follow-view').textContent='○ live';showView()};
+$('follow-view').onclick=()=>{followView=!followView;pinned=null;$('follow-view').textContent=followView?'● live':'○ live';if(followView)showView()};
+function addViews(list){
+  for(const w of list){views.push(w);
+    const c=w.cameras.includes(vcam)?vcam:w.cameras[0], b=document.createElement('button');b.dataset.id=w.id;
+    b.innerHTML=`<img loading="lazy" alt="" src="/api/view/${w.id}/${encodeURIComponent(c)}.jpg?${TQ}"><small>${w.step}</small>`;$('strip').appendChild(b);
+    while($('strip').children.length>60)$('strip').firstChild.remove();}
+  if(views.length>60)views=views.slice(-60);
+  if(list.length&&followView){pinned=null;showView();$('strip').scrollLeft=1e9}
+}
+setInterval(()=>document.querySelectorAll('[data-t]').forEach(s=>{if(s.tagName==='SPAN')s.textContent=ago(+s.dataset.t)}),1000);
+
+// ---------- live cameras
+function buildCams(){
+  const agentCams=new Set(cfg.agent_cameras||[]);
+  $('cams').innerHTML=cfg.cameras.map(c=>`<figure><img alt="${esc(c)}" src="/stream/${encodeURIComponent(c)}.mjpg?${TQ}">
+    <figcaption>${esc(c)} ${agentCams.has(c)?'':'<span class="tag">judges only, never shown to the AI</span>'}</figcaption></figure>`).join('');
+}
+
+// ---------- thinking feed
+const LABEL={thinking:'thinking',assistant:'says',tool:'runs',result:'output',image:'looks at',log:'log'};
+function item(it){
+  const d=document.createElement('div');d.className='it '+it.kind+(it.error?' err':'');
+  const head=`<div class="h">${LABEL[it.kind]||it.kind}${it.name?' · '+esc(it.name):''}${it.exit!=null?' · exit '+esc(it.exit):''}<time>${hms(it.t)}</time></div>`;
+  if(it.kind==='result'){
+    const n=(it.text.match(/\n/g)||[]).length+1;
+    d.innerHTML=head+`<details${it.error?' open':''}><summary>${n} line${n>1?'s':''}</summary><div class="b">${esc(it.text)}</div></details>`;
+  }else if(it.kind==='image'){
+    d.innerHTML=head+`<img src="${esc(it.image)}?${TQ}" alt="image the agent opened">`;
+  }else{
+    const long=it.text.length>900&&it.kind!=='assistant';
+    d.innerHTML=head+`<div class="b">${md(long?it.text.slice(0,900)+' …':it.text)}</div>`+(long?'<button class="more">show all</button>':'');
+    if(long)d.querySelector('.more').onclick=e=>{d.querySelector('.b').innerHTML=md(it.text);e.target.remove()};
+  }
+  return d;
+}
+function addFeed(items){
+  if(!items.length)return; const f=$('feed'); $('feed-empty')?.remove();
+  for(const it of items)f.appendChild(item(it));
+  while(f.children.length>1500)f.firstChild.remove();
+  if(followFeed)f.scrollTop=f.scrollHeight;
+}
+$('feed').addEventListener('scroll',()=>{const f=$('feed'),bottom=f.scrollHeight-f.scrollTop-f.clientHeight<40;if(followFeed!==bottom){followFeed=bottom;$('follow-feed').textContent=bottom?'● follow':'○ follow'}});
+$('follow-feed').onclick=()=>{followFeed=true;$('feed').scrollTop=1e9;$('follow-feed').textContent='● follow'};
+$('feed').addEventListener('click',e=>{if(e.target.tagName==='IMG'){$('zoom-img').src=e.target.src;$('zoom').showModal()}});
+$('view').addEventListener('click',e=>{if(e.target.tagName==='IMG'){$('zoom-img').src=e.target.src;$('zoom').showModal()}});
+$('zoom').onclick=()=>$('zoom').close();
+
+// ---------- robot calls, processes, files
+function addCalls(calls,events){
+  const el=$('calls'),bottom=el.scrollHeight-el.scrollTop-el.clientHeight<40;
+  const rows=[...calls.map(c=>({t:c.t,h:`${esc(c.method)} ${esc(c.path)} → <span class="${c.status>=400?'bad':''}">${c.status}</span> · step ${c.step}${c.error?' · '+esc(c.error):''}`})),
+              ...events.map(e=>({t:e.t,h:`<span class="ev">[${esc(e.ev)}]</span> ${esc(JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k])=>k!=='t'&&k!=='ev'))))}`}))].sort((a,b)=>a.t-b.t);
+  for(const r of rows){const d=document.createElement('div');d.innerHTML=`<span class="sub">${hms(r.t)}</span> ${r.h}`;el.appendChild(d)}
+  while(el.children.length>2000)el.firstChild.remove();
+  if(bottom)el.scrollTop=el.scrollHeight;
+}
+$('rtabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;
+  document.querySelectorAll('#rtabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  for(const id of ['feed','calls','procs','files'])$(id).hidden=id!==t;$('follow-feed').hidden=t!=='feed';side()};
+async function side(){if(tab!=='procs'&&tab!=='files')return;
+  try{$(tab).textContent=(await (await fetch(`/api/${tab}?${TQ}`)).json()).text||''}catch(e){}}
+setInterval(side,3000);
+
+// ---------- chat
+function addChat(msgs){
+  const el=$('chat');
+  for(const m of msgs){const d=document.createElement('div'),ai=m.from==='agent';d.className='msg '+(ai?'agent':'people');
+    d.innerHTML=`<small>${ai?'AI':'to the AI'} · ${hms(m.t)}</small>${esc(m.text)}`;el.appendChild(d)}
+  if(msgs.length)el.scrollTop=el.scrollHeight;
+}
+$('who').value=store.get('live_board_name')||'';
+async function send(){
+  const text=$('msg').value.trim();if(!text)return;store.set('live_board_name',$('who').value.trim());
+  try{const r=await fetch('/api/message?'+TQ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,from:$('who').value.trim()})});
+    const j=await r.json();if(j.ok){$('msg').value='';$('err').textContent=''}else $('err').textContent=j.error||'not sent';}
+  catch(e){$('err').textContent='not sent: '+e}
+}
+$('send').onclick=send;$('msg').onkeydown=e=>{if(e.key==='Enter')send()};
+
+// ---------- header
+function header(j){
+  const s=j.state||{},e=s.episode||{},a=j.agent||{};
+  $('task').textContent=(cfg&&cfg.task)||'Live board';
+  $('who-run').textContent=[cfg&&cfg.trial,a.name,a.model].filter(Boolean).join(' · ')||'';
+  const running=s.started&&!e.done;
+  $('onair').classList.toggle('on',!!running);
+  $('status').textContent=j.error&&!s.episode?'robot console unreachable':!s.started?'setting the scene':e.done?`ended: ${e.reason}${s.final&&s.final.operator_verdict?' · '+s.final.operator_verdict:''}`:
+    s.waiting_reset?'the operator is resetting the scene':s.paused?'paused':'running';
+  if(e.time_left_s!=null){const t=Math.max(0,Math.round(e.time_left_s));$('clock').textContent=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`}
+  if(e.steps_used!=null){const tot=e.steps_used+e.steps_left;$('steps').textContent=`steps ${e.steps_used} / ${tot}`;$('stepbar').style.width=(100*e.steps_used/Math.max(1,tot))+'%'}
+  const chat=j.chat;$('msg').disabled=$('send').disabled=$('who').disabled=!chat;
+  $('chat-note').textContent=chat?'Your message reaches the AI with its next robot call. Every message is logged; a trial with messages is an assisted trial, scored separately.'
+    :(cfg&&cfg.assistance==='none')?'Official trial: watch only. Chat works only in assisted trials ("assistance": "chat" in service.json).'
+    :j.role==='view'?'This link is watch-only.':'';
+}
+
+async function poll(){
+  try{
+    const q=Object.entries(idx).map(([k,v])=>`${k}=${v}`).join('&');
+    const j=await (await fetch(`/api/feed?${q}&${TQ}`)).json();
+    if(j.config&&j.config.trial&&cfg&&cfg.trial&&j.config.trial!==cfg.trial){        // a new trial on the robot PC
+      views=[];pinned=null;$('strip').innerHTML='';$('vcap').innerHTML='';$('calls').innerHTML='';$('chat').innerHTML='';
+      $('view').innerHTML='<div class="empty">New trial: no images yet.</div>'}
+    if(j.agent&&j.agent.trial&&agentTrial&&j.agent.trial!==agentTrial)$('feed').innerHTML='';   // a new agent run
+    if(j.agent&&j.agent.trial)agentTrial=j.agent.trial;
+    if(j.config&&j.config.cameras&&JSON.stringify(j.config.cameras)!==built){cfg=j.config;buildCams();built=JSON.stringify(j.config.cameras)}
+    if(j.config)cfg=j.config;
+    for(const k of ['transcript','calls','events','messages'])idx[k]=j[k].next;
+    addFeed(j.transcript.items);addCalls(j.calls.items,j.events.items);addChat(j.messages.items);
+    if(j.views.length){idx.views=j.views[j.views.length-1].id;addViews(j.views)}
+    header(j);$('err').textContent=j.error?('source: '+j.error):'';
+  }catch(e){$('who-run').textContent='live board unreachable'}
+  setTimeout(poll,1000);
+}
+poll();
+</script></body></html>

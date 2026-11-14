@@ -188,16 +188,16 @@ The operator opens `http://<robot PC>:8080/?token=<TOKEN>`.
 | `--console-token` | `$RW_CONSOLE_TOKEN` | required: the operator console's password |
 | `--port`, `--bind` | `8000`, `0.0.0.0` | the AI's API |
 | `--console-port`, `--console-bind` | `8080`, `127.0.0.1` | the operator console; `--console-bind 0.0.0.0` to open it from another computer on the LAN |
-| `--agent-watch URL` | `$RW_AGENT_WATCH` | the console's view of the AI container (`agent_side/agent_watch.py` on the AI host) |
+| `--live-board URL` | `$RW_LIVE_BOARD` | the [live board](../live_board.md)'s link with its token, for the console's AI-container panel |
 | `--start` | off | press "Reset done" at start; tests only |
 
 ### Network
 
 The API has no password: only the AI host may reach port 8000, and only the lab's LAN may reach port 8080. For
-example, with `ufw` on the robot PC (AI host 192.168.1.20, lab LAN 192.168.1.0/24):
+example, with `ufw` on the robot PC (AI host 192.168.1.30, lab LAN 192.168.1.0/24):
 
 ```bash
-sudo ufw allow from 192.168.1.20 to any port 8000 proto tcp
+sudo ufw allow from 192.168.1.30 to any port 8000 proto tcp
 sudo ufw deny 8000/tcp
 sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
 sudo ufw deny 8080/tcp

@@ -3,14 +3,14 @@
 
   port 8000  the AI's API: /spec /observe /submit /finish (+ /reset /message /kinematics)        (--bind, default 0.0.0.0)
   port 8080  the operator console (token): cameras, robot state, the AI's calls, chat, trial buttons, the AI container
-             view                                                                          (--console-bind, default 127.0.0.1)
+             view; also the data source of the live board (live_board/)                  (--console-bind, default 127.0.0.1)
 
 The robot is reached only through a Driver (driver.py). Usage:
   python3 service.py --driver pkg.module:Class [--driver-args JSON] --task service.json --trial T-0001 --data /data/trials
-                     --console-token TOKEN [--bind ADDR] [--console-bind ADDR] [--agent-watch URL]
+                     --console-token TOKEN [--bind ADDR] [--console-bind ADDR] [--live-board URL]
 """
 from __future__ import annotations
-import argparse, base64, csv, importlib, io, json, os, sys, threading, time, traceback
+import argparse, base64, collections, csv, importlib, io, json, os, sys, threading, time, traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 import numpy as np
@@ -103,6 +103,7 @@ class Trial:
         self.end_request = None; self.started = False; self.waiting_reset = False; self.resets = 0
         self.paused = False; self.paused_s = 0.0; self.interventions = []; self.messages = []; self.delivered = 0
         self.target = None; self.calls = 0; self.final = None; self.verdict = None; self.note = None
+        self.views = collections.deque(maxlen=60); self.n_views = 0   # the last images each /observe or /submit returned to the AI
         self.time_limit = float(task["time_limit_s"]); self.step_limit = int(task["step_limit"])
         self.n_resets = int(task.get("resets", 0)); self.assistance = task.get("assistance", "none")
         self.max_chunk_s = float(task.get("max_chunk_s", 10)); self.max_images = int(task.get("max_images_per_call", 600))
@@ -177,6 +178,14 @@ class Trial:
                 poses[c] = (L2C @ np.linalg.inv(T))[:3].round(5).tolist()
         return {"t": round(time.time() - (self.t_start or time.time()), 3), "step": self.steps, "state": list(map(float, st["proprio"])),
                 "images": {c: base64.b64encode(jpeg(imgs[c])).decode() for c in cams}, "camera_poses": poses}, st
+
+    def keep_view(self, path, frames):
+        """Keep what the AI just received (the last frame of the call, per camera) for the console and the live board."""
+        with self.lock:
+            self.n_views += 1
+            self.views.append({"id": self.n_views, "t": round(time.time(), 3), "path": path, "step": self.steps,
+                               "n_frames": len(frames), "cameras": list(frames[-1]["images"]),
+                               "jpeg": {c: base64.b64decode(b) for c, b in frames[-1]["images"].items()}})
 
     # ---------------------------------------------------------------- ending
     def request_end(self, reason, detail=None):
@@ -485,7 +494,7 @@ def make_api(T: Trial):
             frames = []; stopped = None
             if n and not T.done:
                 frames, stopped, _ = T.run(np.repeat(T.target[None], n, 0), cams, fps)
-            fr, st = T.frame(cams); frames.append(fr)
+            fr, st = T.frame(cams); frames.append(fr); T.keep_view("/observe", frames)
             return self.reply(200, {"frames": frames, "stopped": stopped, "state": fr["state"]})
 
         def ep_submit(self, b):
@@ -512,7 +521,7 @@ def make_api(T: Trial):
                     rows.append(prev + (r - prev) * s / k)
                 prev = r
             frames, stopped, n_done = T.run(np.array(rows), cams, fps)
-            fr, _ = T.frame(cams); frames.append(fr)
+            fr, _ = T.frame(cams); frames.append(fr); T.keep_view("/submit", frames)
             return self.reply(200, {"executed_rows": n_done // k, "clipped": clipped, "stopped": stopped, "frames": frames,
                                     "state": fr["state"]})
 
@@ -614,7 +623,7 @@ class Recorder:
 
 
 # -------------------------------------------------------------------- operator console (port 8080)
-def make_console(T: Trial, R: Recorder, token: str, agent_watch: str):
+def make_console(T: Trial, R: Recorder, token: str, live_board: str):
     page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "console.html"), encoding="utf-8").read()
 
     class C(BaseHTTPRequestHandler):
@@ -636,10 +645,28 @@ def make_console(T: Trial, R: Recorder, token: str, agent_watch: str):
             if not self.ok():
                 return self.send(401, "text/plain", "token required: open /?token=...".encode())
             path = urlsplit(self.path).path
+            cfg = {"live_board": live_board, "cameras": R.cams, "agent_cameras": T.agent_cams, "assistance": T.assistance,
+                   "trial": T.trial_id, "task": T.task.get("name"), "record_fps": R.fps}
             if path == "/":
-                cfg = json.dumps({"agent_watch": agent_watch, "cameras": R.cams, "assistance": T.assistance, "trial": T.trial_id,
-                                  "task": T.task.get("name")})
-                return self.send(200, "text/html; charset=utf-8", page.replace("__CONFIG__", cfg).encode())
+                return self.send(200, "text/html; charset=utf-8", page.replace("__CONFIG__", json.dumps(cfg)).encode())
+            if path == "/api/config":
+                return self.js(cfg)
+            if path == "/api/views":                       # what the AI received: newest last
+                try:
+                    since = int((parse_qs(urlsplit(self.path).query).get("since") or ["0"])[0])
+                except ValueError:
+                    since = 0
+                with T.lock:
+                    return self.js({"views": [{k: v for k, v in w.items() if k != "jpeg"} for w in T.views if w["id"] > since]})
+            if path.startswith("/api/view/") and path.endswith(".jpg"):   # /api/view/<id>/<camera>.jpg
+                vid, _, cam = path[len("/api/view/"):-len(".jpg")].partition("/")
+                with T.lock:
+                    j = next((w["jpeg"].get(cam) for w in T.views if str(w["id"]) == vid), None)
+                return self.send(200, "image/jpeg", j) if j else self.send(404, "text/plain", b"no such view")
+            if path.startswith("/api/snapshot/") and path.endswith(".jpg"):  # the latest recorder frame of one camera
+                with R.cond:
+                    j = R.latest.get(path[len("/api/snapshot/"):-len(".jpg")])
+                return self.send(200, "image/jpeg", j) if j else self.send(404, "text/plain", b"no frame yet")
             if path == "/api/state":
                 st = T.d.read()
                 return self.js({"episode": T.episode(), "started": T.started, "waiting_reset": T.waiting_reset, "paused": T.paused,
@@ -692,7 +719,8 @@ def main():
     ap.add_argument("--console-port", type=int, default=8080)
     ap.add_argument("--console-bind", default="127.0.0.1", help="the console's address (0.0.0.0: the lab LAN)")
     ap.add_argument("--console-token", default=os.environ.get("RW_CONSOLE_TOKEN", ""), help="required (or $RW_CONSOLE_TOKEN)")
-    ap.add_argument("--agent-watch", default=os.environ.get("RW_AGENT_WATCH", ""))
+    ap.add_argument("--live-board", default=os.environ.get("RW_LIVE_BOARD", ""),
+                    help="the live board's URL with its token, for the console's AI-container panel")
     ap.add_argument("--start", action="store_true", help="press reset-done at start (tests only)")
     a = ap.parse_args()
     if not a.console_token:
@@ -734,7 +762,7 @@ def main():
     threading.Thread(target=heartbeat, daemon=True).start()
     if a.start:
         T.operator("reset_done")
-    con = ThreadingHTTPServer((a.console_bind, a.console_port), make_console(T, R, a.console_token, a.agent_watch))
+    con = ThreadingHTTPServer((a.console_bind, a.console_port), make_console(T, R, a.console_token, a.live_board))
     threading.Thread(target=con.serve_forever, daemon=True).start()
     print(f"[robot] console on {a.console_bind}:{a.console_port}", flush=True)
     print(f"[robot] {API} trial {a.trial} on {a.bind}:{a.port}" + ("" if T.started else "; waiting for reset done"), flush=True)

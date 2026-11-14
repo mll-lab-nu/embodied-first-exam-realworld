@@ -16,7 +16,7 @@ Only two things are defined:
 flowchart LR
   subgraph AIH["AI host: Linux + Docker"]
     HB["Harbor<br/>runs the lab's task"] --> AC["AI container<br/>agent under test"]
-    AW["agent_watch.py<br/>read-only view of the AI"]
+    LB["live_board.py<br/>live page: what the AI sees,<br/>thinks and does; chat"]
   end
   subgraph RPC["Robot PC"]
     SV["service.py<br/>API :8000, console :8080, records"]
@@ -35,13 +35,14 @@ flowchart LR
   DR --> CAM
   DR --> WIT
   OP -- "console: Reset done, Fail, Void" --> SV
-  AW -. "shown in the console" .-> SV
+  LB -. "console API" .-> SV
+  VW(["viewers"]) --> LB
   SV -- "trial folder" --> JG
   classDef lab fill:#fde2c8,stroke:#d9822b,color:#000
   classDef ours fill:#e3e8ef,stroke:#7a8699,color:#000
   classDef ext fill:#ffffff,stroke:#7a8699,color:#000
   class DR,ARM,CAM,WIT,OP lab
-  class AC,AW,SV ours
+  class AC,LB,SV ours
   class HB ext
 ```
 
@@ -103,6 +104,16 @@ RW_ROBOT_URL=http://172.17.0.1:18000 harbor run -p runs/testbed/task -a codex -m
   testbed's own check is in the trial folder, `testbed/trials/T-0001/final.json` (`checker`).
 - Each trial needs a new trial id and a new `--out` folder: `testbed/robot_pc.sh T-0002`, ..., `--out runs/testbed/task2`.
 
+### 4. Watch it live
+
+```bash
+# in a second terminal, before harbor run: prints a link to open in a browser
+RW_CONSOLE_TOKEN=$(cat testbed/trials/.console_token) python3 live_board/live_board.py --console http://127.0.0.1:18080 --jobs runs/testbed/jobs
+```
+
+The [live board](docs/live_board.md) shows what the AI sees, its reasoning and commands, the cameras, and a chat with
+the AI (assisted trials).
+
 More in [testbed/README.md](testbed/README.md).
 
 ## Run on your robot
@@ -116,10 +127,12 @@ prompt are provided. Step by step, with a minimal example and flowcharts: [docs/
 | Path | Content |
 |---|---|
 | [docs/lab_guide.md](docs/lab_guide.md) | what a lab implements, a minimal example, setup and trial flowcharts |
+| [docs/live_board.md](docs/live_board.md) | the live board: watch a trial and chat with the AI |
 | [docs/protocol/](docs/protocol/README.md) | the protocol: robot API, operating procedure, task template, trial sheet |
 | `robot_service/` | the ready-made robot service: `service.py` (API + operator console), `driver.py` (the driver contract), `conformance.py` (API conformance test), `fake_driver.py` (a driver without hardware) |
 | `examples/` | `my_driver.py` (a driver skeleton to copy), `fake_arm.json` (task settings for the fake arm) |
-| `agent_side/` | the AI host side: `rw_client.py` (client in the AI container), `agent_watch.py` (console view of the AI container), `hooks/` (operator messages into the model's context) |
+| `live_board/` | the live board: a web page on the AI host that shows a running trial and carries the chat |
+| `agent_side/` | the AI container side: `rw_client.py` (the AI's client), `hooks/` (operator messages into the model's context) |
 | `scripts/make_task.py` | builds a lab's runnable task: prompt, SOP, Harbor configuration |
 | `testbed/` | a MuJoCo stand-in for a robot PC, to test the whole pipeline |
 | `tasks/<benchmark>/<task>/` | one folder per real-robot task: `README.md` overview, `SOP.md` operator procedure, `instruction.md` the AI's prompt |
