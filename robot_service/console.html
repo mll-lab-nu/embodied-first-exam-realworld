@@ -31,7 +31,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <div class="card"><h3>Trial buttons</h3>
     <div class="row">
       <button class="main" onclick="btn('reset_done')">Reset done</button>
-      <button class="guide" onclick="btn('pause')">Pause</button><button class="guide" onclick="btn('resume')">Resume</button>
+      <button onclick="btn('pause')">Pause</button><button onclick="btn('resume')">Resume</button>
       <button class="bad" onclick="if(confirm('Mark this trial as failed and end it?'))btn('fail',prompt('Reason')||'')">Fail</button>
       <button class="bad" onclick="if(confirm('Void this trial (cause not the AI)?'))btn('void',prompt('Reason')||'')">Void</button>
       <button class="bad" onclick="if(confirm('The AI program exited without calling /finish: end the episode now? The end state is judged.'))btn('agent_stopped',prompt('Note')||'')">End (AI stopped)</button>
@@ -53,7 +53,7 @@ const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>]/g,c=>({
 const hms=t=>new Date(t*1000).toLocaleTimeString();
 $('trial').textContent=`${CFG.task||''} · ${CFG.trial}`;
 const guide=CFG.assistance!=='none';
-$('assist').textContent=guide?`Assisted trial (${CFG.assistance}): every pause and message is logged as an intervention and scored separately.`:'Official trial: view only; pause and chat are disabled.';
+$('assist').textContent=guide?`Assisted trial (${CFG.assistance}): every message is logged as an intervention and scored separately. Pause holds the robot (the clock keeps running) and is not an intervention.`:'Official trial: no chat. Pause holds the robot (the clock keeps running) and is not an intervention.';
 document.querySelectorAll('.guide').forEach(b=>b.disabled=!guide);$('msg').disabled=!guide;
 $('cams').innerHTML=CFG.cameras.map(c=>`<figure><img src="/stream/${c}.mjpg?token=${encodeURIComponent(TOKEN)}"><figcaption>${c}</figcaption></figure>`).join('');
 async function btn(kind,text=''){const r=await fetch('/api/button',{method:'POST',headers:H,body:JSON.stringify({kind,text})});const j=await r.json();if(!j.ok)alert(j.error||'failed')}

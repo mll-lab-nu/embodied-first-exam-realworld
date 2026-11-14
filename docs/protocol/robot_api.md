@@ -153,7 +153,7 @@ Every successful response except `/spec` carries it:
    | `events.jsonl` | buttons, faults, start and end |
    | `messages.jsonl` | the messages between the operator and the AI (assisted trials) |
    | `video/<camera>.mjpeg`, `video/<camera>.jsonl` | every camera for the whole trial, the judges' cameras included, with a timestamp per frame |
-   | `final.json` | why it ended, steps and time used, interventions, the operator's verdict |
+   | `final.json` | why it ended, steps and time used, pauses, interventions (messages), the operator's verdict |
 
 5. **One service start per trial.** Start the service with a new trial id for every trial; it refuses a trial id whose
    folder exists. It first waits for the operator's "Reset done"; until then the motion endpoints return 503.
@@ -211,7 +211,7 @@ sudo ufw deny 8080/tcp
 | `resets` | how many times the AI may call `/reset` |
 | `max_chunk_s`, `max_images_per_call` | limits of one `/observe` or `/submit` |
 | `cameras` | the cameras the AI may use (default: all the driver's cameras) |
-| `assistance` | `none` for official trials; anything else (e.g. `chat`) enables chat and Pause |
+| `assistance` | `none` for official trials; anything else (e.g. `chat`) enables chat |
 | `record_fps`, `record_after_end_s` | the recordings' frame rate, and how long they go on after the end |
 | `reset_timeout_s` | how long a `/reset` may wait for the operator |
 | `required_proprio` | state groups the task needs from the driver (e.g. `tcp_pose` for a judging tool); the service refuses to start without them |
