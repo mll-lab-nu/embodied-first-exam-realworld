@@ -40,8 +40,8 @@ CLI
   python rcb_brush.py selftest --instance instance.json [--traj traj.npz]
   (graders only, with rcb_brush_score.py: make-instance, make-agent-instance, score)
 
-Python (what the unlimited agent gets)
---------------------------------------
+Python (what the privileged agent gets)
+---------------------------------------
   from rcb_brush import Session
   s = Session(instance="/app/instance.json")
   p = s.primitives()                  # thin wrappers of the low-level action: move_tip, move_joints, hold, set_joint_targets, ik, fk
@@ -51,7 +51,7 @@ Python (what the unlimited agent gets)
   s.render_frame("canvas_cam"); s.render_grid(); s.render_video(actions, path)
   s.record_start(); ...; a = s.record_stop(); s.replay(a); s.save_trajectory(a, path)
   s.camera_info(); s.render_depth("canvas_cam")                  # calibration + mounting; z-depth (m) pixel-aligned with render_frame
-  s.robot_spec(); s.kinematics_spec(); s.kinematics(req)         # the robot's spec sheet; stateless FK / IK (= the limited /kinematics)
+  s.robot_spec(); s.kinematics_spec(); s.kinematics(req)         # the robot's spec sheet; stateless FK / IK (= the standard mode's /kinematics)
   s.joint_velocities(); s.joint_efforts()                        # measured joint velocities; PD drive-effort estimate
 """
 from __future__ import annotations
@@ -96,13 +96,6 @@ MAX_TIP_SPEED = 0.25                 # m/s, standard-mode ee_pose rows
 TOL_MM = 1.0                         # boundary tolerance of the score
 ENV_ID = "RCB-BrushCanvas-v1"
 VIDEO_CAMERAS = ("canvas_cam", "practice_cam", "scene_cam", "side_cam")
-# Per-medium scene additions (render-only: they never change the state). Scratchboard: the cuts are 0.15-2 mm wide, finer than
-# canvas_cam's 0.26 mm/px, so its tasks add board_hr (fixed, the canvas_cam view narrowed to the sheet: 3072 x 3072 = 0.076 mm/px
-# on the 0.074 mm/px board) and loupe (on the hand, looking at the blade's point: about 0.06 mm/px there). Sand: the sheets are a
-# light table seen from above, self-lit (emissive), so the cameras see the light through the sand as the agent's target shows it.
-MEDIUM_CAMERAS = {"scratch": ("board_hr", "loupe")}
-MEDIUM_SHEET_LOOK = {"sand": "backlit"}
-LOUPE_HAND = {"eye_back_m": 0.06, "eye_up_m": 0.05, "fov_half_m": 0.020, "px": 640}
 ACTION_LAYOUT = ("7 entries per control step (20 Hz): panda_joint1..7 absolute joint-position targets (rad), ManiSkill pd_joint_pos "
                  "(PD stiffness 1e3, damping 1e2, gravity compensated). World frame: z up, table top z = 0, robot base at "
                  "(-0.615, 0, 0), x forward (away from the base). Quaternions are WXYZ.")
@@ -158,65 +151,6 @@ BRUSH_POINTED = {"model": "pointed_pen", "hairline_m": 0.0004, "max_width_m": 0.
 BRUSH_MYPAINT = {"model": "mypaint", "preset": "tanda/oil-01-paint", "radius_log_offset": 1.0, "full_press_m": 0.015,
                  "bristle_m": 0.015, "bristle_r": 0.004, "libmypaint": "1.6.1 + calloc patch", "mypaint_brushes": "2.0.2"}
 MYPAINT_LIB = os.environ.get("RCB_MYPAINT_LIB", "/opt/mypaint/lib/librcbmypaint.so")
-_FULL_SYNC = os.environ.get("RCB_FULL_SYNC") == "1"
-# render-only (coordinator decision 10-29): a sheet with more than TILE_PX rows or columns (today only the 3072 px scratch
-# board) is drawn as tiles of at most TILE_PX x TILE_PX texels, each its own quad and texture with a 1-texel apron (SAPIEN
-# 3.0.3 uploads whole textures: a changed tile costs its own upload, not the whole sheet's; 3072 board 112 -> 51 ms/frame).
-# Sheets of at most TILE_PX stay one plane (every existing task). Against one plane the frames differ by a few levels at ink
-# edges (the tiles' texture coordinates interpolate with other float rounding: <= 6 of 255 on ~0.03 % of the pixels, never in
-# flat areas); two fresh runs give the same tiled frames; the state is never affected (tests/sim/test_sheet_tiles.py).
-# RCB_SHEET_TILE=0: one plane per sheet whatever its size.
-TILE_PX = int(os.environ.get("RCB_SHEET_TILE", "1024"))
-_MARKS = None                                           # the rcb_marks kernel (kernels/rcb_marks.c) or False: the numpy path
-
-
-def _marks():
-    """The footprint kernel (bit-identical to the numpy footprints below; tests/unit/test_marks_kernel.py), or None where it
-    is not available (a lone rcb_brush.py copy, RCB_MARKS_KERNEL=0): then the numpy path runs, with the same results."""
-    global _MARKS
-    if _MARKS is None:
-        _MARKS = False
-        if os.environ.get("RCB_MARKS_KERNEL", "1") != "0":
-            try:
-                import ctypes
-                import rp_kernel
-                lib = rp_kernel.load("rcb_marks")
-                F, B, D = rp_kernel.RasterF32, ctypes.POINTER(rp_kernel.Box), ctypes.c_double
-                lib.rcb_wang_mark.argtypes = [F, D, D, D, D, D, D, D, D, D, B]
-                lib.rcb_segment_mark.argtypes = [F, D, D, D, D, D, D, D, D, D, D, D, B]
-                lib.rcb_capsule_mark.argtypes = [F, D, D, D, D, D, D, D, D, B]
-                for f in (lib.rcb_wang_mark, lib.rcb_segment_mark, lib.rcb_capsule_mark):
-                    f.restype = ctypes.c_int32
-                _MARKS = (lib, rp_kernel, rp_kernel.Box(), ctypes.byref)
-            except (ImportError, OSError, AttributeError):
-                _MARKS = False
-    return _MARKS or None
-
-
-def _tile_obj(x0: float, x1: float, y0: float, y1: float, u0: float, u1: float, v0: float, v1: float) -> str:
-    """A flat quad (local x0..x1, y0..y1 at z = 0, normal +z, counter-clockwise from above) with texture coordinates u along +x
-    and v along +y (v = 0 at the texture's first row), as an .obj file (OBJ's vt has v = 0 at the bottom row: written 1 - v);
-    the file is named after its content and reused."""
-    text = "".join(f"v {x:.9g} {y:.9g} 0\n" for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
-    text += "".join(f"vt {u:.9g} {1.0 - v:.9g}\n" for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
-    text += "vn 0 0 1\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n"
-    d = os.path.join(tempfile.gettempdir(), "rcb_sheet_tiles")
-    os.makedirs(d, exist_ok=True)
-    fn = os.path.join(d, hashlib.sha1(text.encode()).hexdigest()[:20] + ".obj")
-    if not os.path.isfile(fn):
-        tmp = f"{fn}.{os.getpid()}.tmp"
-        with open(tmp, "w") as f:
-            f.write(text)
-        os.replace(tmp, fn)
-    return fn
-
-
-def _acc_view(c: dict):
-    """A kernel raster view of a stroke's coverage buffer (made once per stroke)."""
-    v = c.get("_acc_view")
-    if v is None:
-        v = c["_acc_view"] = _marks()[1].f32(c["acc"])
-    return v      # render-only: re-composite whole sheets on every texture sync
 MYPAINT_BRUSHES = os.environ.get("RCB_MYPAINT_BRUSHES", "/opt/mypaint/brushes")
 
 
@@ -257,57 +191,8 @@ def quat_mul(a, b) -> np.ndarray:
                      w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2])
 
 
-# Host-independent float arithmetic on the replay path: no BLAS (np.dot, @,
-# np.linalg.norm go to OpenBLAS, whose kernel is chosen per CPU: AVX2 and AVX-512 CPUs round small
-# dots and 3x3 products differently) and no numpy transcendentals (AVX-512 vs AVX2 dispatch). Plain left-to-right sums are the
-# OpenBLAS Haswell / SkylakeX ddot exactly; mat3_mul is their dgemm (an FMA chain over k) exactly: the recorded references
-# replay unchanged (measured on all 62).
-def dot_seq(a, b) -> float:
-    """sum(a[i] * b[i]) left to right in float64: = OpenBLAS ddot's Haswell kernel for short vectors, on any CPU."""
-    acc = 0.0
-    for x, y in zip(a, b):
-        acc += float(x) * float(y)
-    return acc
-
-
-def norm_seq(v) -> float:
-    return math.sqrt(dot_seq(v, v))
-
-
-def _fma(a: float, b: float, c: float) -> float:
-    """a * b + c with one rounding, IEEE 754 round to nearest (Python 3.11 has no math.fma). Exact: each float is n / 2^k
-    (as_integer_ratio), the sum is one integer over a power of two, and int / int is correctly rounded in CPython. An exact
-    zero is -0.0 only when a * b and c are both zeros of negative sign."""
-    if a == 0.0 or b == 0.0:
-        if c != 0.0:
-            return c
-        return -0.0 if (math.copysign(1.0, a) * math.copysign(1.0, b) < 0 and math.copysign(1.0, c) < 0) else 0.0
-    if c == 0.0:
-        return a * b                                  # one rounding of the exact product (+-0 added changes nothing)
-    na, da = a.as_integer_ratio(); nb, db = b.as_integer_ratio(); nc, dc = c.as_integer_ratio()
-    n = na * nb * dc + nc * da * db
-    return n / (da * db * dc) if n else 0.0
-
-
-def mat3_mul(A, B) -> np.ndarray:
-    """A @ B for 3x3 float64, bit-identical to OpenBLAS dgemm's FMA kernels (Haswell, SkylakeX), signed zeros included: an
-    accumulator from +0, c_ij = fma(a_i2, b_2j, fma(a_i1, b_1j, fma(a_i0, b_0j, +0))), on any CPU (measured against the
-    kernel: random products and products full of +-0 entries)."""
-    A = np.asarray(A, np.float64); B = np.asarray(B, np.float64)
-    out = np.empty((3, 3))
-    for i in range(3):
-        a0, a1, a2 = float(A[i, 0]), float(A[i, 1]), float(A[i, 2])
-        for j in range(3):
-            out[i, j] = _fma(a2, float(B[2, j]), _fma(a1, float(B[1, j]), _fma(a0, float(B[0, j]), 0.0)))
-    return out
-
-
 def quat_to_mat(q) -> np.ndarray:
-    # q / |q| with |q| = sqrt(((w*w + x*x) + y*y) + z*z) (dot_seq: the same bits as numpy's q.dot(q) under OpenBLAS's Haswell
-    # kernel, on every CPU; numpy's default kernel differs between CPU classes) and the float64 arithmetic below, in Python floats
-    w, x, y, z = (float(v) for v in q)
-    n = math.sqrt(((w * w + x * x) + y * y) + z * z)
-    w, x, y, z = w / n, x / n, y / n, z / n
+    w, x, y, z = np.asarray(q, np.float64) / np.linalg.norm(q)
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
                      [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
                      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
@@ -370,9 +255,6 @@ class Sheet:
 
 
 def sheets_from_inst(inst: dict) -> dict[str, Sheet]:
-    if inst.get("turntable"):                  # a vase on a turntable: the glaze is the main sheet (rcb_vase.py)
-        import rcb_vase
-        return rcb_vase.sheets_from_inst(inst)
     out = {}
     for s in inst["sheets"]:
         out[s["name"]] = Sheet(s["name"], s["center_xy"], s["rows"], s["cols"], s["px_m"], s["z"])
@@ -424,35 +306,13 @@ AGENT_METRICS_PAINT = ("success", "final_reward", "de_mean", "de_p90", "de_bad_f
                        "paint_area_mm2", "n_strokes", "n_practice_strokes", "n_dry_strokes", "max_strokes", "stroke_count_ok",
                        "de_mean_coarse", "ssim_L_fine", "edge_corr", "region_cov_min", "region_cov_mean",
                        "de_mean_unregistered") + AGENT_METRICS_REGISTER
-AGENT_METRICS_GLAZE = AGENT_METRICS_INK + ("seam_iou_min", "border_closure_min", "border_wobble_max_mm", "border_width_cv_max",
-                                           "border_step_max_mm", "vase_contact_steps", "register_rotation_deg",
-                                           "tone_mae", "wash_tone_dev_max", "wash_tone_dev_mean", "wash_cover_min",
-                                           "n_wash_areas", "wash_grade_min", "n_graded_areas", "wash_grade_corr_min",
-                                           "wash_grade_corr_mean", "n_grade_corr_areas")   # a turntable task (the last 10: 分水)
-# 青花 Expert (target kind "qinghua_expert", rcb_vase_score.score_expert): score3's composite, terms and gates
-AGENT_METRICS_QINGHUA_EXPERT = ("success", "final_reward", "s3_composite", "s3_min_term", "s3_gates_failed", "s3_tiles_p10",
-                                "s3_softer_ratio", "s3_softer_bar", "s3_drift_mm_mean", "s3_ink_share",
-                                *(f"s3_term_{k}" for k in ("edge", "tone", "grade", "line", "width_var", "motif", "deep", "curl")),
-                                *(f"s3_gate_{k}" for k in ("not_softer", "curl_floor", "width_var_floor", "worst_tile", "rec_no_dab_pile",
-                                                           "rec_wash_strokes", "rec_lines_drawn", "rec_levels_laid", "rec_press_course")),
-                                "n_strokes", "n_practice_strokes", "n_dry_strokes", "n_contacts_scored", "vase_contact_steps")
-AGENT_METRICS_WASH = ("success", "final_reward", "ink_iou", "ladder_err", "tone_mae_matched", "ssim_L", "stray_frac", "flat_cover",
-                      "n_strokes", "n_practice_strokes", "max_strokes", "stroke_count_ok", "dry_s", "register_mm")     # the wet ink_wash scorer
-AGENT_METRICS_COLOUR = ("success", "final_reward", "de00_mean", "de00_p90", "paint_iou", "ssim_L", "detail_corr", "line_recall",
-                        "n_strokes", "n_practice_strokes", "max_strokes", "stroke_count_ok", "dry_s", "register_mm")   # colour_wash
-AGENT_METRICS_BLADE = ("success", "final_reward", "worst_share", "mean_share", "tip_f1", "rise_ratio", "iou", "share_isolated",
-                       "share_contact", "share_cluster", "share_pale", "share_dark", "share_wide", "share_thin", "n_strokes",
-                       "n_practice_strokes", "max_strokes", "stroke_count_ok", "dry_s")     # the Expert blade scorer (no per-leaf terms)
 SCORER_URLS = ("http://scorer:8001", "http://localhost:8001")              # the privileged mode's scoring service (compose `scorer`)
 
 
 def agent_metrics(m: dict) -> dict:
     """The part of the grader's metrics that the scoring service returns to the agent: the rule's quantities and the continuous
     scores (no per-stroke, ordering or target-size quantities)."""
-    keep = (AGENT_METRICS_QINGHUA_EXPERT if "s3_composite" in m else
-            AGENT_METRICS_BLADE if "worst_share" in m else AGENT_METRICS_COLOUR if "de00_mean" in m else
-            AGENT_METRICS_WASH if "ladder_err" in m else
-            AGENT_METRICS_PAINT if "de_mean" in m else AGENT_METRICS_GLAZE if "seam_iou_min" in m else AGENT_METRICS_INK)
+    keep = AGENT_METRICS_PAINT if "de_mean" in m else AGENT_METRICS_INK
     return {k: v for k, v in m.items() if k in keep}
 
 
@@ -489,20 +349,14 @@ class WangBrush:
         self.wc, self.dc, self.oc = (np.asarray(cfg[k], np.float64) for k in ("width_cm", "drag_cm", "offset_cm"))
         self.zmax_m = float(cfg["z_max_cm"]) / 100.0
         self.kw, self.kd, self.eps = float(cfg["k_w"]), float(cfg["k_d"]), float(cfg["theta_eps_m"])
-        self.hold = float(cfg.get("lift_hold", 0.0))        # K5 opt-in, see step()
         self.eps_contact = float(cfg.get("theta_eps_contact_m", cfg["theta_eps_m"]))
         self.restore()
 
     def restore(self) -> None:
         self.w = 0.0; self.d = 0.0; self.o = 0.0; self.theta: float | None = None; self.root: tuple[float, float] | None = None
-        self.lag = 0.0; self.O_prev = 0.0
 
     def _cm(self, c: np.ndarray, z_m: float) -> float:
-        # np.polyval's Horner loop (y = y * x + c_k from y = 0) in Python floats: the same float64 operations, bit-identical
-        x, y = min(z_m, self.zmax_m) * 100.0, 0.0
-        for ck in c.tolist():
-            y = y * x + ck
-        return max(0.0, y / 100.0)
+        return max(0.0, float(np.polyval(c, min(z_m, self.zmax_m) * 100.0)) / 100.0)
 
     def width_of(self, z_m: float) -> float:
         return self._cm(self.wc, z_m) if z_m > 0 else 0.0
@@ -522,17 +376,6 @@ class WangBrush:
         vx, vy = x - self.root[0], y - self.root[1]
         L = math.hypot(vx, vy)
         o = min(O, L)
-        if self.hold > 0.0:
-            # K5 (brush key lift_hold, 0..1; absent: Wang's eq. 8): lifting straightens the bent tuft, but the hairs on the paper
-            # are held by friction: the contact shrinks towards the hair tips, it does not run forward under the handle. A share
-            # `hold` of the offset's shrink stays as extra lag of the root behind the handle; pressing again takes it back.
-            if z_m > 0.0:
-                dO = O - self.O_prev
-                self.lag = max(0.0, self.lag - dO * (self.hold if dO < 0.0 else 1.0))
-                o = min(O + self.lag, L)
-            else:
-                self.lag = 0.0
-            self.O_prev = O
         if L > (self.eps_contact if z_m > 0 else self.eps):
             self.theta = math.atan2(vy, vx)
         if L > 0.0:
@@ -544,20 +387,17 @@ class WangBrush:
         return {"w_m": self.w, "d_m": self.d, "o_m": self.o, "theta_rad": self.theta, "root_xy": list(self.root) if self.root else None}
 
 
-def _wang_footprint(sheet: Sheet, rx: float, ry: float, th: float, w: float, d: float, ra: float = 0.0, kap: float = 0.0):
+def _wang_footprint(sheet: Sheet, rx: float, ry: float, th: float, w: float, d: float):
     """Anti-aliased coverage of one mark on the sheet raster: flat end of width w at the root (rx, ry), facing the handle
     (direction th), and the parabolic drag tail s <= d (1 - 4 t^2 / w^2) of length d pointing away from it (Fig. 3). Coverage from
     an approximate signed distance (min of the flat end and the parabola's first-order distance), 1 px wide edge.
-    ra, kap (K5, instance brush keys round_head / tail_bend_m; 0 = the Wang footprint, bit for bit): the flat end bulges forward as
-    a half-ellipse of semi-axis ra (a round tuft's head) and the tail follows the path's curvature kap (1/m).
     -> (r0, c0, alpha (h, w) float32) or None."""
     if w <= 1e-6:
         return None
     ex, ey = math.cos(th), math.sin(th); nx, ny = -ey, ex
     hw = w / 2
-    bw = hw + 0.5 * abs(kap) * d * d
-    xs = [rx + bw * nx, rx - bw * nx, rx - d * ex + bw * nx, rx - d * ex - bw * nx, rx + ra * ex]
-    ys = [ry + bw * ny, ry - bw * ny, ry - d * ey + bw * ny, ry - d * ey - bw * ny, ry + ra * ey]
+    xs = [rx + hw * nx, rx - hw * nx, rx - d * ex + hw * nx, rx - d * ex - hw * nx]
+    ys = [ry + hw * ny, ry - hw * ny, ry - d * ey + hw * ny, ry - d * ey - hw * ny]
     us, vs = sheet.world_to_px(np.asarray(xs), np.asarray(ys))
     c0 = max(0, int(math.floor(us.min())) - 1); c1 = min(sheet.cols - 1, int(math.ceil(us.max())) + 1)
     r0 = max(0, int(math.floor(vs.min())) - 1); r1 = min(sheet.rows - 1, int(math.ceil(vs.max())) + 1)
@@ -569,47 +409,11 @@ def _wang_footprint(sheet: Sheet, rx: float, ry: float, th: float, w: float, d: 
     qx = X[:, None] - rx; qy = Y[None, :] - ry
     s = -(qx * ex + qy * ey)                                                         # along the tail (>= 0 inside)
     t = qx * nx + qy * ny                                                            # across
-    if kap != 0.0:
-        sb = np.maximum(s, 0.0)
-        t = t - (0.5 * kap) * sb * sb
     f_par = d * (1.0 - 4.0 * t * t / (w * w)) - s
     g = np.sqrt(1.0 + (8.0 * d * t / (w * w)) ** 2)
-    if ra > 0.0:
-        rt = t * (1.0 / hw)
-        s = s + ra * np.sqrt(np.maximum(0.0, 1.0 - rt * rt))
     sd = np.minimum(s, f_par / g)
     a = np.clip(sd / px + 0.5, 0.0, 1.0).astype(np.float32)
     return r0, c0, a
-
-
-class TileDamage:
-    """Changed regions of one raster as a set of tiles (render-only bookkeeping for media whose changes are scattered, e.g.
-    a wet medium's diffusion fronts): mark(r0, r1, c0, c1) flags the tiles a box touches; take() returns the flagged tiles
-    merged into boxes (runs of tiles along each tile row), clipped to the raster, and clears them."""
-    def __init__(self, rows: int, cols: int, tile: int = 64):
-        self.rows, self.cols, self.tile = rows, cols, tile
-        self.flags = np.zeros(((rows + tile - 1) // tile, (cols + tile - 1) // tile), bool)
-
-    def mark(self, r0: int, r1: int, c0: int, c1: int) -> None:
-        if r1 > r0 and c1 > c0:
-            t = self.tile
-            self.flags[max(0, r0) // t:(min(self.rows, r1) - 1) // t + 1, max(0, c0) // t:(min(self.cols, c1) - 1) // t + 1] = True
-
-    def take(self) -> list:
-        t, out = self.tile, []
-        for i, row in enumerate(self.flags):
-            j = 0
-            while j < len(row):
-                if row[j]:
-                    k = j
-                    while k < len(row) and row[k]:
-                        k += 1
-                    out.append((i * t, min(self.rows, (i + 1) * t), j * t, min(self.cols, k * t)))
-                    j = k
-                else:
-                    j += 1
-        self.flags[:] = False
-        return out
 
 
 class CalligraphyPainter:
@@ -618,10 +422,8 @@ class CalligraphyPainter:
     and restores the brush. A stroke is inked iff the brush carried ink when it touched the sheet (no depletion). Marks: every
     physics step's footprint plus interpolated footprints in between (root moved <= substep_m, θ turned <= substep_deg), max-
     composited (opaque ink). Deterministic: pure float64 arithmetic in a fixed order."""
-    damage_tracking = True   # this class reports its changed regions exactly (take_damage); subclasses opt in themselves
     def __init__(self, brush_cfg: dict, sheets: dict[str, Sheet], wells: Wells):
         self.cfg, self.sheets, self.wells = brush_cfg, sheets, wells
-        self._shaped = any(k in brush_cfg for k in ("tail_by_travel", "round_head", "tail_bend_m"))
         self.reset()
 
     def _new_brush(self):
@@ -635,7 +437,6 @@ class CalligraphyPainter:
         self.loaded = False
         self.in_well: int | None = None
         self.version = 0
-        self._damage = {n: "all" for n in self.sheets}     # render-only: the sheet regions changed since the last take_damage()
         self.n_steps = 0
         self.stats = {"samples": 0, "contact_samples": 0, "max_press_m": 0.0, "max_tilt_deg_in_contact": 0.0, "max_speed_in_contact_mps": 0.0,
                       "handle_contact_samples": 0, "n_dips": 0, "dry_strokes": 0}
@@ -698,37 +499,7 @@ class CalligraphyPainter:
         c["samples"].append((x, y, zp, b.w, b.d, b.o, th, b.root[0], b.root[1]))
         if not c["inked"]:
             return
-        dd = b.d
-        ra = kap = 0.0
-        shaped = self._shaped                               # K5 opt-in keys (absent: the Wang footprint and the kernel, as before)
-        if shaped:
-            lr = c.get("last_root")
-            if lr is not None:
-                c["travel"] = c.get("travel", 0.0) + math.hypot(b.root[0] - lr[0], b.root[1] - lr[1])
-            c["last_root"] = b.root
-            travel = c.get("travel", 0.0)
-            if self.cfg.get("tail_by_travel"):              # the drag tail grows with the path since the touch-down: a fresh
-                dd = max(min(b.d, travel), min(b.d, 0.5 * b.w))   # touch-down is round, it has no tail to swing
-            rnd = float(self.cfg.get("round_head", 0.0))
-            if rnd > 0.0:
-                ra = 0.5 * b.w * rnd * (1.0 - 0.5 * min(1.0, travel / max(b.w, 1e-9)))
-            ell = float(self.cfg.get("tail_bend_m", 0.0))
-            if ell > 0.0:                                   # the tail follows the path, not the handle's straight line
-                hk = c.get("hk")
-                ex, ey = math.cos(th), math.sin(th)
-                if hk is None:
-                    hk = (0.0, b.root[0], b.root[1], ex, ey)
-                else:
-                    dl = math.hypot(b.root[0] - hk[1], b.root[1] - hk[2])
-                    k_ = hk[0]
-                    if dl > 0.0:
-                        lim = float(self.cfg.get("tail_kmax", 50.0))
-                        ki = max(-lim, min(lim, (hk[3] * ey - hk[4] * ex) / dl))
-                        k_ = k_ + (ki - k_) * min(1.0, dl / ell)
-                    hk = (k_, b.root[0], b.root[1], ex, ey)
-                c["hk"] = hk
-                kap = hk[0]
-        fp = (b.root[0], b.root[1], th, b.w, dd, ra, kap)
+        fp = (b.root[0], b.root[1], th, b.w, b.d)
         prev = c["last_fp"]
         if prev is None:
             fps = [fp]
@@ -737,28 +508,18 @@ class CalligraphyPainter:
             n = max(1, int(math.ceil(max(math.hypot(fp[0] - prev[0], fp[1] - prev[1]) / float(self.cfg["substep_m"]),
                                          abs(math.degrees(dth)) / float(self.cfg["substep_deg"])))))
             fps = [(prev[0] + (fp[0] - prev[0]) * k / n, prev[1] + (fp[1] - prev[1]) * k / n, prev[2] + dth * k / n,
-                    prev[3] + (fp[3] - prev[3]) * k / n, prev[4] + (fp[4] - prev[4]) * k / n,
-                    prev[5] + (fp[5] - prev[5]) * k / n, prev[6] + (fp[6] - prev[6]) * k / n) for k in range(1, n + 1)]
+                    prev[3] + (fp[3] - prev[3]) * k / n, prev[4] + (fp[4] - prev[4]) * k / n) for k in range(1, n + 1)]
         c["last_fp"] = fp
         sheet = self.sheets[c["sheet"]]
-        mk = None if shaped else _marks()
         for f in fps:
-            if mk is not None:                       # the kernel: footprint + max into acc in one call (same bits)
-                lib, _, box, ref = mk
-                if lib.rcb_wang_mark(_acc_view(c), sheet.x_far, sheet.y_left, sheet.px_m, f[0], f[1], math.cos(f[2]), math.sin(f[2]),
-                                     f[3], f[4], ref(box)):
-                    continue
-                bb = (box.r0, box.r1, box.c0, box.c1)
-            else:
-                r = _wang_footprint(sheet, *f)
-                if r is None:
-                    continue
-                r0, c0, a = r
-                sl = (slice(r0, r0 + a.shape[0]), slice(c0, c0 + a.shape[1]))
-                np.maximum(c["acc"][sl], a, out=c["acc"][sl])
-                bb = (r0, r0 + a.shape[0], c0, c0 + a.shape[1])
+            r = _wang_footprint(sheet, *f)
+            if r is None:
+                continue
+            r0, c0, a = r
+            sl = (slice(r0, r0 + a.shape[0]), slice(c0, c0 + a.shape[1]))
+            np.maximum(c["acc"][sl], a, out=c["acc"][sl])
+            bb = (r0, r0 + a.shape[0], c0, c0 + a.shape[1])
             c["bbox"] = bb if c["bbox"] is None else (min(c["bbox"][0], bb[0]), max(c["bbox"][1], bb[1]), min(c["bbox"][2], bb[2]), max(c["bbox"][3], bb[3]))
-            self._mark(c["sheet"], *bb)
         self.version += 1
 
     def _end_stroke(self) -> None:
@@ -797,39 +558,6 @@ class CalligraphyPainter:
 
     def display(self, sheet: str = "main") -> np.ndarray:
         a = self.display_ink(sheet)[..., None]
-        return np.asarray(PAPER_RGB, np.float32) * (1 - a) + np.asarray(INK_RGB, np.float32) * a
-
-    # ---- render-only bookkeeping (never part of the state: state_bytes() and the strokes ignore it)
-    def _mark(self, sheet: str, r0: int, r1: int, c0: int, c1: int) -> None:
-        """Pixels [r0, r1) x [c0, c1) of a sheet may have changed in display(sheet)."""
-        d = self._damage.get(sheet)
-        if d == "all" or r1 <= r0 or c1 <= c0:
-            return
-        self._damage[sheet] = (r0, r1, c0, c1) if d is None else (min(d[0], r0), max(d[1], r1), min(d[2], c0), max(d[3], c1))
-
-    def take_damage(self) -> dict:
-        """{sheet: None (unchanged) | (r0, r1, c0, c1) (only that box changed) | [boxes] | "all"} since the last call, then
-        cleared (the core painters report one box; a medium whose changes are scattered may report several: TileDamage).
-        The renderer's incremental sheet sync uses it (Session._sync); display_region() gives the pixels."""
-        d, self._damage = self._damage, {n: None for n in self.sheets}
-        return d
-
-    def ink_region(self, sheet: str, r0: int, r1: int, c0: int, c1: int) -> np.ndarray:
-        """display_ink(sheet)[r0:r1, c0:c1] computed on that box only (a view of the committed ink when no stroke in progress
-        overlaps it: do not write into it)."""
-        a = self.ink[sheet][r0:r1, c0:c1]
-        c = self.cur
-        if c is not None and c["inked"] and c["sheet"] == sheet and c["bbox"] is not None:
-            b0, b1, e0, e1 = max(r0, c["bbox"][0]), min(r1, c["bbox"][1]), max(c0, c["bbox"][2]), min(c1, c["bbox"][3])
-            if b0 < b1 and e0 < e1:
-                a = a.copy()
-                np.maximum(a[b0 - r0:b1 - r0, e0 - c0:e1 - c0], c["acc"][b0:b1, e0:e1], out=a[b0 - r0:b1 - r0, e0 - c0:e1 - c0])
-        return a
-
-    def display_region(self, sheet: str, r0: int, r1: int, c0: int, c1: int) -> np.ndarray:
-        """display(sheet)[r0:r1, c0:c1], computed on that box only (the same float operations per pixel: bit-identical). A
-        painter that composites differently overrides both display() and display_region() (and declares damage_tracking)."""
-        a = self.ink_region(sheet, r0, r1, c0, c1)[..., None]
         return np.asarray(PAPER_RGB, np.float32) * (1 - a) + np.asarray(INK_RGB, np.float32) * a
 
     def brush_rgb(self):
@@ -873,7 +601,6 @@ class NibPainter(CalligraphyPainter):
     """Broad-edge nib (BRUSH_NIB): per physics step the contacting part of the nib's edge (the segment tip +- w/2 along the tool's y
     axis, clipped to z < the sheet's surface), swept between steps by interpolated sub-steps; max-composited opaque ink. Same stroke,
     dip and sheet bookkeeping as the calligraphy painter; a dip only loads ink (a steel nib has no state to restore)."""
-    damage_tracking = True   # this class reports its changed regions exactly (take_damage); subclasses opt in themselves
     def _new_brush(self):
         self._edge = None
         return None
@@ -936,33 +663,22 @@ class NibPainter(CalligraphyPainter):
         if prev is None:
             fps = [cur]
         else:
-            d0 = max(norm_seq(cur[0] - prev[0]), norm_seq(cur[1] - prev[1]))       # (no BLAS: host-independent)
+            d0 = max(np.linalg.norm(cur[0] - prev[0]), np.linalg.norm(cur[1] - prev[1]))
             a0 = math.atan2(*(prev[1] - prev[0])[::-1]); a1 = math.atan2(*(cur[1] - cur[0])[::-1])
             dth = abs((a1 - a0 + math.pi) % (2 * math.pi) - math.pi)
             n = max(1, int(math.ceil(max(d0 / float(self.cfg["substep_m"]), math.degrees(dth) / float(self.cfg["substep_deg"])))))
             fps = [(prev[0] + (cur[0] - prev[0]) * k / n, prev[1] + (cur[1] - prev[1]) * k / n) for k in range(1, n + 1)]
         c["last_fp"] = cur
         th = float(self.cfg["nib_thick_m"])
-        mk = _marks()
         for (p0, p1) in fps:
-            x0, y0, x1, y1 = float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])
-            if mk is not None:
-                lib, _, box, ref = mk
-                L = math.hypot(x1 - x0, y1 - y0)
-                ex, ey = ((x1 - x0) / L, (y1 - y0) / L) if L >= 1e-7 else (1.0, 0.0)
-                if lib.rcb_segment_mark(_acc_view(c), sheet.x_far, sheet.y_left, sheet.px_m, x0, y0, x1, y1, L, ex, ey, th, ref(box)):
-                    continue
-                bb = (box.r0, box.r1, box.c0, box.c1)
-            else:
-                r = _segment_footprint(sheet, x0, y0, x1, y1, th)
-                if r is None:
-                    continue
-                r0, c0, al = r
-                sl = (slice(r0, r0 + al.shape[0]), slice(c0, c0 + al.shape[1]))
-                np.maximum(c["acc"][sl], al, out=c["acc"][sl])
-                bb = (r0, r0 + al.shape[0], c0, c0 + al.shape[1])
+            r = _segment_footprint(sheet, float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1]), th)
+            if r is None:
+                continue
+            r0, c0, al = r
+            sl = (slice(r0, r0 + al.shape[0]), slice(c0, c0 + al.shape[1]))
+            np.maximum(c["acc"][sl], al, out=c["acc"][sl])
+            bb = (r0, r0 + al.shape[0], c0, c0 + al.shape[1])
             c["bbox"] = bb if c["bbox"] is None else (min(c["bbox"][0], bb[0]), max(c["bbox"][1], bb[1]), min(c["bbox"][2], bb[2]), max(c["bbox"][3], bb[3]))
-            self._mark(c["sheet"], *bb)
         self.version += 1
 
     def brush_rgb(self):
@@ -1007,7 +723,6 @@ class PointedPenPainter(NibPainter):
     segment (tip +- (w - hairline) / 2 along the tool's y axis projected on the paper, w = width_of(press depth)), swept between
     steps by interpolated sub-steps, each footprint a capsule of the hairline's thickness; max-composited opaque ink. Same stroke,
     dip and sheet bookkeeping as the broad nib."""
-    damage_tracking = True   # this class reports its changed regions exactly (take_damage); subclasses opt in themselves
     def width_of(self, press_m: float) -> float:
         c = self.cfg
         p0, p1, w0, w1 = float(c["flex_start_m"]), float(c["full_flex_m"]), float(c["hairline_m"]), float(c["max_width_m"])
@@ -1061,29 +776,20 @@ class PointedPenPainter(NibPainter):
         if prev is None:
             fps = [cur]
         else:
-            d0 = max(norm_seq(cur[0] - prev[0]), norm_seq(cur[1] - prev[1]))       # (no BLAS: host-independent)
+            d0 = max(np.linalg.norm(cur[0] - prev[0]), np.linalg.norm(cur[1] - prev[1]))
             n = max(1, int(math.ceil(d0 / float(self.cfg["substep_m"]))))
             fps = [(prev[0] + (cur[0] - prev[0]) * k / n, prev[1] + (cur[1] - prev[1]) * k / n) for k in range(1, n + 1)]
         c["last_fp"] = cur
         th = float(self.cfg["hairline_m"])
-        mk = _marks()
         for (p0, p1) in fps:
-            x0, y0, x1, y1 = float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])
-            if mk is not None:
-                lib, _, box, ref = mk
-                if lib.rcb_capsule_mark(_acc_view(c), sheet.x_far, sheet.y_left, sheet.px_m, x0, y0, x1, y1, th, ref(box)):
-                    continue
-                bb = (box.r0, box.r1, box.c0, box.c1)
-            else:
-                r = _capsule_footprint(sheet, x0, y0, x1, y1, th)
-                if r is None:
-                    continue
-                r0, c0, al = r
-                sl = (slice(r0, r0 + al.shape[0]), slice(c0, c0 + al.shape[1]))
-                np.maximum(c["acc"][sl], al, out=c["acc"][sl])
-                bb = (r0, r0 + al.shape[0], c0, c0 + al.shape[1])
+            r = _capsule_footprint(sheet, float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1]), th)
+            if r is None:
+                continue
+            r0, c0, al = r
+            sl = (slice(r0, r0 + al.shape[0]), slice(c0, c0 + al.shape[1]))
+            np.maximum(c["acc"][sl], al, out=c["acc"][sl])
+            bb = (r0, r0 + al.shape[0], c0, c0 + al.shape[1])
             c["bbox"] = bb if c["bbox"] is None else (min(c["bbox"][0], bb[0]), max(c["bbox"][1], bb[1]), min(c["bbox"][2], bb[2]), max(c["bbox"][3], bb[3]))
-            self._mark(c["sheet"], *bb)
         self.version += 1
 
     def brush_state(self) -> dict:
@@ -1130,7 +836,6 @@ class MyPaintPainter(CalligraphyPainter):
     Tip samples over a sheet are motion events (pressure 0 above the paper, so the engine follows the motion); leaving a sheet ends
     the engine's stroke (it is reset before the next event, so no dab is interpolated across the jump). Stroke bookkeeping (count,
     sheet, dry) as for the other media; no per-stroke masks (the painting metrics are image-level)."""
-    damage_tracking = True   # this class reports its changed regions exactly (take_damage); subclasses opt in themselves
     def _new_brush(self):
         self.mp = _MyPaintLib.get()
         C = self.mp.C
@@ -1146,7 +851,6 @@ class MyPaintPainter(CalligraphyPainter):
         self._on = None
         self._layer_cache = {}
         self._last_pr = 0.0
-        self._roi = (C.c_int * 4)()
         return None
 
     def _load(self, k: int) -> None:
@@ -1206,17 +910,14 @@ class MyPaintPainter(CalligraphyPainter):
             ax = -Rm[:, 2]                                                   # brush axis (tip -> handle is +axis): tilt components
             xt, yt = float(-ax[1]), float(-ax[0])                            # image x = -world y, image y = -world x
             yaw = math.atan2(Rm[1, 0], Rm[0, 0]) % (2 * math.pi)
-            roi = self._roi
             self.mp.L.rcb_stroke_to(self.mbrush, self.surf[sheet.name], float(u) + 0.5, float(v) + 0.5, pr, max(-1.0, min(1.0, xt)),
-                                    max(-1.0, min(1.0, yt)), 1.0 / SIM_HZ, yaw / (2 * math.pi), roi)
-            if roi[2] > 0 and roi[3] > 0:                                    # the engine's dirty rectangle (x, y, w, h): render-only
-                self._mark(sheet.name, max(0, roi[1]), min(sheet.rows, roi[1] + roi[3]), max(0, roi[0]), min(sheet.cols, roi[0] + roi[2]))
+                                    max(-1.0, min(1.0, yt)), 1.0 / SIM_HZ, yaw / (2 * math.pi), None)
             # any engine call may have drawn: libmypaint interpolates the pressure between events, so the event after the last
             # pressed one still lays dabs (the read cache must not keep a layer from before them; found: a video replay, which reads
             # the sheets every frame, ended with a stale cache and a different state hash than a plain replay)
             self._layer_cache.pop(sheet.name, None)
-            if pr > 0 or self._last_pr > 0 or (roi[2] > 0 and roi[3] > 0):
-                self.version += 1           # the engine drew (its dirty rectangle is not empty): even at pressure 0 it may lay dabs
+            if pr > 0 or self._last_pr > 0:
+                self.version += 1
             self._last_pr = pr
         elif self._on is not None and (sheet is None or z >= sheet.z + 0.02):
             self._on = None; self._last_pr = 0.0
@@ -1236,27 +937,20 @@ class MyPaintPainter(CalligraphyPainter):
         self.cur = None
         self.version += 1
 
-    def _layer16(self, sheet: str) -> np.ndarray:
+    def layer(self, sheet: str = "main") -> np.ndarray:
+        """The sheet's paint layer: premultiplied RGBA, float32 in [0, 1] (libmypaint's 1.0 = 32768)."""
         if sheet not in self._layer_cache:
             s_ = self.sheets[sheet]
             buf = np.empty((s_.rows, s_.cols, 4), np.uint16)
             self.mp.L.rcb_surface_read(self.surf[sheet], buf.ctypes.data_as(self.mp.C.POINTER(self.mp.C.c_uint16)))
             self._layer_cache[sheet] = buf
-        return self._layer_cache[sheet]
-
-    def layer(self, sheet: str = "main") -> np.ndarray:
-        """The sheet's paint layer: premultiplied RGBA, float32 in [0, 1] (libmypaint's 1.0 = 32768)."""
-        return self._layer16(sheet).astype(np.float32) / 32768.0
+        return self._layer_cache[sheet].astype(np.float32) / 32768.0
 
     def display_ink(self, sheet: str = "main") -> np.ndarray:
         return np.clip(self.layer(sheet)[..., 3], 0.0, 1.0)
 
     def display(self, sheet: str = "main") -> np.ndarray:
         a = self.layer(sheet)
-        return np.clip(a[..., :3] + (1.0 - a[..., 3:4]) * np.asarray(PAPER_RGB, np.float32), 0.0, 1.0)
-
-    def display_region(self, sheet: str, r0: int, r1: int, c0: int, c1: int) -> np.ndarray:
-        a = self._layer16(sheet)[r0:r1, c0:c1].astype(np.float32) / 32768.0
         return np.clip(a[..., :3] + (1.0 - a[..., 3:4]) * np.asarray(PAPER_RGB, np.float32), 0.0, 1.0)
 
     def brush_rgb(self):
@@ -1274,9 +968,6 @@ class MyPaintPainter(CalligraphyPainter):
 
 
 def make_painter(inst: dict, sheets: dict[str, Sheet], wells: Wells):
-    if inst.get("turntable"):
-        import rcb_vase
-        return rcb_vase.make_vase_painter(inst, sheets, wells)
     if inst["medium"] == "calligraphy":
         return CalligraphyPainter(inst["brush"], sheets, wells)
     if inst["medium"] == "broad_nib":
@@ -1285,18 +976,6 @@ def make_painter(inst: dict, sheets: dict[str, Sheet], wells: Wells):
         return PointedPenPainter(inst["brush"], sheets, wells)
     if inst["medium"] == "mypaint":
         return MyPaintPainter(inst["brush"], sheets, wells)
-    if inst["medium"] == "wet":                  # wet paper: 水墨 / 工笔 / watercolour (rcb_wet.py; its C kernel in kernels/)
-        import rcb_wet
-        return rcb_wet.make_wet_painter(inst, sheets, wells)
-    if inst["medium"] == "scratch":              # 刮画 scratchboard: the scratch blade (rcb_scratch.py; kernels/scratch_kernel.c)
-        import rcb_scratch
-        return rcb_scratch.make_scratch_painter(inst, sheets, wells)
-    if inst["medium"] == "sand":                 # 沙画 sand on a light table (rcb_sand.py; kernels/sand_kernel.c)
-        import rcb_sand
-        return rcb_sand.make_sand_painter(inst, sheets, wells)
-    if inst["medium"] == "paint18":              # Expert oil: the frozen oil medium + its brush rack (rcb_paint18.py, paint18/; kernels/paint_kernel.c)
-        import rcb_paint18
-        return rcb_paint18.make_painter(inst, sheets, wells)
     raise ValueError(f"unknown medium {inst['medium']!r}")
 
 
@@ -1382,9 +1061,6 @@ def _register(bristle_m: float, bristle_r: float, nib_w: float | None = None) ->
 
             @property
             def _default_human_render_camera_configs(self):
-                if getattr(self.painter, "vase", None) is not None:
-                    import rcb_vase
-                    return rcb_vase.camera_configs(self.painter.tt, self.painter.vase, self.sheets.get("practice"))
                 out = []
                 m = self.sheets.get("main")
                 if m is not None:
@@ -1397,19 +1073,6 @@ def _register(bristle_m: float, bristle_r: float, nib_w: float | None = None) ->
                     fov = 2 * math.atan((pr.size_x / 2 + 0.012) / 0.45)
                     out.append(CameraConfig("practice_cam", pose=sapien_utils.look_at([px_, py_, z + 0.45], [px_, py_, z], up=[1, 0, 0]),
                                             width=512, height=1024, fov=fov, near=0.01, far=10))
-                extra = self.scene_cfg.get("extra_cameras") or ()
-                if "board_hr" in extra and m is not None:                 # scratchboard: the whole board at the board's resolution
-                    (cx, cy), z = m.center, m.z
-                    fov = 2 * math.atan((max(m.size_x, m.size_y) / 2 + 0.003) / 0.60)
-                    out.append(CameraConfig("board_hr", pose=sapien_utils.look_at([cx, cy, z + 0.60], [cx, cy, z], up=[1, 0, 0]),
-                                            width=3072, height=3072, fov=fov, near=0.01, far=10))
-                if "loupe" in extra:                                      # on the hand: looks at the tool's point from behind and above
-                    tip = 0.15 + float(self.scene_cfg.get("bristle_m", 0.006))          # the TCP on the hand's z axis
-                    lp = LOUPE_HAND
-                    out.append(CameraConfig("loupe", pose=sapien_utils.look_at([lp["eye_back_m"], 0.0, tip - lp["eye_up_m"]], [0.0, 0.0, tip],
-                                                                               up=[0.0, 0.0, -1.0]),
-                                            width=lp["px"], height=lp["px"], fov=2 * math.atan(lp["fov_half_m"] / math.hypot(lp["eye_back_m"], lp["eye_up_m"])),
-                                            near=0.005, far=2.0, mount=self.agent.robot.links_map["panda_hand"]))
                 cx, cy = (m.center if m is not None else PAPER_CENTER)
                 out += [CameraConfig("scene_cam", pose=sapien_utils.look_at([0.3, 0, 0.8], [0, 0, 0.1]), width=640, height=480, fov=1.2, near=0.01, far=100),
                         CameraConfig("side_cam", pose=sapien_utils.look_at([cx, cy - 0.42, PAPER_Z + 0.05], [cx, cy, PAPER_Z]), width=640, height=360, fov=0.9, near=0.01, far=10)]
@@ -1427,19 +1090,12 @@ def _register(bristle_m: float, bristle_r: float, nib_w: float | None = None) ->
                 b.initial_pose = sapien.Pose(p=[-0.1, 0, PAPER_Z / 2])
                 self.board = b.build_static(name="board")
                 self.sheet_tex = {}
-                self.sheet_rgba = {}                                        # the last uploaded texture image per sheet (render-only)
-                self.sheet_tiles = {}                                       # tiled sheets: [(texture, texture-image slice (rows, cols))]
-                self._tile_dirty = {}
                 if self.scene.can_render():
                     for name, sh in self.sheets.items():
-                        if getattr(sh, "vase", None) is not None:
-                            continue                                      # the glaze is the vase's texture (rcb_vase.VaseScene)
-                        if TILE_PX > 0 and (sh.rows > TILE_PX or sh.cols > TILE_PX):
-                            self._build_tiles(name, sh)
-                            continue
                         tex = sapien.render.RenderTexture2D(np.full((sh.cols, sh.rows, 4), 255, np.uint8), format="R8G8B8A8Unorm", mipmap_levels=1,
                                                             filter_mode="linear", address_mode="edge", srgb=True)
-                        mat = self._sheet_material(tex)
+                        mat = sapien.render.RenderMaterial(base_color=[1, 1, 1, 1], roughness=0.9, specular=0.0)
+                        mat.base_color_texture = tex
                         b = self.scene.create_actor_builder()
                         b.add_plane_visual(pose=sapien.Pose(q=[0.70710678, 0, -0.70710678, 0]), scale=[1, sh.size_y / 2, sh.size_x / 2], material=mat)
                         b.initial_pose = sapien.Pose(p=[sh.center[0], sh.center[1], sh.z + 2e-4])
@@ -1459,22 +1115,6 @@ def _register(bristle_m: float, bristle_r: float, nib_w: float | None = None) ->
                                               material=sapien.render.RenderMaterial(base_color=lin + [1], roughness=0.6, specular=0.2))
                     b.initial_pose = sapien.Pose(p=[tx, ty, float(d["plate_top_z"]) - hz])
                     self.plate_actor = b.build_static(name="plate")
-                self.vase_scene = None
-                if getattr(self.painter, "vase", None) is not None:            # the turntable and the vase (rcb_vase.py)
-                    import rcb_vase
-                    self.vase_scene = rcb_vase.VaseScene(self, self.painter)
-                # two media carry a brush rack: the wet medium's (rcb_wet_rack.WetRackPainter: tool actors + rack contacts) and
-                # paint18's (paint18/rack.RackPainter: drawn only); each scene goes with its own painter class
-                wet_rack = type(self.painter).__module__.rsplit(".", 1)[-1] == "rcb_wet_rack"
-                self.rack_scene = None
-                if wet_rack and getattr(self.painter, "rack", None) is not None:   # the wet medium's brush rack (rcb_wet_rack.py)
-                    import rcb_wet_rack
-                    self.rack_scene = rcb_wet_rack.RackScene(self, self.painter)
-                self.rack_view = None                                       # paint18's brush rack in the cameras (render only)
-                if (not wet_rack and self.scene.can_render() and getattr(self.painter, "rack", None) is not None
-                        and hasattr(self.painter, "slot_tool")):
-                    import rcb_paint18
-                    self.rack_view = rcb_paint18.RackView(self, self.painter)
 
             def _initialize_episode(self, env_idx, options):
                 self.table_scene.initialize(env_idx)
@@ -1482,32 +1122,12 @@ def _register(bristle_m: float, bristle_r: float, nib_w: float | None = None) ->
                 self.agent.robot.set_pose(sapien.Pose(p=list(ROBOT_BASE)))
                 if self.painter is not None:
                     self.painter.reset()
-                if getattr(self, "vase_scene", None) is not None:
-                    self.vase_scene.place()
-                if getattr(self, "rack_scene", None) is not None:
-                    self.rack_scene.place()
-                if getattr(self, "rack_view", None) is not None:
-                    self.rack_view._shown = None; self.rack_view.place()
-
-            def _before_simulation_step(self):
-                if getattr(self, "vase_scene", None) is not None:
-                    self.vase_scene.before_physics_step()
 
             def _after_simulation_step(self):
-                if getattr(self, "vase_scene", None) is not None:
-                    self.vase_scene.after_physics_step()
                 if self.painter is not None:
-                    if self.scene.gpu_sim_enabled:
-                        pose = self.agent.tcp.pose
-                        p, q = pose.p[0].cpu().numpy().astype(np.float64), pose.q[0].cpu().numpy().astype(np.float64)
-                    else:                       # CPU sim: the link's PhysX pose (float32), the values agent.tcp.pose wraps
-                        ep = self.agent.tcp._objs[0].entity_pose
-                        p, q = ep.p.astype(np.float64), ep.q.astype(np.float64)
-                    self.painter.sample(p, quat_to_mat(q))
-                    if getattr(self, "rack_view", None) is not None:      # a dock / pick moves the drawn tools (render only)
-                        self.rack_view.place()
-                if getattr(self, "rack_scene", None) is not None:          # tool actors follow a dock / pick; rack contacts
-                    self.rack_scene.after_physics_step()
+                    pose = self.agent.tcp.pose
+                    q = pose.q[0].cpu().numpy().astype(np.float64)
+                    self.painter.sample(pose.p[0].cpu().numpy().astype(np.float64), quat_to_mat(q))
 
             def evaluate(self):
                 return {}
@@ -1531,95 +1151,15 @@ def _register(bristle_m: float, bristle_r: float, nib_w: float | None = None) ->
                 c = (0.86, 0.80, 0.68) if rgb is None else rgb
                 self.tuft.material.base_color = [float(v) for v in srgb_to_linear(c)] + [1.0]
 
-            def _sheet_material(self, tex):
-                """A sheet's material around its texture (one plane or a tile): paper (lit, matte) or, for a medium's
-                MEDIUM_SHEET_LOOK "backlit", a light table (the sheet glows with its texture; the lamps add nothing)."""
-                if self.scene_cfg.get("sheet_look") == "backlit":
-                    mat = sapien.render.RenderMaterial(base_color=[0, 0, 0, 1], roughness=1.0, specular=0.0, metallic=0.0)
-                    mat.emission = [1.0, 1.0, 1.0, 1.0]
-                    mat.emission_texture = tex
-                else:
-                    mat = sapien.render.RenderMaterial(base_color=[1, 1, 1, 1], roughness=0.9, specular=0.0)
-                    mat.base_color_texture = tex
-                return mat
-
-            def _build_tiles(self, name: str, sh) -> None:
-                """The sheet as tiles: its texture image (H = cols rows along +y, W = rows columns along +x; upload_sheet's
-                layout) cut into blocks of at most TILE_PX texels; each block a quad over exactly its texels' area with its own
-                texture holding the block plus a 1-texel apron of its neighbours, the quad's texture coordinates placing every
-                texel where the single plane has it, so bilinear sampling near a seam reads the same texels (tests/sim/
-                test_sheet_tiles.py compares the frames with the single plane's)."""
-                H, W, px = sh.cols, sh.rows, sh.px_m
-                x_min, y_min = sh.x_far - W * px - sh.center[0], sh.y_left - H * px - sh.center[1]     # local frame (actor at the centre)
-                cuts = lambda n: list(range(0, n, TILE_PX)) + [n]                                   # noqa: E731
-                tiles = []
-                b = self.scene.create_actor_builder()
-                for ia, ib in zip(cuts(H)[:-1], cuts(H)[1:]):
-                    for ja, jb in zip(cuts(W)[:-1], cuts(W)[1:]):
-                        i0, i1, j0, j1 = max(0, ia - 1), min(H, ib + 1), max(0, ja - 1), min(W, jb + 1)     # with the apron
-                        tex = sapien.render.RenderTexture2D(np.full((i1 - i0, j1 - j0, 4), 255, np.uint8), format="R8G8B8A8Unorm",
-                                                            mipmap_levels=1, filter_mode="linear", address_mode="edge", srgb=True)
-                        mat = self._sheet_material(tex)
-                        fn = _tile_obj(x_min + ja * px, x_min + jb * px, y_min + ia * px, y_min + ib * px,
-                                       (ja - j0) / (j1 - j0), (jb - j0) / (j1 - j0), (ia - i0) / (i1 - i0), (ib - i0) / (i1 - i0))
-                        b.add_visual_from_file(fn, material=mat)
-                        tiles.append((tex, (slice(i0, i1), slice(j0, j1))))
-                b.initial_pose = sapien.Pose(p=[sh.center[0], sh.center[1], sh.z + 2e-4])
-                b.build_kinematic(name=f"sheet_{name}")
-                self.sheet_tiles[name] = tiles
-                self._tile_dirty[name] = []
-
-            def _upload_tiles(self, name: str, boxes=None) -> None:
-                buf = self.sheet_rgba[name]
-                for tex, (si, sj) in self.sheet_tiles[name]:
-                    if boxes is None or any(b0 < si.stop and b1 > si.start and c0 < sj.stop and c1 > sj.start for b0, b1, c0, c1 in boxes):
-                        tex.upload(np.ascontiguousarray(buf[si, sj]))
-
             def upload_sheet(self, name: str, img: np.ndarray) -> None:
-                if getattr(self, "vase_scene", None) is not None and getattr(self.sheets.get(name), "vase", None) is not None:
-                    self.vase_scene.upload(img)
-                    if self.vase_scene.rgba is not None:
-                        self.sheet_rgba[name] = self.vase_scene.rgba    # the glaze's cached image (natural orientation)
-                    return
                 tex = self.sheet_tex.get(name)
-                if tex is None and name not in self.sheet_tiles:
+                if tex is None:
                     return
                 # the plane primitive's texture rows run from -y to +y and its columns from -x to +x (rcb_paint's quadrant test);
                 # sheet rows run from +x to -x and columns from +y to -y: flip both axes and transpose
                 rgb = np.round(np.clip(img, 0, 1) * 255).astype(np.uint8)[::-1, ::-1].transpose(1, 0, 2)
                 rgba = np.concatenate([rgb, np.full(rgb.shape[:2] + (1,), 255, np.uint8)], -1)
-                self.sheet_rgba[name] = np.ascontiguousarray(rgba)
-                if name in self.sheet_tiles:
-                    self._tile_dirty[name] = []
-                    self._upload_tiles(name)
-                    return
-                tex.upload(self.sheet_rgba[name])
-
-            def write_sheet_region(self, name: str, img: np.ndarray, r0: int, r1: int, c0: int, c1: int) -> None:
-                """Write a sheet's display in [r0, r1) x [c0, c1) (img = that box) into its cached texture image, with
-                upload_sheet()'s conversion per pixel; upload_cached() sends the image to the GPU (SAPIEN 3.0.3 uploads whole
-                textures only)."""
-                buf = self.sheet_rgba.get(name)
-                if buf is None:
-                    return
-                if getattr(self, "vase_scene", None) is not None and getattr(self.sheets.get(name), "vase", None) is not None:
-                    self.vase_scene.write_region(img, r0, r1, c0, c1)
-                    return
-                rows, cols = buf.shape[1], buf.shape[0]           # texture (cols, rows): sheet pixel (r, c) -> (cols-1-c, rows-1-r)
-                rgb = np.round(np.clip(img, 0, 1) * 255).astype(np.uint8)[::-1, ::-1].transpose(1, 0, 2)
-                buf[cols - c1:cols - c0, rows - r1:rows - r0, :3] = rgb
-                if name in self.sheet_tiles:
-                    self._tile_dirty[name].append((cols - c1, cols - c0, rows - r1, rows - r0))
-
-            def upload_cached(self, name: str) -> None:
-                if getattr(self, "vase_scene", None) is not None and getattr(self.sheets.get(name), "vase", None) is not None:
-                    self.vase_scene.upload_cached()
-                    return
-                if name in self.sheet_tiles and name in self.sheet_rgba:
-                    boxes, self._tile_dirty[name] = self._tile_dirty[name], []
-                    self._upload_tiles(name, boxes)                  # only the tiles a written box touches (with their aprons)
-                elif self.sheet_tex.get(name) is not None and name in self.sheet_rgba:
-                    self.sheet_tex[name].upload(self.sheet_rgba[name])
+                tex.upload(np.ascontiguousarray(rgba))
 
         _REGISTERED["env"] = _BrushCanvasEnv
     _REGISTERED[uid] = agent_cls
@@ -1641,7 +1181,6 @@ class Session:
             raise ValueError(f"instance task {inst.get('task')!r} != session task {task!r}")
         self.inst = inst
         self.task, self.medium = inst["task"], inst["medium"]
-        self.VIDEO_CAMERAS = VIDEO_CAMERAS + MEDIUM_CAMERAS.get(self.medium, ())     # the medium's extra cameras (scratchboard)
         self.sheets = sheets_from_inst(inst)
         self.geo = self.sheets["main"]
         self.wells_ = Wells(inst["wells"])
@@ -1656,21 +1195,6 @@ class Session:
         self._client_id = uuid.uuid4().hex
         self._scorer_url: str | None = None
         self.painter = make_painter(inst, self.sheets, self.wells_)
-        self.turntable = getattr(self.painter, "tt", None)       # the optional extra joint (rcb_vase.Turntable), None for flat tasks
-        self.action_dim = ACTION_DIM + (1 if self.turntable is not None else 0)
-        if self.turntable is not None:
-            import rcb_vase
-            self.VIDEO_CAMERAS = rcb_vase.VIDEO_CAMERAS
-        # (TS1, opt-in task field "time_skip": {"max_advance_s": s}; absent = off, every row and hash as before; docs/WET.md 4c)
-        # every action row gets ONE more entry, the last: advance_s >= 0, seconds of drying to skip after the row's control step
-        # (the robot's clock stops, the brush stays where the step left it, in the air; the medium dries: painter.advance)
-        self.time_skip = inst.get("time_skip")
-        self.skipped_s, self.advance_refused = 0.0, 0
-        if self.time_skip is not None:
-            if not hasattr(self.painter, "advance"):
-                raise ValueError(f"time_skip: the {self.medium} medium has no drying to skip")
-            self.max_advance_s = float(self.time_skip.get("max_advance_s", 86400.0))
-            self.action_dim += 1
         self.max_steps = int(max_steps or inst.get("max_steps", MAX_STEPS))
         nib_w = inst["brush"].get("nib_width_m") or inst["brush"].get("visual_w_m")
         uid = _register(float(inst["brush"]["bristle_m"]), float(inst["brush"]["bristle_r"]), float(nib_w) if nib_w else None)
@@ -1681,10 +1205,7 @@ class Session:
         self.render_enabled = False
         env = None
         kw = dict(obs_mode="state", control_mode="pd_joint_pos", reward_mode="none", sim_backend="physx_cpu", robot_uids=uid,
-                  painter=self.painter, scene_cfg={"bristle_r": float(inst["brush"]["bristle_r"]), "nib_w": float(nib_w) if nib_w else None,
-                                                   "bristle_m": float(inst["brush"]["bristle_m"]),
-                                                   "extra_cameras": MEDIUM_CAMERAS.get(inst["medium"], ()),
-                                                   "sheet_look": MEDIUM_SHEET_LOOK.get(inst["medium"])},
+                  painter=self.painter, scene_cfg={"bristle_r": float(inst["brush"]["bristle_r"]), "nib_w": float(nib_w) if nib_w else None},
                   rest_qpos=inst["robot_qpos"])
         if render and os.environ.get("RCB_RENDER", "1") == "1":
             try:
@@ -1700,7 +1221,6 @@ class Session:
         self.u = env.unwrapped
         self.robot = self.u.agent.robot
         self.env.reset(seed=0, options={"qpos": inst["robot_qpos"]})
-        self._fast_step = self._make_fast_step() if os.environ.get("RCB_FAST_STEP", "1") != "0" else None
         self._pm = self.robot._objs[0].create_pinocchio_model()
         self._tcp_idx = [l.name for l in self.robot.get_links()].index("panda_hand_tcp")
         self._base = self.robot.pose.sp
@@ -1724,7 +1244,6 @@ class Session:
                 raise RuntimeError(msg)
             _log("WARNING:", msg)
         self._frame_version = -1
-        self.full_sync = _FULL_SYNC                         # render-only: whole-sheet texture sync (the reference path)
         self._end_logged = False
         _slog("session_start", task=self.task)
         import atexit
@@ -1733,15 +1252,8 @@ class Session:
 
     # ---- state
     def _instance_sha(self) -> str:
-        c = {"medium": self.medium, "sheets": self.inst["sheets"], "wells": self.inst["wells"], "brush": self.inst["brush"],
-             "control_hz": CONTROL_HZ, "sim_hz": SIM_HZ,
-             # the wet medium's paper, pigments, fluid rate and brush rack; paint18's keys (tube paints, mode, its brush rack)
-             # (absent for the other media: their hashes are unchanged; sort_keys below, so the order here does not matter)
-             **{k: self.inst[k] for k in ("paper", "pigments", "fluid_every", "rack", "time_skip", "paint") if k in self.inst}}
-        if self.turntable is not None:
-            import rcb_vase
-            c.update(rcb_vase.instance_consts(self.inst))
-        consts = json.dumps(c, sort_keys=True).encode()
+        consts = json.dumps({"medium": self.medium, "sheets": self.inst["sheets"], "wells": self.inst["wells"], "brush": self.inst["brush"],
+                             "control_hz": CONTROL_HZ, "sim_hz": SIM_HZ}, sort_keys=True).encode()
         return sha16(self.state_sha().encode(), self.picture.sha.encode(), consts)
 
     def state_sha(self) -> str:
@@ -1812,8 +1324,6 @@ class Session:
         """The grader's metrics of the main sheet + success and final_reward. In the agent's container this asks the scoring
         service (see _remote_score)."""
         if self.truth is None:
-            if self.inst["target"].get("kind") == "oil_expert":   # Expert oil: no score here (agent side or sim service); the
-                return {"success": 0, "final_reward": 0.0, "graded_by": "verifier"}   # verifier grades its own replay
             return self._remote_score()
         import rcb_brush_score as G
         strokes = list(self.painter.strokes)
@@ -1826,7 +1336,7 @@ class Session:
         copy of this frozen instance and answers with the metrics (agent_metrics()) of the resulting main sheet."""
         import urllib.error
         import urllib.request
-        body = np.asarray(self._since_reset, np.float32).reshape(-1, self.action_dim).tobytes()
+        body = np.asarray(self._since_reset, np.float32).reshape(-1, ACTION_DIM).tobytes()
         urls = [u for u in [os.environ.get("RCB_SCORER_URL")] + list(self.inst.get("scorer_urls", SCORER_URLS)) if u]
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         deadline, last = time.time() + 180.0, None
@@ -1850,10 +1360,8 @@ class Session:
 
     def status(self) -> dict[str, Any]:
         sc = self.score()
-        ts = {"skipped_s": round(self.skipped_s, 2), "advance_refused": self.advance_refused} if self.time_skip is not None else {}
-        return {**sc, "sim_steps": int(self.n_steps), **ts, "resets": self._resets, "loaded": self.painter.loaded,
+        return {**sc, "sim_steps": int(self.n_steps), "resets": self._resets, "loaded": self.painter.loaded,
                 "n_contacts": len(self.painter.strokes) + (1 if self.painter.cur else 0), "pen_down": self.pen_down(),
-                **({"turntable_angle_rad": self.turntable.theta} if self.turntable is not None else {}),
                 "state_sha": self.state_sha(), **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in self.painter.stats.items()}}
 
     # ---- stepping
@@ -1863,7 +1371,6 @@ class Session:
         self._resets += 1
         self._total_steps += self.n_steps
         self.n_steps = 0
-        self.skipped_s, self.advance_refused = 0.0, 0
         self._recording = None
         self._since_reset = []
         self.env.reset(seed=0, options={"qpos": self.inst["robot_qpos"]})
@@ -1871,19 +1378,10 @@ class Session:
         self._frame_version = -1
 
     def step(self, action) -> None:
-        """One low-level action (7 absolute joint targets, rad) for one control step (1/20 s = 5 physics steps). With a turntable:
-        8 entries (the 8th = the turntable's angle target, rad); 7 entries there keep the turntable's target (the recorded row
-        has 8)."""
+        """One low-level action (7 absolute joint targets, rad) for one control step (1/20 s = 5 physics steps)."""
         a = np.asarray(action, dtype=np.float32).reshape(-1)
-        ts = self.time_skip is not None
-        if ts and a.size == self.action_dim - 1:      # (time_skip) a row without its advance_s entry: no skip
-            a = np.concatenate([a, np.zeros(1, np.float32)])
-        elif ts and self.turntable is not None and a.size == ACTION_DIM:
-            a = np.concatenate([a, np.asarray([self.turntable.target, 0.0], np.float32)])
-        if self.turntable is not None and not ts and a.size == ACTION_DIM:
-            a = np.concatenate([a, np.asarray([self.turntable.target], np.float32)])
-        if a.size != self.action_dim:
-            raise ValueError(f"action must have {self.action_dim} entries, got {a.size}")
+        if a.size != ACTION_DIM:
+            raise ValueError(f"action must have {ACTION_DIM} entries, got {a.size}")
         if not np.all(np.isfinite(a)):
             raise ValueError("action contains nan/inf")
         if self.n_steps >= self.max_steps:
@@ -1891,79 +1389,12 @@ class Session:
         if self._recording is not None:
             self._recording.append(a.copy())
         self._since_reset.append(a.copy())
-        adv = 0.0
-        if ts:
-            adv = float(a[-1]); a = a[:-1]
-        if self.turntable is not None:
-            self.turntable.begin_control(float(a[ACTION_DIM]))
-            a = a[:ACTION_DIM]
-        if self._fast_step is not None:
-            self._fast_step(a)
-        else:
-            self.env.step(self.th.as_tensor(a[None]))
+        self.env.step(self.th.as_tensor(a[None]))
         self._targets = a.astype(np.float64)
         self.n_steps += 1
-        if adv > 0.0:
-            self._advance(adv)
-
-    def _advance(self, adv: float) -> None:
-        """(time_skip) after the control step: the robot's clock stops (no physics step: the arm's state is held as it is), and
-        the medium dries min(adv, max_advance_s) seconds with the brush where the step left it (painter.advance: bit for bit
-        what as many samples at that pose would do).  The control-step counter (the episode's cap) does not move; the skipped
-        seconds add to skipped_s.  A brush on the paper, in a well or at a rack dock cannot skip: the request is clamped to 0
-        and counted (advance_refused); the row stays an ordinary step (a replay refuses it the same way)."""
-        dt = min(adv, self.max_advance_s)
-        try:
-            info = self.painter.advance(dt)
-        except ValueError:
-            self.advance_refused += 1
-            return
-        self.skipped_s += info["steps"] / SIM_HZ
-
-    def _make_fast_step(self):
-        """env.step(action) for this scene's one PD joint-position controller on the CPU sim, without ManiSkill's per-step
-        tensor plumbing, observation and reward (the Session reads the state itself): the same PhysX drive-target writes
-        (each joint's drive_target = the float32 action entry, as ArticulationJoint.drive_target does on the CPU), the same
-        hooks and substeps in the same order, so the same states (tests: the must-pass references' state hashes;
-        RCB_FAST_STEP=0 runs env.step). None (use env.step) where the controller is not that simple one. The controller's own
-        bookkeeping (_target_qpos, _start_qpos) is not updated on this path; nothing here reads it."""
-        u = self.u
-        if u.gpu_sim_enabled:
-            return None
-        ctrl = u.agent.controller
-        ctrls = list(ctrl.controllers.values()) if hasattr(ctrl, "controllers") else [ctrl]
-        if len(ctrls) != 1:
-            return None
-        c = ctrls[0]
-        cfg = getattr(c, "config", None)
-        if (type(c).__name__ != "PDJointPosController" or cfg is None or cfg.use_delta or cfg.interpolate
-                or getattr(c, "_normalize_action", True) or len(c.joints) != ACTION_DIM):
-            return None
-        joints = [j._objs[0] for j in c.joints]
-        scene, n, agent = u.scene, int(u._sim_steps_per_control), u.agent
-
-        def fast(a: np.ndarray) -> None:
-            for k, j in enumerate(joints):
-                j.drive_target = a[k:k + 1]
-            u._before_control_step()
-            for _ in range(n):
-                agent.before_simulation_step()
-                u._before_simulation_step()
-                scene.step()
-                u._after_simulation_step()
-            u._after_control_step()
-            u._elapsed_steps += 1
-        return fast
 
     def hold_action(self) -> np.ndarray:
-        if self.turntable is not None:
-            return np.concatenate([self._targets, [self.turntable.target]]).astype(np.float32)
         return self._targets.astype(np.float32).copy()
-
-    def turntable_state(self) -> dict | None:
-        """The turntable's angle (rad), speed (rad/s) and current target, or None without a turntable."""
-        t = self.turntable
-        return None if t is None else {"angle_rad": t.theta, "speed_rad_s": t.omega, "target_rad": t.target}
 
     # ---- kinematics
     def ik(self, pos, quat_wxyz=None, q_init=None) -> tuple[np.ndarray, bool, float]:
@@ -1988,7 +1419,7 @@ class Session:
         """Brush pointing straight down, rotated by `yaw` (rad) about the vertical axis relative to the start orientation."""
         return quat_mul([math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)], self._down_quat)
 
-    # ---- the robot's spec sheet and a stateless kinematics query (rcb-limited/2.2; the limited sidecar serves the same answers)
+    # ---- the robot's spec sheet and a stateless kinematics query (eai-standard/2.2; the standard sidecar serves the same answers)
     def _frame_index(self, frame: str) -> int:
         return self._tcp_idx if frame == TOOL_FRAME else self._links.index(frame)
 
@@ -2051,7 +1482,6 @@ class Session:
                 "base": {"type": "fixed", "pose": [round(float(v), 6) + 0.0 for v in list(base.p) + list(base.q)]},   # float32 pose, to 1 um
                 "joints": joints,
                 "grippers": {},
-                **({"extra_joints": [self.turntable.spec()]} if self.turntable is not None else {}),
                 "controller": {"type": "joint-position PD per joint (ManiSkill pd_joint_pos: absolute targets, held for the 5 physics "
                                        "steps of a control step)", "control_hz": CONTROL_HZ, "physics_hz": SIM_HZ,
                                "gains": {n: {"stiffness": d[0], "damping": d[1]} for n, d in zip(JOINT_NAMES, self._drives)},
@@ -2063,7 +1493,7 @@ class Session:
                                                    f"the hand (no gripper)"}}}
 
     def _kin_request(self, body: dict) -> dict:
-        """Validate a kinematics request (the limited /kinematics rules: ValueError on a malformed one) and fill its defaults."""
+        """Validate a kinematics request (the standard mode's /kinematics rules: ValueError on a malformed one) and fill its defaults."""
         if not isinstance(body, dict):
             raise ValueError("the request must be a dict")
         kin = self.kinematics_spec()
@@ -2107,7 +1537,7 @@ class Session:
           {"op": "ik", "targets": {"tip": pose7}, "seed": q7?, "tol_pos_m"?, "tol_rot_rad"?, "max_iters"?}
               -> {"ok", "op": "ik", "frame": "world", "q": q7 | None, "error": {"tip": {"pos_m", "rot_rad"}}}
         Frames: kinematics_spec()["links"] (the Panda's links and "tip", the tool point). IK starts from the seed (default: the start
-        joint positions), clamps the result to the joint limits; ok = it meets both tolerances. Exactly the limited /kinematics answer."""
+        joint positions), clamps the result to the joint limits; ok = it meets both tolerances. Exactly the standard mode's /kinematics answer."""
         import sapien
         r = self._kin_request(req)
         if r["op"] == "fk":
@@ -2179,23 +1609,14 @@ class Session:
         self._recording = []
 
     def record_stop(self) -> np.ndarray:
-        acts = np.stack(self._recording) if self._recording else np.zeros((0, self.action_dim), np.float32)
+        acts = np.stack(self._recording) if self._recording else np.zeros((0, ACTION_DIM), np.float32)
         self._recording = None
         _slog("record", task=self.task, n_actions=int(len(acts)))
         return acts.astype(np.float32)
 
     def save_trajectory(self, actions: np.ndarray, path: str | Path, meta: dict | None = None) -> None:
         np.savez(path, actions=np.asarray(actions, dtype=np.float32), task=self.task, instance_sha=self.instance_sha,
-                 action_dim=self.action_dim, action_layout=self.action_layout(), control_hz=CONTROL_HZ, meta=json.dumps(meta or {}))
-
-    def action_layout(self) -> str:
-        s = ACTION_LAYOUT
-        if self.turntable is not None:
-            s += " + 1 entry: the turntable's absolute angle target (rad) (8 entries per control step)"
-        if self.time_skip is not None:
-            s += (f" + 1 entry, the last: advance_s, seconds of drying to skip after this control step (0 = none; at most "
-                  f"{self.max_advance_s:g}; the arm's clock stops, the brush must be in the air)")
-        return s
+                 action_dim=ACTION_DIM, action_layout=ACTION_LAYOUT, control_hz=CONTROL_HZ, meta=json.dumps(meta or {}))
 
     def replay(self, actions: np.ndarray) -> dict[str, Any]:
         """reset(), then the actions open-loop; a stroke still pressed at the end is committed. Returns status() (incl. the score)."""
@@ -2209,33 +1630,14 @@ class Session:
 
     # ---- rendering
     def _sync(self) -> None:
-        """Bring the sheets' textures and the tuft colour up to the painter's state (render-only). Incremental: a painter
-        that reports its changed regions (take_damage(), display_region(): the core media) gets only the changed box of
-        each changed sheet re-composited and written into the cached texture image; others are re-composited whole.
-        RCB_FULL_SYNC=1 (or session.full_sync = True) forces the whole re-composite (the reference the incremental path is
-        checked against)."""
         if self.painter.version != self._frame_version:
-            p = self.painter
-            dmg = p.take_damage() if type(p).__dict__.get("damage_tracking") and not self.full_sync else None
-            # what the cameras show: render_display / render_region when the medium defines them (e.g. wet paper's darkening
-            # and sheen), else the exact sheet image; canvas(), ink() and the score always use display() / display_ink()
-            full = getattr(p, "render_display", p.display)
-            region = getattr(p, "render_region", None) or getattr(p, "display_region", None)
             for n in self.sheets:
-                d = "all" if dmg is None or n not in self.u.sheet_rgba else dmg.get(n, "all")
-                if d == "all":
-                    self.u.upload_sheet(n, full(n))
-                elif d:                                       # one box (r0, r1, c0, c1) or a list of boxes (tiled media)
-                    for box in ([d] if isinstance(d[0], (int, np.integer)) else d):
-                        self.u.write_sheet_region(n, region(n, *box), *box)
-                    self.u.upload_cached(n)
+                self.u.upload_sheet(n, self.painter.display(n))
             self.u.set_tuft_color(self.painter.brush_rgb())
             self._frame_version = self.painter.version
 
-    def render_frame(self, camera: str | None = None, size: tuple[int, int] | None = None) -> np.ndarray:
-        """RGB (H, W, 3) uint8 of one camera (VIDEO_CAMERAS) for the current state; "canvas" / "practice" = the exact sheet images.
-        No camera: the task's main camera (VIDEO_CAMERAS[0]: canvas_cam, or vase_cam on a turntable task)."""
-        camera = camera or self.VIDEO_CAMERAS[0]
+    def render_frame(self, camera: str = "canvas_cam", size: tuple[int, int] | None = None) -> np.ndarray:
+        """RGB (H, W, 3) uint8 of one camera (VIDEO_CAMERAS) for the current state; "canvas" / "practice" = the exact sheet images."""
         if camera in ("canvas", "practice"):
             img = self.canvas("main" if camera == "canvas" else "practice")
         else:
@@ -2268,37 +1670,21 @@ class Session:
         """Calibration and mounting of the cameras (default: all of VIDEO_CAMERAS) for the current state, JSON-ready lists:
         {cam: {"intrinsic_cv": 3x3 K (OpenCV: u = fx X/Z + cx), "extrinsic_cv": 3x4 world -> camera (OpenCV axes: x right, y down,
         z forward), "cam2world_gl": 4x4 camera pose (OpenGL axes: x right, y up, z backward), "image_size": [W, H], "mount": {"type":
-        "static", "extrinsic_cv", "cam2world_gl"}, "moves": False}}. The four core cameras are static; a camera on a link (the
-        scratchboard's loupe on panda_hand) has "mount": {"type": "link", "parent_link", "link_T_cam_cv" (4x4)}, "moves": True.
-        Reads, never steps."""
+        "static", "extrinsic_cv", "cam2world_gl"}, "moves": False}}. All four cameras are static. Reads, never steps."""
         cams = self.VIDEO_CAMERAS if cameras is None else ((cameras,) if isinstance(cameras, str) else tuple(cameras))
         out = {}
         for c in cams:
             cfg = self._camera(c).config
             prm = self.camera_params(c)
-            if getattr(cfg, "mount", None) is not None:
-                link = cfg.mount.name if hasattr(cfg.mount, "name") else "panda_hand"
-                out[c] = {**prm, "image_size": [int(cfg.width), int(cfg.height)], "moves": True,
-                          "mount": {"type": "link", "parent_link": link, "link_T_cam_cv": self.link_T_cam_cv(c)}}
-                continue
             out[c] = {**prm, "image_size": [int(cfg.width), int(cfg.height)],
                       "mount": {"type": "static", "extrinsic_cv": prm["extrinsic_cv"], "cam2world_gl": prm["cam2world_gl"]}, "moves": False}
         return out
 
-    def link_T_cam_cv(self, camera: str) -> list:
-        """A link-mounted camera's fixed pose in its link's frame: 4x4, the camera frame in OpenCV axes (x right, y down, z forward)."""
-        cfg = self._camera(camera).config
-        E = np.eye(4); E[:3, :] = np.asarray(self.camera_params(camera)["extrinsic_cv"], np.float64)       # world -> camera (cv)
-        lp = cfg.mount.pose
-        T = np.asarray(lp.to_transformation_matrix()[0].cpu().numpy() if hasattr(lp, "to_transformation_matrix") else lp, np.float64)
-        return np.round(np.linalg.inv(T) @ np.linalg.inv(E), 6).tolist()
-
-    def render_depth(self, camera: str | None = None) -> np.ndarray:
+    def render_depth(self, camera: str = "canvas_cam") -> np.ndarray:
         """z-depth of one camera (VIDEO_CAMERAS) for the current state: float32 (H, W) metres along the optical axis (the Z of the
         OpenCV camera frame), the same pixel grid as render_frame(camera); 0 = no reading (nothing rendered within the camera's far
         plane). From the renderer's depth buffer, so it is geometry only: ink and paint are colours on the sheets and never show in
         it. Reads the state, never steps it."""
-        camera = camera or self.VIDEO_CAMERAS[0]                # the task's main camera (canvas_cam / vase_cam)
         self._camera(camera)
         self.u.scene.update_render(update_sensors=False, update_human_render_cameras=True)
         self.u.scene.human_render_cameras[camera].capture()
@@ -2314,21 +1700,19 @@ class Session:
         z[~(d < 1.0)] = 0.0
         return z.astype(np.float32)
 
-    def render_grid(self, cameras: tuple[str, ...] | None = None, cols: int = 2,
+    def render_grid(self, cameras: tuple[str, ...] = ("canvas_cam", "scene_cam", "side_cam", "canvas"), cols: int = 2,
                     size: tuple[int, int] = (320, 240)) -> np.ndarray:
-        cameras = cameras or self._grid_cameras()
         tiles = [self.render_frame(c, size=size) for c in cameras]
         while len(tiles) % cols:
             tiles.append(np.zeros_like(tiles[0]))
         return np.concatenate([np.concatenate(tiles[i:i + cols], axis=1) for i in range(0, len(tiles), cols)], axis=0)
 
     def render_video(self, actions: np.ndarray, path: str | Path, *, every: int = 2, fps: int = 10,
-                     cameras: tuple[str, ...] | None = None, cols: int = 2,
+                     cameras: tuple[str, ...] = ("canvas_cam", "scene_cam", "side_cam", "canvas"), cols: int = 2,
                      size: tuple[int, int] = (320, 240)) -> dict[str, Any]:
         """Replay `actions` from the frozen instance and write an MP4 tiling `cameras`, one frame every `every` control steps,
         and `<path>.last.png`. Returns the final status plus n_frames."""
         import imageio.v2 as imageio
-        cameras = cameras or self._grid_cameras()
         if not self.render_enabled:
             cameras = tuple(c for c in cameras if c in ("canvas", "practice")) or ("canvas",)
         self.reset()
@@ -2346,12 +1730,6 @@ class Session:
         self.painter.finish()
         imageio.imwrite(str(path.with_suffix(".last.png")), last)
         return {**self.status(), "n_frames": n, "video": str(path)}
-
-    def _grid_cameras(self) -> tuple[str, ...]:
-        if self.turntable is not None:
-            import rcb_vase
-            return rcb_vase.GRID_CAMERAS
-        return ("canvas_cam", "scene_cam", "side_cam", "canvas")
 
     # ---- oracle / bookkeeping
     def exec_code(self, code: str, extra: dict | None = None) -> dict[str, Any]:

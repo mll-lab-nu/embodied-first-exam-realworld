@@ -1,6 +1,6 @@
 """
 rcb_brush_score.py — the GRADERS' side of the RoboPaint brush tasks (kaishu, lettering, acrylic, oil). Never in the agent's
-container: the unlimited verifier (tests/), the limited sim sidecar (environment/sim/) and the unlimited scoring service
+container: the privileged verifier (tests/), the standard sim sidecar (environment/sim/) and the privileged scoring service
 (environment/scorer/) hold it with the graders' frozen instance, whose "truth" section keeps what the score needs (a character's
 per-stroke outlines, a word's pen paths, or a painting's paint coverage file). Here: the targets built from the truth, the scores
 (masks: IoU, boundary F, per-stroke coverage, stray / missing ink, stroke count, order; paintings: blurred CIELAB ΔE, SSIM of L*,
@@ -474,60 +474,12 @@ def load_truth(inst: dict, sheet: Sheet, base_dir: str, picture):
         return LetterTarget(t, sheet)
     if kind == "painting":
         return PaintTarget(t, sheet, base_dir, picture)
-    if kind == "glaze":                                # a design round a vase on a turntable (rcb_vase_score.py)
-        import rcb_vase_score
-        return rcb_vase_score.GlazeTarget(t, sheet, base_dir)
-    if kind == "qinghua_expert":                       # 青花 Expert: 神似 to the photographed piece (rcb_vase_score.py, score3)
-        import rcb_vase_score
-        return rcb_vase_score.ExpertTarget(t, sheet, base_dir)
-    if kind in ("ink_wash", "colour_wash"):      # 水墨 / 水彩 / 工笔 on the wet medium: ink tone or colour (rcb_wet_score.py)
-        import rcb_wet_score
-        return rcb_wet_score.load_truth(inst, sheet, base_dir, picture)
-    if kind == "blade":                          # Expert 墨竹: L1's blade grader on the wet medium (rcb_wet_score.py, core/blade/)
-        import rcb_wet_score
-        return rcb_wet_score.load_truth_blade(inst, sheet, base_dir, picture)
-    if kind == "scratch_picture":                # 刮画 scratchboard: tone, line direction, structure (rcb_scratch_score.py)
-        import rcb_scratch_score
-        return rcb_scratch_score.load_truth(inst, sheet, base_dir, picture)
-    if kind == "sand_light":                     # 沙画: the light through the sand (rcb_sand_score.py)
-        import rcb_sand_score
-        return rcb_sand_score.load_truth(inst, sheet, base_dir, picture)
-    if kind == "shensi":                         # Expert calligraphy on the wet medium: 神似 against a scan (rcb_wet_score.py)
-        import rcb_wet_score
-        return rcb_wet_score.load_truth_shensi(inst, sheet, base_dir, picture)
     raise ValueError(f"unknown target kind {kind!r}")
 
 
 def score_session(s, strokes: list[dict]) -> dict[str, float]:
     """The grader's metrics of a Session's main sheet (s.truth = the ground truth) + success and final_reward."""
     cfg = s.inst["target"]["success"]
-    if s.inst["target"]["kind"] == "glaze":
-        import rcb_vase_score
-        return rcb_vase_score.score_session(s, strokes)
-    if s.inst["target"]["kind"] == "qinghua_expert":
-        import rcb_vase_score
-        return rcb_vase_score.score_session_expert(s, strokes)
-    if s.inst["target"]["kind"] == "ink_wash":
-        import rcb_wet_score
-        return rcb_wet_score.score_session(s, strokes)
-    if s.inst["target"]["kind"] == "colour_wash":
-        import rcb_wet_score
-        return rcb_wet_score.score_session_colour(s, strokes)
-    if s.inst["target"]["kind"] == "blade":
-        import rcb_wet_score
-        return rcb_wet_score.score_session_blade(s, strokes)
-    if s.inst["target"]["kind"] == "scratch_picture":
-        import rcb_scratch_score
-        return rcb_scratch_score.score_session(s, strokes)
-    if s.inst["target"]["kind"] == "sand_light":
-        import rcb_sand_score
-        return rcb_sand_score.score_session(s, strokes)
-    if s.inst["target"]["kind"] == "shensi":
-        import rcb_wet_score
-        return rcb_wet_score.score_session_shensi(s, strokes)
-    if s.inst["target"]["kind"] == "oil_expert":   # Expert oil: neutral here; the verifier grades its own replay (rcb_paint18_score.py)
-        import rcb_paint18_score
-        return rcb_paint18_score.score_session(s, strokes)
     if s.inst["target"]["kind"] == "painting":
         m = score_paint(s.painter.display("main"), s.painter.display_ink("main"), s.truth, strokes, cfg=cfg)
         m["success"] = float(is_success_paint(m, cfg))
@@ -616,11 +568,11 @@ class LetterTarget(GlyphTarget):
 MMAH_COMMIT = "bddc96d41bef78427ed0e034e9f7e31d71fd1b92"
 APL_NOTICE = ("The exemplar's stroke outlines are Make Me a Hanzi's graphics.txt entry for this character (github.com/skishore/makemeahanzi "
               f"@ {MMAH_COMMIT[:7]}; graphics.txt is derived from the fonts AR PL KaitiM GB and AR PL UKai) and are distributed under the "
-              "Arphic Public License (ARPHICPL.TXT next to this file). Modification notice (APL section 2a): 2026-09-28, robot-coding-bench "
+              "Arphic Public License (ARPHICPL.TXT next to this file). Modification notice (APL section 2a): 2026-09-28, robot-coding-bench (now Embodied First Exam) "
               "(RoboPaint) copied the outlines unmodified and added only their placement on the paper (box_mm); the picture made from them "
               "(target.png) is a rendering of the same outlines.")
 PICTURE_NOTICE = ("This picture renders glyph outlines derived from the fonts AR PL KaitiM GB and AR PL UKai (Arphic Technology), distributed "
-                  "under the Arphic Public License (ARPHICPL.TXT); changed 2026-09-28 by robot-coding-bench (placed on the sheet, rendered).")
+                  "under the Arphic Public License (ARPHICPL.TXT); changed 2026-09-28 by robot-coding-bench (now Embodied First Exam; RoboPaint: placed on the sheet, rendered).")
 
 
 def build_instance(spec: dict) -> dict:

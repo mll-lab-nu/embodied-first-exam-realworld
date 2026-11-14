@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Simulation task | `robopaint-enso-taido-i00-standard` (RoboPaint) |
+| Simulation task | none released: the ensō was set up and solved in the RoboPaint simulation of Embodied First Exam (same scene, brush and scorer as `robopaint-kaishu-yongzibafa-i00-standard`), but it is not a published task |
 | Reference robot | one Franka Emika Panda (FER), stock Franka Hand clamping a printed brush adapter |
 | Execution | wait (`/submit` returns when the motion is done) |
 | Status | draft |
@@ -43,8 +43,9 @@ These settings are in `service.json`, read by the robot service at start. The AI
 `/app/task/target.png` in its container (`environment/target.png`).
 
 **Robot requirement**: the driver's state must include the group `tcp_pose` (7 values: the brush tip's pose in the
-world frame), and its `fk()` must serve the link `brush_tip`. The judges' path rules read the tip from `proprio.csv`;
-the service refuses to start without `tcp_pose`.
+world frame), and its `fk()` must serve the link `brush_tip` and the flange (both are in the safe area). The judges'
+stroke and path-rule tool (`files/judges/path_rules.py`) reads the tip from `proprio.csv`; the service refuses to start
+without `tcp_pose`.
 
 ## Site
 
@@ -56,10 +57,10 @@ repository's `instruction.md`.
 ## Operator procedure
 
 [SOP.md](SOP.md):
-1. [Scene](SOP.md#1-scene): layout and the target, coordinate frame (origin sheet with an AprilTag), positions, setting the scene
+1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame (origin sheet with an AprilTag), positions, setting the scene
 2. [Robot](SOP.md#2-robot): any 7-joint arm that meets the requirements; brush calibration; its cameras
 3. [Objects](SOP.md#3-objects): board, printed sheets, ink dish, brushes and adapters
-4. [Success](SOP.md#4-success): scan and scorer, strokes and writing from the recordings, failures
+4. [Success](SOP.md#4-success): the judges' cameras, strokes and path rules from the robot's record, scan and scorer, writing, failures
 
 ## Files
 
@@ -71,13 +72,15 @@ repository's `instruction.md`.
 | `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with `sites/reference_spec.json`); each lab generates its own with `scripts/make_task.py` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container (with `target.png`) reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | print files, the brush adapter, layout images ([files/README.md](files/README.md)) |
-| `files/judges/` | **judges only, never on the AI host**: the scorer, the ring-section outlines, the reference solution; `make_task.py --out` leaves it out |
+| `files/` | print files, the brush adapter, layout and simulation images ([files/README.md](files/README.md)) |
+| `files/judges/` | **judges only, never on the AI host**: the scan scorer, the stroke and path-rule tool, the ring-section outlines, the reference solution; `make_task.py --out` leaves it out |
 
 ## Notes
 
 - The simulated brush never runs dry, re-points its tuft on every dip and has no paper physics (no bleeding); a real
   brush and paper differ. Avoid raw xuan paper (生宣): the ink spreads beyond the simulated mark.
 - One dip must carry ink for the whole ring: check it in the brush calibration (SOP section 2).
+- The ring takes about 48 s on the paper, so at least 5 `/submit` calls (at most 10 s each); between calls the brush
+  rests on the paper and the ink spreads, which the simulation does not model. The AI's prompt says so.
 - The reference solution writes at 10 mm/s and presses up to 15.0 mm; it has never run on a real arm.
 - The scorer has been checked on simulated print-and-scan images only, not yet on a real scan.

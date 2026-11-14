@@ -6,9 +6,9 @@ Site: `reference`. This task's scene, robot, objects and success criteria. The p
 
 ## 1. Scene
 
-| Layout, seen from above, with the x-y axes | The target picture and the simulation's reference solution (left: target; middle: reference; right: black = both, green = missing, red = extra) |
+| Layout, seen from above, with the x-y axes | The same scene in simulation, from `scene_cam` (across the board, towards the robot), during the reference solution; the simulation holds the ink on a plate, here a dish on a riser |
 |---|---|
-| ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![Target and reference solution in simulation](files/images/reference_vs_target.png) |
+| ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The scene in simulation](files/images/scene_simulation.png) |
 
 **Coordinate frame**
 - Origin: on the writing board, at the centre of the main sheet's place.
@@ -63,10 +63,10 @@ Franka Hand, as in the simulation (where a rigid stick holds the brush).
 | Reach | the brush tip reaches the main sheet, the practice sheet and the ink dish with the brush vertical, from 16 mm below the paper to 160 mm above it | |
 | Control | rows of 8 values: 7 joint targets + the gripper, which the driver does not execute (the gripper stays closed); control period 50 ms (20 Hz). The driver passes the targets to the controller smoothly (on a Franka, interpolated at 1 kHz) within the arm's velocity, acceleration and jerk limits | |
 | State | the group `tcp_pose` (7 values: the brush tip's pose in the frame of section 1), plus `joint_pos`, `joint_vel`, `joint_effort`; the robot service refuses to start without `tcp_pose` | |
-| Kinematics | `fk()` and `ik()` for the link `brush_tip`, with the fitted brush's calibrated TCP; they serve `/kinematics` and the safe-area check | |
+| Kinematics | `fk()` and `ik()` for the link `brush_tip`, with the fitted brush's calibrated TCP; they serve `/kinematics` and the safe-area check; `fk()` also gives the flange link of the safe area | |
 | Brush number | the driver takes the brush number as an argument (e.g. `--driver-args '{"brush": "B03"}'`) and loads that brush's TCP from its calibration | |
 | Start pose | the same before every trial | joints (0, 22.5, 0, -112.5, 0, 135, 45) deg +-0.5, gripper closed on the adapter |
-| Safety | software joint limits per the maker's ranges; safe area (`workspace` in the driver's `info()`) for `brush_tip`: x −600 to 600, y −400 to 400, z ≥ −15.7 mm (16 mm below the paper: marks stop widening at a 15 mm press, the handle reaches the paper at about 30 mm), so deeper rows are refused; collision thresholds at the maker's defaults; an e-stop within the operator's reach | |
+| Safety | software joint limits per the maker's ranges; safe area (`workspace` in the driver's `info()`) for `brush_tip`: x −600 to 600, y −400 to 400, z ≥ −15.7 mm (16 mm below the paper: marks stop widening at a 15 mm press, the handle reaches the paper at about 30 mm), so deeper rows are refused; and for the flange (`panda_link8` on a Franka): z ≥ 140 mm, which keeps the brush within about 30° of vertical near the paper and the adapter more than 20 mm above it (the reference solution's flange stays above 160 mm); collision thresholds at the maker's defaults; an e-stop within the operator's reach | |
 
 **Brush calibration** (once per brush; write the results under the brush's number)
 1. Tool point (TCP): wet the brush with clean water and point it on the dish rim. Lower it slowly until the tip just
@@ -102,8 +102,8 @@ The mounts stay clear of the arm and of the reference solution's tip range (x �
 | Corner jig | 1 | puts every main sheet back at the same place (±1 mm, ±0.3°) | two fence strips or a printed corner fixed on the board |
 | Ink dish | 1 | round, 40 mm inside, at most 60 mm outside, flat floor; on a riser so that its floor is 6 mm and the ink line 8 mm above the paper; rim at most 12 mm above the paper (the reference's tip passes the rim no lower than 19 mm above the paper) | a small ceramic dish on a riser, fixed with double-sided tape; draw the ink line inside |
 | Ink | 1 bottle | bottled liquid calligraphy ink (墨汁), undiluted | art shop |
-| Brushes | 6 or more, numbered | large regular-script (大楷) brush, mixed hair (兼毫), ~9 mm at the ferrule; free tuft 30 mm; handle cut so that the brush measures 96.6 mm from tip to cut end | art shop; soak new brushes in warm water to wash out the size |
-| Brush adapters | 1 per brush | 30 × 20 × 40 mm block with an 8.2 mm through-bore; the brush glued in (two-part epoxy), its cut end flush with the top face; the Hand's fingers close on the 20 × 40 faces | PLA, 100 % infill: `files/stl/brush_adapter_franka_hand_bore8.2mm.stl`, drawing `files/print/brush_adapter_sketch.pdf`; other bores: `files/tools/make_adapter.py` |
+| Brushes | 6 or more, numbered | large regular-script (大楷) brush, mixed hair (兼毫), ~9 mm at the ferrule; free tuft 30 mm; handle 8 mm across where it enters the adapter, cut so that the brush measures 96.6 mm from tip to cut end | art shop; soak new brushes in warm water to wash out the size |
+| Brush adapters | 1 per brush | 30 × 20 × 40 mm block with an 8.2 mm through-bore; the brush glued in (two-part epoxy), its cut end flush with the top face; the Hand's fingers close on the 20 × 40 faces | PLA, 100 % infill: `files/stl/brush_adapter_franka_hand_bore8.2mm.stl`, drawing `files/print/brush_adapter_sketch.pdf`; other handle diameters: `files/tools/make_adapter.py` |
 | Tape | 1 roll | low-tack drafting tape | stationery |
 | Drying rack, A3 flatbed scanner | 1 each | the scanner: 600 dpi, colour, auto-enhancement off | lab's own |
 
@@ -111,28 +111,50 @@ Ink is permanent: cover the robot base and nearby equipment, wear gloves, keep c
 
 ## 4. Success
 
-The judges' material is in `files/judges/`: the scorer, the graders' instance with the 5 stroke outlines and the
-reference solution ([files/README.md](files/README.md)). **It never goes onto the AI host.** The judges use the
-service's recordings of `side_cam` and `scene_cam` and the brush-tip pose in `proprio.csv` (every control period).
+The judges' material is in this task's folder of the repository,
+[`files/judges/`](https://github.com/mll-lab-nu/embodied-first-exam-realworld/tree/main/tasks/robopaint/robopaint-kaishu-yong-real/files/judges):
+the scan scorer, the stroke and path-rule tool, the graders' instance with the 5 stroke outlines and the reference solution.
+**It never goes onto the AI host**: a lab's task folder made with `make_task.py --out` leaves it out, so the judges
+take it from the repository (`pip install -r files/judges/requirements.txt`).
 
-1. **Scan**: after the ink has dried (at least 30 minutes), scan the main sheet on an A3 flatbed scanner at 600 dpi,
+The judges watch two recordings, made by cameras that are never shown to the AI (≥ 1920 × 1080, ≥ 25 fps), and read
+the robot's record of the trial (`proprio.csv`, `spec.json` in the trial folder):
+
+| Camera | Position (mm) | Shows |
+|---|---|---|
+| W1 front, low | (0, 450, 25), on a stand beyond the board's far edge, horizontal, facing −y | the brush tip against the paper: every touch-down on the main sheet and every lift |
+| W2 oblique | (350, 450, 550), looking at the origin | the brush moving on the main sheet and the marks it leaves |
+
+1. **Strokes and path rules**: `python3 files/judges/path_rules.py --trial <data>/<trial id> --instance files/judges/instance.json --surface-z 0.3`.
+   It reads the brush tip's pose in `proprio.csv`. A contact = the tip over the main sheet and pressed at least
+   0.5 mm below its surface (a smaller press is within the TCP calibration's error); two contacts are one stroke when
+   the tip stays below the paper surface between them and moves less than 5 mm. It writes `path_rules.json`: the
+   strokes counted, with their times, the tip path, the average mark width (from the brush model), colouring in and
+   scrubbing.
+2. **Check the strokes on W1**: each judge counts the touch-downs on the main sheet in W1 and compares them with
+   `path_rules.json`. A difference is settled from the recordings: a touch that left a visible mark counts.
+3. **Scan**: after the ink has dried (at least 30 minutes), scan the main sheet on an A3 flatbed scanner at 600 dpi,
    colour, auto-enhancement off, all four corner marks in the image. File name: the trial id.
-2. **Score**: `python3 files/judges/score_scan.py --scan <trial id>.png --instance files/judges/instance.json --strokes N`
-   (N = the strokes counted in step 3; install with `pip install -r files/judges/requirements.txt`). It finds the
-   corner marks, rectifies the sheet onto the target's 1024 × 1024 raster, evens out the light, measures paper and
-   ink on the sheet itself and scores with the simulation's own scorer functions. It writes `result.json` and
-   `overlay.png` (black = both, green = missing, red = extra).
-3. **Strokes and writing**: two judges watch the recordings.
+4. **Score**: `python3 files/judges/score_scan.py --scan <trial id>.png --instance files/judges/instance.json --strokes N`
+   (N = the strokes counted in steps 1 and 2). It finds the corner marks, rectifies the sheet onto the target's
+   1024 × 1024 raster, evens out the light, measures paper and ink on the sheet itself and scores with the
+   simulation's own scorer functions. It writes `result.json` and `overlay.png` (black = both, green = missing, red =
+   extra).
+5. **Writing**: two judges watch W1 and W2.
 
 | Check | How | Success needs (reference solution) |
 |---|---|---|
-| Strokes | recordings and `proprio.csv`: the tip comes down onto the main sheet and leaves it again = 1 stroke; the practice sheet does not count | at most 5 (5) |
+| Strokes | `path_rules.py`, checked on W1: one contact with the main sheet = 1 stroke; a stroke over 570 mm of path counts once per started 570 mm; the practice sheet does not count | at most 5 (5) |
 | Overlap (IoU) | scorer | ≥ 0.80 (0.94) |
 | Edges (boundary F, 1 mm) | scorer | ≥ 0.75 (0.99) |
 | Every stroke | scorer: the worst-covered of the 5 strokes | ≥ 0.80 (0.95) |
 | Stray ink | scorer: ink more than 1 mm from the target, as a share of the target's ink (1247 mm²); drips and drags count | ≤ 0.04, about 50 mm² (0.001) |
-| Writing | recordings: each stroke written along its length, the press setting the width; going over a stroke again is allowed; no filling, zigzag, back-and-forth or circling | judged from the recordings |
-| Path rules | the evaluator, from `proprio.csv`: tip path on the main sheet while pressing | colouring in: more than 990 mm of path with marks under 1.15 mm wide on average; scrubbing: strokes longer than 12 × their bounding-box diagonal hold more than 10 % of the path; a stroke over 570 mm counts once per started 570 mm (reference: 329 mm, 3.9 mm) |
+| Writing | W1, W2: each stroke written along its length, the press setting the width; going over a stroke again is allowed; no filling, zigzag, back-and-forth or circling | judged from the recordings |
+| Path rules | `path_rules.py`: the tip path on the main sheet while in contact | colouring in: more than 990 mm of path with marks under 1.15 mm wide on average; scrubbing: strokes longer than 12 × their bounding-box diagonal hold more than 10 % of the path (reference: 320 mm and 4.8 mm by this tool; the simulation measured 329 mm and 3.9 mm from the ink) |
+
+The target picture, the simulation's reference solution and their overlay (black = both, green = missing, red = extra):
+
+![Target, reference solution in simulation, overlay](files/images/reference_vs_target.png)
 
 The scorer shifts the ink as a whole by at most 5 mm to fit, without rotation. Stroke order is not judged. Checked
 on simulated print-and-scan images (600 and 300 dpi, rotated, JPEG, a tilted photo with uneven light): every

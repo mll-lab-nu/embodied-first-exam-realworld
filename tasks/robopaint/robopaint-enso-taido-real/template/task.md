@@ -36,7 +36,11 @@ Directions: right = world +x (the robot's right); far = +y, away from the robot;
   surface, the mark is about 1.187 × p − 0.3 mm wide (4 mm → 4.4 mm, 8 mm → 9.2 mm, 10 mm → 11.6 mm), and no wider
   beyond p = 15 mm (about 17.5 mm). A real brush differs a little; the practice sheet is there to check it.
 - **Press limit**: the tip may not go more than 16 mm below the paper surface (the handle reaches the paper at about
-  30 mm). A row that goes deeper is refused like a row outside the safe area (`stopped`).
+  30 mm). A row that goes deeper is refused like a row outside the safe area (`stopped`). The arm's flange must also
+  stay at least {{ brush.tip_below_flange_mm - 40 }} mm above the board top, so keep the brush near vertical when it is low.
+- **Long strokes**: one `/submit` runs at most 10 s of motion, so the ring, about 480 mm of brush path, takes several
+  calls in a row. Between them the robot holds the brush still on the paper, where the ink keeps spreading. Plan
+  the whole stroke first and send its calls one right after the other; a pause is not a lift.
 - The 8th value of each action row (gripper) is not executed: the gripper stays closed on the brush.
 
 ## Success
@@ -49,7 +53,7 @@ be shifted as a whole by up to 5 mm in x and y to fit best (no rotation). Then a
 | Edges | ink edges within 1 mm of the target's edges, precision and recall combined (F-score) ≥ 0.75 |
 | Every section | the target's ring is divided into 14 sections; each is at least 85 % covered by ink |
 | Stray ink | ink more than 1 mm from the target's ink is at most 4 % of the target's ink area (about 185 mm²); drips and drags count |
-| Strokes | exactly 1 stroke on the main sheet. A stroke = the tip comes down onto the main sheet and leaves it again; marks on the practice sheet do not count |
+| Strokes | exactly 1 stroke on the main sheet. A stroke = the tip comes down onto the main sheet (at least 0.5 mm below its surface, by the robot's record of `tcp_pose`) and leaves it again; marks on the practice sheet do not count |
 | Writing | the ring written along its length in one go, with the press setting the width |
 
 - **Failure**:

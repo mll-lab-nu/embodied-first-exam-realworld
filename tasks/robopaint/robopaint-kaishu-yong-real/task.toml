@@ -13,7 +13,7 @@ robot = "franka-fer-brush"
 family = "robopaint_kaishu_yong"
 dynamics = "static"
 protocol = "efe-robot/1"
-sim_twin = "embodied-first-exam/robopaint-kaishu-yong-i00-standard"
+sim_twin = "embodied-first-exam/robopaint-kaishu-yongzibafa-i00-standard"   # 永 is its first character (README.md)
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 target_picture = "environment/target.png"   # copied into the AI container as /app/task/target.png
 
