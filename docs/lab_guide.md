@@ -158,18 +158,12 @@ RW_ROBOT_URL=http://$ROBOT_PC:8000 harbor run -p runs/my-lab/task -a codex -m op
   score the recordings.
 - If the AI's session ends without `/finish`, the operator presses "End (AI stopped)".
 
-**Optional: watch the AI from the console.** Before starting the service, start `agent_watch` on the AI host, then add
-`--agent-watch` to `service.py`:
+**Watch it live.** On the AI host, before `harbor run`, start the [live board](live_board.md) and open the link it
+prints. It shows what the AI sees, its reasoning and commands, the cameras, and the chat in assisted trials:
 
 ```bash
-# AI host: serves Harbor's agent log to the console (read-only), protected by its own token
-export WATCH_TOKEN=$(openssl rand -hex 12); echo "$WATCH_TOKEN"
-python3 agent_side/agent_watch.py --log "runs/my-lab/jobs/*/*/agent/*.txt" --token "$WATCH_TOKEN" --bind 0.0.0.0
-```
-
-```bash
-# robot PC: the same service command as in step 3, plus (AI_HOST = the AI host's LAN address, WATCH_TOKEN as printed)
-  --agent-watch "http://$AI_HOST:8798/?token=$WATCH_TOKEN"
+# AI host: the console token as given to service.py
+RW_CONSOLE_TOKEN=... python3 live_board/live_board.py --console http://$ROBOT_PC:8080 --jobs runs/my-lab/jobs
 ```
 
 ### 7. After the trial
