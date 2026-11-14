@@ -1,0 +1,13 @@
+# main: the agent (unchanged from the simulation task: Python + the client).
+# sim:  the relay. It shares main's network namespace (Harbor's allowlist), so the agent reaches it at localhost:8000.
+#       RW_ROBOT_URL and RW_ADMIN_TOKEN come from the runner's environment, never from this folder.
+services:
+  main:
+    depends_on: [sim]
+  sim:
+    build: { context: ./sim, dockerfile: Dockerfile }
+    restart: on-failure:6
+    environment:
+      RW_ROBOT_URL: "${RW_ROBOT_URL}"
+      RW_ADMIN_TOKEN: "${RW_ADMIN_TOKEN}"
+      RW_DATA: /data

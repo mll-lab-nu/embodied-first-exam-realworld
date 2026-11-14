@@ -1,0 +1,52 @@
+schema_version = "1.3"
+artifacts = [
+  { source = "/data/records/", service = "sim" },          # the robot service's trial folder: requests, joint trajectory, videos, buttons, messages
+  { source = "/data/relay_calls.jsonl", service = "sim" },
+  "/app/output/",
+]
+
+[task]
+name = "embodied-first-exam-realworld/robodojo-cover-blocks-real"
+description = "REAL ROBOT (eai-standard/2.2): RoboDojo cover_blocks on two ARX X5 arms at a partner lab. Same client and instruction as the simulation task robodojo-cover-blocks-i00-standard, with the real robot's differences. Judged by two blind judges from the recordings."
+keywords = ["robotics", "robodojo", "real-robot", "bimanual", "arx-x5", "standard-mode"]
+
+[metadata]
+task_type = "trajectory"
+simulator = "none"
+robot = "arx-x5-bimanual"
+family = "cover_blocks"
+dynamics = "static"
+protocol = "eai-standard/2.2"
+sim_twin = "embodied-first-exam/robodojo-cover-blocks-i00-standard"
+execution = "wait"                # wait-style: /submit returns after the whole chunk
+retries = 0
+step_limit = 800
+initial_conditions = "files/ic_table.csv"
+
+[verifier]
+timeout_sec = 600.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+# The agent's time is up: stop its processes, then end the episode on the robot and fetch the records.
+[[verifier.collect]]
+service = "main"
+command = "kill -9 -1 2>/dev/null; exit 0"
+timeout_sec = 30
+
+[[verifier.collect]]
+service = "sim"
+command = "python3 /srv/relay.py end"
+timeout_sec = 900
+
+[agent]
+timeout_sec = 3600.0
+network_mode = "allowlist"
+# model APIs, package registries, and the robot PC: replace <robot-pc-lan-address> with its LAN address before running
+allowed_hosts = ["chatgpt.com", "*.chatgpt.com", "auth.openai.com", "api.openai.com", "*.openai.com", "api.anthropic.com", "*.anthropic.com", "pypi.org", "files.pythonhosted.org", "deb.debian.org", "security.debian.org", "<robot-pc-lan-address>"]
+
+[environment]
+build_timeout_sec = 900.0
+cpus = 2
+memory_mb = 8192
+storage_mb = 10240
