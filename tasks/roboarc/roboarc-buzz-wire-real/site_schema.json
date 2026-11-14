@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roboarc-buzz-wire-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "table", "deck", "wire", "wand", "detector", "top_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "base_setback_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 580, "maximum": 640, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "base_setback_mm": {"type": "number", "minimum": 30, "maximum": 70, "x-unit": "mm", "description": "arm base centres behind the table's front edge"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "table": {"type": "object", "additionalProperties": false, "required": ["depth_mm", "width_mm"], "properties": {
+      "depth_mm": {"type": "number", "minimum": 650, "maximum": 1000, "x-unit": "mm", "description": "table top, front to back"},
+      "width_mm": {"type": "number", "minimum": 1000, "maximum": 1600, "x-unit": "mm", "description": "table top, left to right"}}},
+    "deck": {"type": "object", "additionalProperties": false, "required": ["height_mm"], "properties": {
+      "height_mm": {"type": "number", "minimum": 141.5, "maximum": 143.5, "x-unit": "mm", "x-prompt": true, "description": "deck top above the table top"}}},
+    "wire": {"type": "object", "additionalProperties": false, "required": ["diameter_mm"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 2.9, "maximum": 3.1, "x-unit": "mm", "x-prompt": true, "description": "brass rod diameter"}}},
+    "wand": {"type": "object", "additionalProperties": false, "required": ["loop_radius_mm", "loop_wire_mm", "mass_g"], "properties": {
+      "loop_radius_mm": {"type": "number", "minimum": 14.9, "maximum": 15.9, "x-unit": "mm", "x-prompt": true, "description": "ring centre-line radius"},
+      "loop_wire_mm": {"type": "number", "minimum": 2.4, "maximum": 2.6, "x-unit": "mm", "x-prompt": true, "description": "ring brass wire diameter"},
+      "mass_g": {"type": "number", "minimum": 11.9, "maximum": 13.9, "x-unit": "g", "x-prompt": true, "description": "wand mass, measured with the detector lead hanging as in use"}}},
+    "detector": {"type": "object", "additionalProperties": false, "required": ["board"], "properties": {
+      "board": {"type": "string", "maxLength": 80, "description": "touch detector board and how it logs"}}},
+    "top_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "top camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "top camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 45, "maximum": 75, "x-unit": "°", "description": "top camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "wand.loop_radius_mm - wand.loop_wire_mm / 2 - wire.diameter_mm / 2 >= 12", "message": "the centred ring clears the wire by at least 12 mm on every side (simulation: 12.6 mm)"}
+  ]
+}

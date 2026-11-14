@@ -74,7 +74,7 @@ Open `http://<robot PC>:8080/?token=<token>` in a browser (the token given to `s
 | Reset done | the scene is set and matches the reference photo. The AI can move the robot only after this |
 | Pause / Resume | assisted trials only; the robot holds still, the clock keeps running |
 | End (AI stopped) | the AI's program has stopped (its session ended or it crashed) without calling `/finish`; the trial is judged on the scene as it stands |
-| Fail | something unrecoverable: an object dropped, a part broken, or a failure listed in the task SOP |
+| Fail | something unrecoverable: an object dropped, a part broken, or a failure listed in the task SOP (in tasks with `/reset`, a drop the AI can still reset is not a reason) |
 | Void | a problem not caused by the AI: robot or camera fault, network loss, scene set up wrong |
 | E-stop (hardware) | any danger, at once; afterwards press "Fail" (the AI's motion caused it) or "Void" (it did not), with the reason |
 
@@ -121,13 +121,17 @@ never see the columns that name the AI.
 - Two judges who were not at the trial watch the recordings and judge independently; a third person settles any
   disagreement.
 - Blind: recordings are named by trial id only; judges do not know which AI ran.
-- Check the task SOP's "Success" items in order, on the state at the end of the trial.
+- Check the task SOP's "Success" items in order, on the state at the end of the trial. In tasks with `/reset`, only
+  the last attempt is judged: from the last "Reset done" to the end.
 
 | Situation | Verdict |
 |---|---|
 | The AI's motion causes a collision, a drop or a protective stop | fail |
 | The AI runs out of time before finishing, or its program crashes | judged on the state at the end |
 | Robot, camera or network fault, or the scene was set up wrong | void; redo with a new trial id |
+
+These rules apply unless the task SOP says otherwise, which it states explicitly: e.g. a task may allow the robot to
+touch a fixed part of the scene, and in tasks with `/reset` a drop in an earlier attempt is not a failure.
 
 Scores are reported per task, robot and lab, never merged with simulation scores. Assisted trials go in a separate table.
 
@@ -136,5 +140,5 @@ Scores are reported per task, robot and lab, never merged with simulation scores
 - the service or driver code, and the output of `conformance.py`;
 - calibration files, reference photos, the objects list, `/spec`;
 - every trial folder: request log, joint trajectory, robot state, all camera recordings, event and message logs,
-  `final.json`, start photo;
+  `final.json`, start photo, and any file the task SOP adds to it (e.g. a sensor log or an end-of-trial photo);
 - the trial sheet.

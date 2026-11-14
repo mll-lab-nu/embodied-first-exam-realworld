@@ -1,0 +1,311 @@
+{
+ "api": "efe-robot/1",
+ "robot": "franka-fer-brush",
+ "control_hz": 20.0,
+ "execution": "wait",
+ "action": {
+  "type": "joint_position",
+  "names": [
+   "panda_joint1",
+   "panda_joint2",
+   "panda_joint3",
+   "panda_joint4",
+   "panda_joint5",
+   "panda_joint6",
+   "panda_joint7",
+   "gripper"
+  ],
+  "lo": [
+   -2.8973,
+   -1.7628,
+   -2.8973,
+   -3.0718,
+   -2.8973,
+   -0.0175,
+   -2.8973,
+   0.0
+  ],
+  "hi": [
+   2.8973,
+   1.7628,
+   2.8973,
+   -0.0698,
+   2.8973,
+   3.7525,
+   2.8973,
+   1.0
+  ],
+  "vmax": [
+   2.175,
+   2.175,
+   2.175,
+   2.175,
+   2.61,
+   2.61,
+   2.61,
+   1.0
+  ],
+  "units": "rad; gripper 0 = closed .. 1 = open, not executed: the gripper stays closed on the brush adapter"
+ },
+ "state": {
+  "names": [
+   "panda_joint1",
+   "panda_joint2",
+   "panda_joint3",
+   "panda_joint4",
+   "panda_joint5",
+   "panda_joint6",
+   "panda_joint7",
+   "gripper",
+   "brush_tip_x",
+   "brush_tip_y",
+   "brush_tip_z",
+   "brush_tip_qw",
+   "brush_tip_qx",
+   "brush_tip_qy",
+   "brush_tip_qz",
+   "panda_joint1_vel",
+   "panda_joint2_vel",
+   "panda_joint3_vel",
+   "panda_joint4_vel",
+   "panda_joint5_vel",
+   "panda_joint6_vel",
+   "panda_joint7_vel",
+   "panda_joint1_effort",
+   "panda_joint2_effort",
+   "panda_joint3_effort",
+   "panda_joint4_effort",
+   "panda_joint5_effort",
+   "panda_joint6_effort",
+   "panda_joint7_effort"
+  ],
+  "groups": {
+   "joint_pos": [
+    0,
+    8,
+    "rad (gripper: measured, 0 closed .. 1 open)"
+   ],
+   "tcp_pose": [
+    8,
+    7,
+    "m + quaternion wxyz, the brush tip in the world frame"
+   ],
+   "joint_vel": [
+    15,
+    7,
+    "rad/s"
+   ],
+   "joint_effort": [
+    22,
+    7,
+    "N m (measured joint torque)"
+   ]
+  }
+ },
+ "cameras": {
+  "canvas_cam": {
+   "width": 1024,
+   "height": 1024,
+   "intrinsics": [
+    [
+     2344.5884,
+     0.0,
+     512.0
+    ],
+    [
+     0.0,
+     2344.5884,
+     512.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "static",
+    "world_to_camera": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0,
+      0.6
+     ]
+    ]
+   }
+  },
+  "practice_cam": {
+   "width": 512,
+   "height": 1024,
+   "intrinsics": [
+    [
+     1834.541,
+     0.0,
+     256.0
+    ],
+    [
+     0.0,
+     1834.541,
+     512.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "static",
+    "world_to_camera": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      -0.1856
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0,
+      0.45
+     ]
+    ]
+   }
+  },
+  "scene_cam": {
+   "width": 640,
+   "height": 480,
+   "intrinsics": [
+    [
+     350.807,
+     0.0,
+     320.0
+    ],
+    [
+     0.0,
+     350.807,
+     240.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "static",
+    "world_to_camera": [
+     [
+      -1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.919145,
+      -0.393919,
+      -0.060401
+     ],
+     [
+      0.0,
+      -0.393919,
+      -0.919145,
+      0.874501
+     ]
+    ]
+   }
+  },
+  "side_cam": {
+   "width": 640,
+   "height": 360,
+   "intrinsics": [
+    [
+     372.6283,
+     0.0,
+     320.0
+    ],
+    [
+     0.0,
+     372.6283,
+     180.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "static",
+    "world_to_camera": [
+     [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.118213,
+      0.0,
+      -0.992988,
+      0.0
+     ],
+     [
+      -0.992988,
+      0.0,
+      -0.118213,
+      0.422966
+     ]
+    ]
+   }
+  }
+ },
+ "default_cameras": [
+  "canvas_cam"
+ ],
+ "world": {
+  "frame": "x to the robot's right, y forward (away from the robot), z up; origin at the centre of the main sheet's place on the writing board, z = 0 at the board top; robot base at (0, -0.515, -0.02), facing +y",
+  "units": {
+   "length": "m",
+   "angle": "rad"
+  },
+  "quaternion_order": "wxyz"
+ },
+ "kinematics_links": [
+  "brush_tip"
+ ],
+ "limits": {
+  "time_s": 3600.0,
+  "steps": 72000,
+  "max_chunk_s": 10.0,
+  "max_images_per_call": 600
+ },
+ "resets": 0,
+ "endpoints": [
+  "/spec",
+  "/observe",
+  "/submit",
+  "/finish",
+  "/kinematics"
+ ]
+}
