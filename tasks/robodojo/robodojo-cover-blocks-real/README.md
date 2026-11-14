@@ -40,11 +40,10 @@ What a lab may change (dimensions, cameras, arm model, ...), the allowed ranges 
 ## Operator procedure
 
 [SOP.md](SOP.md):
-1. [Scene](SOP.md#1-scene): coordinate frame, object positions, 10 initial conditions
-2. [Robot and cameras](SOP.md#2-robot-and-cameras)
-3. [Materials](SOP.md#3-materials)
-4. [Success](SOP.md#4-success)
-5. [Reset](SOP.md#5-reset)
+1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, 10 initial conditions, setting the scene
+2. [Robot](SOP.md#2-robot): any two-arm robot that meets the requirements; its cameras
+3. [Objects](SOP.md#3-objects): blocks, cups, table, layout sheet
+4. [Success](SOP.md#4-success): the judges' cameras, 6 states in order, failures
 
 ## Files
 

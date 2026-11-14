@@ -1,6 +1,6 @@
 # Real-robot trials: standard operating procedure (all tasks)
 
-This applies to every task. Each task's own scene, materials, success criteria and reset are in the task's `SOP.md`.
+This applies to every task. Each task's own scene, robot, objects and success criteria are in the task's `SOP.md`.
 
 Two roles; the same people may hold both:
 - **Lab**: has the robot. It runs the robot service on the robot PC and has an operator present at every trial.
@@ -97,7 +97,7 @@ Open `http://<robot PC>:8080/?token=<token>` in a browser (the token given to `s
 
 **Every trial** (one operator present throughout)
 1. Get a new trial id from the evaluator and start the robot service with it: `service.py ... --trial <id>`.
-2. Set up the scene per the task SOP's "Reset", check it against the reference photo, take a start photo, press
+2. Set the scene per the task SOP's section 1 ("Setting the scene before every trial"), check it against the reference photo, take a start photo, press
    "Reset done".
 3. Tell the evaluator to start; they start Harbor on the AI host.
 4. Do not touch the scene during the trial. If the AI asks for a reset (only in tasks that allow it), the console says so:
@@ -134,7 +134,7 @@ Scores are reported per task, robot and lab, never merged with simulation scores
 ## 6. What the lab hands in
 
 - the service or driver code, and the output of `conformance.py`;
-- calibration files, reference photos, the materials list, `/spec`;
+- calibration files, reference photos, the objects list, `/spec`;
 - every trial folder: request log, joint trajectory, robot state, all camera recordings, event and message logs,
   `final.json`, start photo;
 - the trial sheet.
