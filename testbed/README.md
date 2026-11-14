@@ -12,15 +12,12 @@ A MuJoCo cover-blocks scene that poses as a robot PC, to run the whole pipeline 
 | `robot_pc.sh` | starts the stand-in robot PC: AI API `172.17.0.1:18000`, console `127.0.0.1:18080` |
 | `test_agent.py` | a scripted test agent: looks, moves and finishes through the public API only; does not solve the task |
 | `spec.json` | the testbed's `/spec`, used to generate the repository's `instruction.md` |
-| `run_pipeline.sh` | one command: start the robot PC → press "Reset done" → build the lab's task with `make_task.py` (reference site by default, `RW_SITE=` for another) → Harbor run → show the records |
+| `run_pipeline.sh` | regression test of the whole pipeline: the Usage steps in one script, with the scripted test agent as Harbor's oracle (`RW_AGENT=codex RW_MODEL=...` for a real AI) |
 
 ## Usage
 
-```bash
-docker build -t rw-testbed-mujoco:local testbed/mujoco_cover_blocks   # local only, never pushed
-testbed/run_pipeline.sh                                              # scripted test agent (Harbor oracle)
-RW_AGENT=claude-code RW_MODEL=<model> testbed/run_pipeline.sh         # a real AI
-```
+The steps are in the [top README](../README.md#quick-start-the-whole-pipeline-without-a-robot): build the image,
+`robot_pc.sh <trial id>`, press "Reset done", `make_task.py ... --out`, `harbor run`.
 
 - Console: `ssh -L 18080:127.0.0.1:18080 <host>`, then open `http://127.0.0.1:18080/?token=<token>`; the token is in
   `testbed/trials/.console_token`.
