@@ -349,7 +349,7 @@ def main():
     # a deployment: the task folder for one lab, ready for `harbor run -p`
     if os.path.exists(a.out):
         sys.exit(f"{a.out} exists: choose a new --out, or remove it")
-    shutil.copytree(a.task, a.out, ignore=shutil.ignore_patterns("template", "sites", "site_schema.json", "README.md", "__pycache__"))
+    shutil.copytree(a.task, a.out, ignore=shutil.ignore_patterns("template", "sites", "site_schema.json", "README.md", "judges", "__pycache__"))
     for f, t in files.items():
         open(os.path.join(a.out, f), "w").write(t)
     os.makedirs(os.path.join(a.out, "deployment"))
