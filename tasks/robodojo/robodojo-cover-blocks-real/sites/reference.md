@@ -6,7 +6,7 @@ Check: `python3 scripts/make_task.py <task folder> --site <this file>`
 
 | slot | value | description | allowed |
 |---|---|---|---|
-| `site.name` | reference | site id, e.g. nu-arx-1 | text, ≤ 40 characters |
+| `site.name` | reference | site id, e.g. mylab-arx-1 | text, ≤ 40 characters |
 | `robot.model` | ARX X5 | ★ arm model | text, ≤ 40 characters |
 | `robot.gripper` | parallel two-finger gripper | ★ gripper, e.g. parallel two-finger gripper | text, ≤ 60 characters |
 | `robot.base_spacing_mm` | 600 | distance between the two arm bases | 500 ~ 800 mm |

@@ -10,6 +10,8 @@
   make_task.py TASK --site S --spec SPEC|--spec-url URL --out DIR
                                                               a Harbor task for that lab: instruction.md, SOP.md, the
                                                               robot PC in the allowlist, the site and /spec recorded
+  make_task.py ... --out DIR --test-agent                     the same, plus the scripted test agent as solution/, for
+                                                              a dry run without a model: harbor run -p DIR -a oracle
   make_task.py TASK --site sites/reference.md --spec testbed/spec.json --in-place | --check
                                                               the task folder's own SOP.md and instruction.md
 
@@ -200,7 +202,7 @@ def api_section(s):
     if "/message" in eps:
         rows.append(("`GET/POST /message`", "`since` / `text`", "a human operator watching this trial; their messages also arrive as `operator_messages`"))
     table = "\n".join(f"| {e} | {q} | {r} |" for e, q, r in rows)
-    py = [("r = Robot()", "connects to $SIM_URL"), ("spec = r.spec()", ""),
+    py = [("r = Robot()", "connects to $ROBOT_URL"), ("spec = r.spec()", ""),
           (f'obs = r.observe(["{cam0}"], seconds=0)', f'obs["frames"][-1]["images"]["{cam0}"]: (H, W, 3) uint8'),
           (f"res = r.submit(A, dt={1 / hz:g})", f"A: (T, {D}) joint targets"),
           ("r.finish()", "done: the scene now is judged")]
@@ -211,7 +213,7 @@ def api_section(s):
     w = max(len(c) for c, _ in py) + 2
     py = [(c.ljust(w) + "# " + m) if m else c for c, m in py]
     return f"""## Robot API
-The robot service is at `$SIM_URL`: HTTP, JSON in and out, images as base64 JPEG.
+The robot service is at `$ROBOT_URL`: HTTP, JSON in and out, images as base64 JPEG.
 
 | Endpoint | Request | Response |
 |---|---|---|
@@ -222,7 +224,7 @@ The robot service is at `$SIM_URL`: HTTP, JSON in and out, images as base64 JPEG
   The service interpolates from the current target at {hz:g} Hz and returns when the motion is done.
   - Values outside the limits are clipped and listed in `clipped`.
   - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `stopped` says why.
-- **Every response** has `episode`: `steps_used`, `steps_left`, `time_left_s`, `done`, `reason`.
+- **Every successful response** except `/spec` has `episode`: `steps_used`, `steps_left`, `time_left_s`, `done`, `reason`.
 - **Errors**: 400 malformed request (nothing ran; see `error`), 409 episode over, 503 scene not ready yet (retry).
 - **Images**: at most {L['max_images_per_call']} per call (cameras × frames).
 
@@ -281,7 +283,8 @@ Your container: {cpus} CPUs, {mem} GiB of memory, no GPU.
 
 ## Time limit
 You have {time_s:g} seconds, counted from the start of your session. When it is up you are stopped without warning and
-the scene is judged as it stands.
+the scene is judged as it stands. `episode.time_left_s` counts from your first request to the robot, so it can show a
+little more time than you really have.
 """
 
 
@@ -308,11 +311,13 @@ def main():
     ap.add_argument("--spec"); ap.add_argument("--spec-url")
     g = ap.add_mutually_exclusive_group(); g.add_argument("--out"); g.add_argument("--in-place", action="store_true")
     g.add_argument("--check", action="store_true")
+    ap.add_argument("--test-agent", action="store_true",
+                    help="with --out: add testbed/test_agent.py as solution/, for a dry run with `harbor run -a oracle`")
     a = ap.parse_args()
     sch = json.load(open(os.path.join(a.task, "site_schema.json")))
     if a.new_site:
         if os.path.exists(a.new_site):
-            sys.exit(f"{a.new_site} exists")
+            sys.exit(f"{a.new_site} exists: choose another file name")
         ref, _ = read_site(os.path.join(a.task, "sites", "reference.md"), sch)
         name = os.path.splitext(os.path.basename(a.new_site))[0]; ref["site"]["name"] = name
         open(a.new_site, "w", encoding="utf-8").write(site_form(sch, ref, name))
@@ -327,7 +332,11 @@ def main():
         return print(f"{a.site}: ok")
     if not (a.spec or a.spec_url):
         sys.exit("--spec or --spec-url is needed")
-    spec_raw = urllib.request.urlopen(a.spec_url, timeout=10).read() if a.spec_url else open(a.spec, "rb").read()
+    try:
+        spec_raw = urllib.request.urlopen(a.spec_url, timeout=10).read() if a.spec_url else open(a.spec, "rb").read()
+    except OSError as e:
+        sys.exit(f"cannot read the robot's /spec from {a.spec_url or a.spec}: {e}\n"
+                 "is the robot service running, and is the address reachable from this machine?")
     spec = json.loads(spec_raw)
     files = {"instruction.md": instruction(a.task, site, spec), "SOP.md": sop(a.task, site, a.site)}
     if a.check:
@@ -339,8 +348,8 @@ def main():
         return print(f"wrote {', '.join(files)} in {a.task}")
     # a deployment: the task folder for one lab, ready for `harbor run -p`
     if os.path.exists(a.out):
-        sys.exit(f"{a.out} exists")
-    shutil.copytree(a.task, a.out, ignore=shutil.ignore_patterns("template", "sites", "site_schema.json", "__pycache__"))
+        sys.exit(f"{a.out} exists: choose a new --out, or remove it")
+    shutil.copytree(a.task, a.out, ignore=shutil.ignore_patterns("template", "sites", "site_schema.json", "README.md", "__pycache__"))
     for f, t in files.items():
         open(os.path.join(a.out, f), "w").write(t)
     os.makedirs(os.path.join(a.out, "deployment"))
@@ -350,9 +359,14 @@ def main():
     host = urllib.parse.urlsplit(a.spec_url).hostname if a.spec_url else None
     if host:
         toml = toml.replace("<robot-pc-lan-address>", host)
-    toml = toml.replace("[metadata]\n", f'[metadata]\nsite = "{site["site"]["name"]}"\nsite_sha256 = "{sha(site_raw)}"\n'
+    toml = toml.replace("[metadata]\n", f'[metadata]\nsite = {json.dumps(site["site"]["name"])}\nsite_sha256 = "{sha(site_raw)}"\n'
                                        f'spec_sha256 = "{sha(spec_raw)}"\n', 1)
     open(os.path.join(a.out, "task.toml"), "w").write(toml)
+    if a.test_agent:                                         # Harbor's oracle agent runs solution/solve.sh
+        sol = os.path.join(a.out, "solution"); os.makedirs(sol)
+        shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "testbed", "test_agent.py"), sol)
+        open(os.path.join(sol, "solve.sh"), "w").write("#!/bin/bash\npython3 /solution/test_agent.py\n")
+        os.chmod(os.path.join(sol, "solve.sh"), 0o755)
     print(f"{a.out}: site {site['site']['name']}, robot {spec['robot']}"
           + ("" if host else "; put the robot PC's address in task.toml [agent] allowed_hosts"))
 

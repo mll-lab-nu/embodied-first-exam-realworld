@@ -7,11 +7,15 @@
   /api/files              the files the AI wrote under /app (ls, via docker exec; nothing else is ever run there)
 
 Usage: python3 agent_watch.py --log '<jobs dir>/<trial>/agent/*.txt' --container <main container> --token T [--port 8798]
-Bind it to the lab LAN only; the console's browser reads it (CORS).
+                             [--bind 127.0.0.1]
+The console's browser reads it (CORS): --bind the AI host's lab-LAN address (or 0.0.0.0 behind a firewall) to reach it.
 """
 import argparse, glob, json, os, subprocess, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
+
+
+WINDOW = 2_000_000                                  # bytes of the log read per request
 
 
 def short(v, n=600):
@@ -64,7 +68,7 @@ def parse(line):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--log", required=True); ap.add_argument("--container", default="")
-    ap.add_argument("--token", required=True); ap.add_argument("--port", type=int, default=8798); ap.add_argument("--bind", default="0.0.0.0")
+    ap.add_argument("--token", required=True); ap.add_argument("--port", type=int, default=8798); ap.add_argument("--bind", default="127.0.0.1")
     a = ap.parse_args()
 
     def files():
@@ -94,15 +98,28 @@ def main():
             if (q.get("token") or [""])[0] != a.token:
                 return self.js(401, {"error": "token"})
             if u.path == "/api/transcript":
-                off = int((q.get("off") or ["0"])[0]); p = files(); items = []
+                try:
+                    off = max(0, int((q.get("off") or ["0"])[0]))
+                except ValueError:
+                    return self.js(400, {"error": "off must be an integer"})
+                p = files(); items = []
                 if p:
-                    with open(p, errors="replace") as f:
-                        f.seek(off); chunk = f.read(2_000_000)
-                        cut = chunk.rfind("\n") + 1                 # whole lines only
-                        for line in chunk[:cut].splitlines():
+                    with open(p, "rb") as f:
+                        f.seek(off); chunk = f.read(WINDOW)
+                        cut = chunk.rfind(b"\n") + 1                # whole lines only
+                        for line in chunk[:cut].decode(errors="replace").splitlines():
                             for it in parse(line):
                                 items.append({"t": time.time(), **it})
-                        off += len(chunk[:cut].encode())
+                        off += cut
+                        if not cut and len(chunk) == WINDOW:         # one line longer than the window: skip it
+                            n = WINDOW
+                            while True:
+                                more = f.read(WINDOW); i = more.find(b"\n")
+                                if i >= 0 or not more:
+                                    n += (i + 1) if i >= 0 else 0; break
+                                n += len(more)
+                            off += n
+                            items.append({"t": time.time(), "kind": "log", "text": f"(skipped a log line of {n} bytes)"})
                 return self.js(200, {"off": off, "items": items[-400:], "file": os.path.basename(p or "")})
             if u.path == "/api/procs":
                 return self.js(200, {"text": docker("top", a.container, "-eo", "pid,etime,pcpu,rss,args")})

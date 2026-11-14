@@ -1,6 +1,6 @@
-# Only the AI container: it reaches the robot PC directly. RW_ROBOT_URL comes from the runner's environment
-# (e.g. http://192.168.1.20:8000); the robot PC must be in [agent] allowed_hosts of task.toml.
+# Only the AI container: it reaches the robot PC directly. Set RW_ROBOT_URL on the machine that runs Harbor
+# (e.g. RW_ROBOT_URL=http://192.168.1.20:8000 harbor run ...); the robot PC must be in [agent] allowed_hosts of task.toml.
 services:
   main:
     environment:
-      SIM_URL: "${RW_ROBOT_URL}"
+      ROBOT_URL: "${RW_ROBOT_URL:?set RW_ROBOT_URL to the robot service, e.g. http://192.168.1.20:8000}"

@@ -16,7 +16,7 @@ Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Blocks**: three 25 mm cubes, one red, one green, one blue, in a left-to-right row on the near half of
   the table, 20 cm apart. The colour order changes between trials. *Left*, *middle* and *right* mean the places at the start.
 - **Cups**: three identical yellow cups, 72 mm across the rim and 72 mm tall, standing mouth
-  down, one 10 cm in front of each block, nearer to the arms. Any cup may cover any block.
+  down, one 10 cm behind each block (towards −y, nearer to the arms). Any cup may cover any block.
 
 ## Success
 A block is **covered** when a cup sits over it: seen from above, the cup's rim encloses the whole block, and the rim is
@@ -55,7 +55,7 @@ The judges decide from the recordings after the episode. During the episode ther
 - **Output**: save your final program as `/app/output/gen.py`. Nothing else is handed in.
 
 ## Robot API
-The robot service is at `$SIM_URL`: HTTP, JSON in and out, images as base64 JPEG.
+The robot service is at `$ROBOT_URL`: HTTP, JSON in and out, images as base64 JPEG.
 
 | Endpoint | Request | Response |
 |---|---|---|
@@ -70,7 +70,7 @@ The robot service is at `$SIM_URL`: HTTP, JSON in and out, images as base64 JPEG
   The service interpolates from the current target at 25 Hz and returns when the motion is done.
   - Values outside the limits are clipped and listed in `clipped`.
   - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `stopped` says why.
-- **Every response** has `episode`: `steps_used`, `steps_left`, `time_left_s`, `done`, `reason`.
+- **Every successful response** except `/spec` has `episode`: `steps_used`, `steps_left`, `time_left_s`, `done`, `reason`.
 - **Errors**: 400 malformed request (nothing ran; see `error`), 409 episode over, 503 scene not ready yet (retry).
 - **Images**: at most 600 per call (cameras × frames).
 
@@ -78,7 +78,7 @@ Python client `/opt/tools/rw_client.py`:
 
 ```python
 from rw_client import Robot
-r = Robot()                               # connects to $SIM_URL
+r = Robot()                               # connects to $ROBOT_URL
 spec = r.spec()
 obs = r.observe(["cam_head"], seconds=0)  # obs["frames"][-1]["images"]["cam_head"]: (H, W, 3) uint8
 res = r.submit(A, dt=0.04)                # A: (T, 14) joint targets
@@ -138,4 +138,5 @@ Your container: 2 CPUs, 8 GiB of memory, no GPU.
 
 ## Time limit
 You have 3600 seconds, counted from the start of your session. When it is up you are stopped without warning and
-the scene is judged as it stands.
+the scene is judged as it stands. `episode.time_left_s` counts from your first request to the robot, so it can show a
+little more time than you really have.

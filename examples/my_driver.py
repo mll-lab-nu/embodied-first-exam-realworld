@@ -20,7 +20,9 @@ class MyArm(Driver):
     def __init__(self, robot_ip: str):
         self.arms = ...       # TODO: connect to both arms' controllers, e.g. my_sdk.Arm(robot_ip, side)
         self.cams = ...       # TODO: open the cameras, e.g. {"cam_head": Camera(serial=...), ...}
-        # TODO: enable the controller's own watchdog: stop the arm if no command and no heartbeat for 0.5 s
+        # TODO: enable the controller's own watchdog: stop the arms if no command and no heartbeat for 0.5 s
+        # Methods may be called from several threads at once (control loop, recorder, console): use a lock per device
+        # if your SDK is not thread-safe, and never let read()/command() wait for images().
 
     def info(self):
         return {
@@ -42,16 +44,19 @@ class MyArm(Driver):
                                               "extrinsic_cv": [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]]}},
             },
             "witness_cameras": ["w_top", "w_front"],      # recorded for the judges, never shown to the AI
-            "proprio": {"names": JOINTS, "groups": {"joint_pos": [0, 14, "rad"]}},
-            "world": {"frame": "the task SOP's frame: origin on the table, x right, y forward, z up",
+            # what read()["proprio"] holds; this task requires `tcp_pose` (service.json "required_proprio")
+            "proprio": {"names": JOINTS + [f"{side}_link6_{c}" for side in ("left", "right") for c in "x y z qw qx qy qz".split()],
+                        "groups": {"joint_pos": [0, 14, "rad"], "tcp_pose": [14, 14, "m + quaternion wxyz, world frame"]}},
+            "world": {"frame": "the task SOP's frame: origin on the table top, x right, y forward, z up",
                       "units": {"length": "m"}, "quaternion_order": "wxyz"},
             "watchdog_s": 0.5,
         }
 
     def read(self):
-        q = ...               # TODO: measured joints of both arms, same order as JOINTS
+        q = ...               # TODO: measured joints of both arms, same order as JOINTS (a list of 14 floats)
         fault = None          # TODO: "collision" if the controller reports one, "hardware" for any other fault
-        return {"q": q, "proprio": q, "fault": fault}
+        tcp = self.link_pose("left_link6") + self.link_pose("right_link6")
+        return {"q": q, "proprio": q + tcp, "fault": fault}
 
     def command(self, q_target):
         ...                   # TODO: send joint targets, non-blocking (already clipped and checked by the service)
@@ -66,7 +71,7 @@ class MyArm(Driver):
         return {n: ... for n in names}   # TODO: one RGB uint8 (H, W, 3) frame per camera, captured now
 
     def link_pose(self, link):
-        ...                   # TODO: [x, y, z, qw, qx, qy, qz] of left_link6 / right_link6 in the world frame
+        ...                   # TODO: [x, y, z, qw, qx, qy, qz] of left_link6 / right_link6 in the world frame (a list)
 
     def close(self):
         ...                   # TODO: release the arms and the cameras

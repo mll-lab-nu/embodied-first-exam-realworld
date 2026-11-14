@@ -8,15 +8,17 @@ The AI's prompt and the operator SOP are both built from three layers, each with
 
 | Layer | Files | Content | Written by | What can change |
 |---|---|---|---|---|
-| Task | `template/task.md`, `template/SOP.md` | goal, success criteria, procedure | project team | nothing: the same for every lab |
-| Site | `sites/<lab>.md` | scene dimensions, objects, camera placement, robot notes | the lab, reviewed by the project team | a fixed table; only the "value" column, within the allowed ranges |
+| Task | `template/task.md`, `template/SOP.md` | goal, success criteria, procedure | the task's author | nothing: the same for every lab |
+| Site | `sites/<lab>.md` | scene dimensions, objects, camera placement, robot notes | the lab, reviewed by the evaluator | a fixed table; only the "value" column, within the allowed ranges |
 | Robot | the robot service's `/spec` | API, joints, cameras, world frame | automatic | — |
 
 - **Site table** (`sites/<lab>.md`): one row per slot with its key, value, description and allowed range. Slots
   marked ★ go into the AI's prompt.
-- **`site_schema.json`** (JSON Schema): the definition of the site table, for the tools and the project team; labs do
+- **`site_schema.json`** (JSON Schema): the definition of the site table, for the tools and the task's author; labs do
   not need to read it. `x-checks` are constraints across slots, e.g. "a cup must fit over a block".
-- **Templates** read the site table through placeholders such as `{{ blocks.spacing_mm / 10 }}`.
+- **Templates** read the site table through placeholders such as `{{ blocks.spacing_mm / 10 }}`
+  Placeholders are Python expressions written by the task's author; the lab's values are only substituted into them,
+  never evaluated. Numbers are rounded to one decimal.
 - **Scores** are reported per task × site.
 
 ```bash
@@ -41,7 +43,7 @@ python3 scripts/make_task.py tasks/<task> --site tasks/<task>/sites/reference.md
 | `site_schema.json` | the site table's definition (for the tools) |
 | `SOP.md`, `instruction.md` | generated for the reference site; **never edited by hand** |
 | `service.json` | task settings the robot service reads: time limit, steps, retries, the AI's cameras, whether chat is allowed |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: only the AI container, which reaches the robot PC through `SIM_URL`; the verifier only marks the trial "pending judges" |
+| `task.toml`, `environment/`, `tests/` | Harbor configuration: only the AI container, which reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | layout drawings, print files, 3D-print models, judging tools |
 
 ## README.md

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Robot service (docs/protocol/robot_api.md, efe-robot/1): runs on the robot PC, one process per trial.
 
-  port 8000  the AI's API: /spec /observe /submit /finish (+ /reset /message /kinematics)
-  port 8080  the operator console (token): cameras, robot state, the AI's calls, chat, trial buttons, the AI container view
+  port 8000  the AI's API: /spec /observe /submit /finish (+ /reset /message /kinematics)        (--bind, default 0.0.0.0)
+  port 8080  the operator console (token): cameras, robot state, the AI's calls, chat, trial buttons, the AI container
+             view                                                                          (--console-bind, default 127.0.0.1)
 
 The robot is reached only through a Driver (driver.py). Usage:
   python3 service.py --driver pkg.module:Class [--driver-args JSON] --task service.json --trial T-0001 --data /data/trials
-                     [--console-token TOKEN] [--agent-watch URL]
+                     --console-token TOKEN [--bind ADDR] [--console-bind ADDR] [--agent-watch URL]
 """
 from __future__ import annotations
 import argparse, base64, csv, importlib, io, json, os, sys, threading, time, traceback
@@ -14,7 +15,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 import numpy as np
 from PIL import Image
+import driver as _driver_module
+from driver import Driver
 
+sys.modules.setdefault("robot_service.driver", _driver_module)   # one Driver class, however a lab's driver imports it
 
 API = "efe-robot/1"
 
@@ -30,39 +34,89 @@ def quat_to_mat(q):
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
+def refuse(msg):
+    raise SystemExit("[robot] refusing to start: " + msg)
+
+
 class EndOfEpisode(Exception):
     pass
+
+
+class BadRequest(ValueError):
+    """A malformed request: answered 400, nothing ran, the episode goes on."""
+
+
+def num(b, key, default, lo, hi, lo_open=False):
+    """A numeric request field; anything else (null, a string, a list, NaN, out of range) is a BadRequest."""
+    v = b.get(key, default)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(v) \
+            or (v <= lo if lo_open else v < lo) or v > hi:
+        raise BadRequest(f"{key} must be a number in {'(' if lo_open else '['}{lo:g}, {hi:g}]")
+    return float(v)
+
+
+def vec(v, n, key):
+    """A list of n finite numbers, else a BadRequest."""
+    try:
+        a = np.asarray(v, float)
+    except (TypeError, ValueError):
+        a = None
+    if a is None or a.shape != (n,) or not np.all(np.isfinite(a)):
+        raise BadRequest(f"{key} must be a list of {n} numbers")
+    return a
 
 
 class Trial:
     def __init__(self, driver, task: dict, data: str, trial_id: str):
         self.d, self.task, self.data, self.trial_id = driver, task, data, trial_id
-        os.makedirs(os.path.join(data, "video"), exist_ok=True)
         info = driver.info(); self.info = info
         self.names = [j["name"] for j in info["joints"]]
         self.lo = np.array([j["lo"] for j in info["joints"]], float); self.hi = np.array([j["hi"] for j in info["joints"]], float)
         self.vmax = np.array([j["vmax"] for j in info["joints"]], float); self.hz = float(info["control_hz"])
         self.D = len(self.names)
         self.agent_cams = list(task.get("cameras") or info["cameras"].keys())
+        # ---- refuse to start on a configuration that cannot run safely (before anything is written)
         missing = [c for c in self.agent_cams if c not in info["cameras"]]
         if missing:
-            raise SystemExit(f"the task wants cameras {missing}, the driver has {list(info['cameras'])}")
+            refuse(f"the task wants cameras {missing}, the driver has {list(info['cameras'])}")
+        if len(info["home"]) != self.D:
+            refuse(f"info()['home'] has {len(info['home'])} values, the driver has {self.D} joints")
+        groups = info["proprio"].get("groups") or {}
+        missing = [g for g in task.get("required_proprio") or [] if g not in groups]
+        if missing:
+            refuse(f"the task needs proprio groups {missing}; the driver's info()['proprio']['groups'] has {list(groups)}")
+        ws = info.get("workspace")
+        if ws:
+            if not self.has("fk"):
+                refuse("info() has a workspace but the driver does not implement fk(): the safe area cannot be checked")
+            try:
+                poses = driver.fk(np.asarray(info["home"], float))
+            except Exception as e:  # noqa: BLE001
+                refuse(f"fk(home) failed: {e!r}")
+            missing = [k for k in ws if k not in poses]
+            if missing:
+                refuse(f"fk(home) has no pose for the workspace links {missing} (it has {list(poses)})")
         self.witness = list(info.get("witness_cameras", []))
         self.lock = threading.RLock()            # episode state
         self.motion = threading.Lock()           # one call that moves time at a time
         self.t_first = None; self.t_start = None; self.steps = 0; self.done = False; self.reason = None
         self.end_request = None; self.started = False; self.waiting_reset = False; self.resets = 0
         self.paused = False; self.paused_s = 0.0; self.interventions = []; self.messages = []; self.delivered = 0
-        self.target = None; self.calls = 0; self.final = None
+        self.target = None; self.calls = 0; self.final = None; self.verdict = None; self.note = None
         self.time_limit = float(task["time_limit_s"]); self.step_limit = int(task["step_limit"])
         self.n_resets = int(task.get("resets", 0)); self.assistance = task.get("assistance", "none")
         self.max_chunk_s = float(task.get("max_chunk_s", 10)); self.max_images = int(task.get("max_images_per_call", 600))
-        self.f_calls = open(os.path.join(data, "calls.jsonl"), "a"); self.f_events = open(os.path.join(data, "events.jsonl"), "a")
-        self.f_traj = open(os.path.join(data, "trajectory.csv"), "a", newline=""); self.traj = csv.writer(self.f_traj)
-        if self.f_traj.tell() == 0:
-            self.traj.writerow(["t", "step"] + [f"target_{n}" for n in self.names] + [f"q_{n}" for n in self.names])
-        self.event("service_start", trial=trial_id, task=task.get("name"), robot=info.get("robot"))
         self.spec = self._spec()
+        # ---- records
+        os.makedirs(data); os.makedirs(os.path.join(data, "video"))
+        with open(os.path.join(data, "spec.json"), "w") as f:
+            json.dump(self.spec, f, indent=1)
+        self.f_calls = open(os.path.join(data, "calls.jsonl"), "a"); self.f_events = open(os.path.join(data, "events.jsonl"), "a")
+        self.f_traj = open(os.path.join(data, "trajectory.csv"), "w", newline=""); self.traj = csv.writer(self.f_traj)
+        self.traj.writerow(["t", "step"] + [f"target_{n}" for n in self.names] + [f"q_{n}" for n in self.names])
+        self.f_prop = open(os.path.join(data, "proprio.csv"), "w", newline=""); self.prop = csv.writer(self.f_prop)
+        self.prop.writerow(["t", "step"] + list(info["proprio"]["names"])); self.f_prop.flush()
+        self.event("service_start", trial=trial_id, task=task.get("name"), robot=info.get("robot"))
 
     # ---------------------------------------------------------------- records
     def event(self, ev, **kw):
@@ -72,6 +126,13 @@ class Trial:
     def call_log(self, **kw):
         with self.lock:
             self.f_calls.write(json.dumps({"t": round(time.time(), 3), **kw}) + "\n"); self.f_calls.flush()
+
+    def proprio_row(self, st=None, flush=True):
+        st = st or self.d.read()
+        with self.lock:
+            self.prop.writerow([round(time.time(), 4), self.steps] + [round(float(v), 6) for v in st["proprio"]])
+            if flush:
+                self.f_prop.flush()
 
     def agent_time(self):
         return 0.0 if self.t_first is None else time.time() - self.t_first
@@ -101,13 +162,9 @@ class Trial:
                 "resets": self.n_resets, "endpoints": eps}
 
     def has(self, m):
-        """Whether the driver implements an optional method (overrides the base class)."""
-        for k in type(self.d).__mro__:
-            if k.__name__ == "Driver" or k is object:
-                return False
-            if m in k.__dict__:
-                return True
-        return False
+        """Whether the driver implements an optional method (does not inherit driver.Driver's)."""
+        f = getattr(type(self.d), m, None)
+        return callable(f) and f is not getattr(Driver, m, None)
 
     # ---------------------------------------------------------------- frames
     def frame(self, cams):
@@ -122,13 +179,16 @@ class Trial:
                 "images": {c: base64.b64encode(jpeg(imgs[c])).decode() for c in cams}, "camera_poses": poses}, st
 
     # ---------------------------------------------------------------- ending
-    def request_end(self, reason, **kw):
+    def request_end(self, reason, detail=None):
         """End the episode now (or at the next control step if a motion is running)."""
         with self.lock:
             if self.done:
                 return
-            self.end_request = (reason, kw)
-        if self.motion.acquire(blocking=False):
+            self.end_request = (reason, detail)
+        self.try_pending()
+
+    def try_pending(self):
+        if self.end_request and self.motion.acquire(blocking=False):
             try:
                 self._finish_pending()
             finally:
@@ -138,10 +198,20 @@ class Trial:
         with self.lock:
             if self.done or not self.end_request:
                 return
-            reason, kw = self.end_request; self.end_request = None
-        self.finish(reason, **kw)
+            reason, detail = self.end_request; self.end_request = None
+        self.finish(reason, detail)
 
-    def finish(self, reason, **kw):
+    def infra_error(self, reason):
+        if self.verdict in ("void", "fail"):            # the operator's verdict decides
+            return self.verdict == "void"
+        return reason == "void" or reason.startswith("fault: hardware")
+
+    def write_final(self):
+        with self.lock:
+            with open(os.path.join(self.data, "final.json"), "w") as f:
+                json.dump(self.final, f, indent=1)
+
+    def finish(self, reason, detail=None):
         with self.lock:
             if self.done:
                 return
@@ -150,23 +220,27 @@ class Trial:
             self.d.hold()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
+        try:
+            self.proprio_row()                          # the end state, robot holding
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
         judge = None
         try:
             judge = self.d.judge()
         except Exception as e:  # noqa: BLE001
             judge = {"error": repr(e)}
-        kinds = [i["kind"] for i in self.interventions]
-        self.final = {"trial": self.trial_id, "task": self.task.get("name"), "reason": reason, **kw,
-                      "infra_error": reason == "void" or reason.startswith("fault: hardware"),
-                      "steps": self.steps, "agent_time_s": round(self.agent_time(), 1), "calls": self.calls,
-                      "resets": self.resets, "assistance": self.assistance, "interventions": self.interventions,
-                      "n_interventions": len(kinds), "assisted": any(k != "estop" for k in kinds), "paused_s": round(self.paused_s, 1),
-                      "n_messages_operator": sum(m["from"] == "operator" for m in self.messages),
-                      "n_messages_agent": sum(m["from"] == "agent" for m in self.messages),
-                      "checker": judge, "verdict": "pending_judges", "ended_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        with open(os.path.join(self.data, "final.json"), "w") as f:
-            json.dump(self.final, f, indent=1)
-        self.event("episode_end", reason=reason, steps=self.steps, checker=judge)
+        with self.lock:
+            self.final = {"trial": self.trial_id, "task": self.task.get("name"), "reason": reason, "detail": detail,
+                          "operator_verdict": self.verdict, "operator_note": self.note, "infra_error": self.infra_error(reason),
+                          "steps": self.steps, "agent_time_s": round(self.agent_time(), 1), "calls": self.calls,
+                          "resets": self.resets, "assistance": self.assistance, "interventions": self.interventions,
+                          "n_interventions": len(self.interventions), "assisted": bool(self.interventions),
+                          "paused_s": round(self.paused_s, 1),
+                          "n_messages_operator": sum(m["from"] == "operator" for m in self.messages),
+                          "n_messages_agent": sum(m["from"] == "agent" for m in self.messages),
+                          "checker": judge, "verdict": "pending_judges", "ended_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            self.write_final()
+        self.event("episode_end", reason=reason, detail=detail, steps=self.steps, checker=judge)
         print(f"[robot] episode ended: {reason} after {self.steps} steps", flush=True)
 
     def check_end(self):
@@ -180,43 +254,51 @@ class Trial:
             raise EndOfEpisode(self.reason)
 
     # ---------------------------------------------------------------- motion
-    def run(self, rows, cams, fps, limit_check=True):
-        """Execute control-rate targets in real time. Returns (frames, stopped)."""
+    def run(self, rows, cams, fps, count=True):
+        """Execute control-rate targets in real time (the caller holds self.motion). count=False: a move that is not
+        the agent's (the reset's move home), checked and recorded the same way but using no steps.
+        Returns (frames, stopped, rows done)."""
         every = max(1, int(round(self.hz / max(1, fps)))) if cams else 0
-        frames = []; stopped = None; prev = self.target.copy(); t_next = time.monotonic()
+        P = 1.0 / self.hz; frames = []; stopped = None; n_done = 0; prev = self.target.copy(); t_next = time.monotonic()
         try:
             for i, row in enumerate(rows):
                 self.check_end()
                 while self.paused:
-                    self.d.hold(); time.sleep(0.05); self.paused_s += 0.05; self.check_end(); t_next = time.monotonic()
+                    self.d.hold(); time.sleep(0.05); self.paused_s += 0.05; self.check_end()
                 if np.any(np.abs(row - prev) * self.hz > self.vmax * 1.001):
                     j = int(np.argmax(np.abs(row - prev) * self.hz / self.vmax))
                     stopped = f"speed limit of {self.names[j]} at row {i}"; break
                 bad = self.workspace_violation(row)
                 if bad:
                     stopped = f"{bad} at row {i}"; break
+                time.sleep(max(0.0, t_next - time.monotonic()))
                 self.d.command(row); prev = row; self.target = row.copy()
-                t_next += 1.0 / self.hz; time.sleep(max(0.0, t_next - time.monotonic()))
-                st = self.d.read(); self.steps += 1
+                # the next command at least one period after this one: a late period is never made up, so the
+                # speed check above (one row per period) holds for what the robot receives
+                t_next = max(t_next + P, time.monotonic() + P)
+                time.sleep(max(0.0, t_next - time.monotonic()))
+                st = self.d.read(); self.steps += 1 if count else 0
                 self.traj.writerow([round(time.time(), 4), self.steps] + [round(float(v), 5) for v in row]
                                    + [round(float(v), 5) for v in st["q"]])
+                self.proprio_row(st, flush=False)
                 if st.get("fault"):
-                    self.finish("fault: " + st["fault"]); stopped = st["fault"]; break
+                    self.finish("fault: " + str(st["fault"])); stopped = str(st["fault"]); break
+                n_done += 1
                 if every and (i % every == 0 or i == len(rows) - 1):
                     frames.append(self.frame(cams)[0])
             else:
                 self.check_end()
         except EndOfEpisode as e:
             stopped = stopped or f"episode ended ({e})"
-        self.f_traj.flush()
+        self.f_traj.flush(); self.f_prop.flush()
         if stopped and not self.done:
             self.d.hold(); self.target = np.asarray(self.d.read()["q"], float)
             self.event("stopped", why=stopped, step=self.steps)
-        return frames, stopped
+        return frames, stopped, n_done
 
     def workspace_violation(self, row):
         ws = self.info.get("workspace")
-        if not ws or not self.has("fk"):
+        if not ws:
             return None
         poses = self.d.fk(row)
         for link, box in ws.items():
@@ -228,18 +310,34 @@ class Trial:
 
     # ---------------------------------------------------------------- operator
     def operator(self, kind, text=""):
-        """A console button. reset_done / fail / void are trial buttons; pause / resume / message are interventions."""
+        """A console button. reset_done / fail / void / agent_stopped are trial buttons; pause / resume / message are
+        interventions."""
         text = str(text or "")[:2000]
         self.event("operator", kind=kind, text=text, step=self.steps)
         if kind == "reset_done":
             with self.lock:
+                opened = not self.started or self.waiting_reset
                 if not self.started:
                     self.started = True; self.t_start = time.time(); self.target = np.asarray(self.d.read()["q"], float)
                     self.event("episode_open", step=self.steps)
                 self.waiting_reset = False
+            if opened and not self.done:
+                self.proprio_row()                      # the start state
             return {"ok": True}
-        if kind in ("fail", "void"):
-            self.request_end("operator_fail" if kind == "fail" else "void", operator_note=text); return {"ok": True}
+        if kind in ("fail", "void", "agent_stopped"):
+            with self.lock:
+                if kind == "agent_stopped" and (self.done or not self.started):
+                    return {"ok": False, "error": "the episode is not running"}
+                self.verdict, self.note = kind, text or None
+                if self.done:                           # after the end (e.g. a fault): the verdict still counts
+                    self.event("verdict_after_end", verdict=kind, reason=self.reason)
+                    if self.final is not None:          # (otherwise finish() is writing it and picks the verdict up)
+                        self.final.update(operator_verdict=kind, operator_note=self.note,
+                                          infra_error=self.infra_error(self.final["reason"]))
+                        self.write_final()
+                    return {"ok": True}
+            self.request_end({"fail": "operator_fail", "void": "void", "agent_stopped": "agent_stopped"}[kind])
+            return {"ok": True}
         if kind not in ("pause", "resume", "message"):
             return {"ok": False, "error": "unknown button"}
         if self.assistance == "none":
@@ -296,18 +394,28 @@ def make_api(T: Trial):
             T.call_log(method=self.command, path=self.path, status=code, step=T.steps,
                        **({"error": obj.get("error")} if code >= 400 else {}))
 
+        def bad(self, e):
+            return self.reply(400, {"error": f"{e} (nothing ran)"})
+
         def body(self):
-            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                raise BadRequest("bad Content-Length") from None
             if n < 0 or n > 64 << 20:
-                raise ValueError("bad Content-Length")
-            b = json.loads(self.rfile.read(n) or b"{}")
+                raise BadRequest("bad Content-Length")
+            try:
+                b = json.loads(self.rfile.read(n) or b"{}")
+            except ValueError as e:
+                raise BadRequest(f"body is not JSON: {e}") from None
             if not isinstance(b, dict):
-                raise ValueError("body must be a JSON object")
+                raise BadRequest("body must be a JSON object")
             return b
 
         def touch(self):
+            """The AI's first request other than /spec and GET /message (after Reset done) starts the episode clock."""
             with T.lock:
-                if T.t_first is None and self.path.split("?")[0] != "/spec":
+                if T.t_first is None and T.started:
                     T.t_first = time.time(); T.event("first_request")
 
         def do_GET(self):
@@ -315,8 +423,10 @@ def make_api(T: Trial):
             if path == "/spec":
                 return self.reply(200, T.spec)
             if path == "/message" and T.assistance != "none":
-                self.touch()
-                since = int((parse_qs(q).get("since") or ["0"])[0] or 0)
+                try:
+                    since = int((parse_qs(q).get("since") or ["0"])[0] or 0)
+                except ValueError:
+                    return self.bad("since must be an integer")
                 with T.lock:
                     msgs = [{"id": m["id"], "t": m["t"], "text": m["text"]} for m in T.messages if m["from"] == "operator" and m["id"] > since]
                 return self.reply(200, {"messages": msgs})
@@ -328,21 +438,23 @@ def make_api(T: Trial):
                 return self.reply(404, {"error": "no such endpoint"})
             try:
                 b = self.body()
-            except (ValueError, json.JSONDecodeError) as e:
-                return self.reply(400, {"error": str(e)})
+            except BadRequest as e:
+                return self.bad(e)
             if path == "/kinematics":
                 return self.kinematics(b)
             if path == "/message":
                 if T.assistance == "none":
                     return self.reply(404, {"error": "no such endpoint"})
                 if not isinstance(b.get("text"), str) or not b["text"].strip():
-                    return self.reply(400, {"error": "text must be a non-empty string"})
+                    return self.bad("text must be a non-empty string")
                 self.touch(); m = T.add_message("agent", b["text"]); T.event("agent_message", id=m["id"])
                 return self.reply(200, {"ok": True, "id": m["id"]})
             if not T.started:
                 return self.reply(503, {"error": "the operator has not finished setting the scene (reset done); retry in a few seconds"})
             self.touch()
             with T.motion:
+                if T.waiting_reset:
+                    return self.reply(503, {"error": "the operator is resetting the scene; retry in a few seconds"})
                 T.calls += 1
                 try:
                     if T.done and path != "/observe":
@@ -351,9 +463,9 @@ def make_api(T: Trial):
                     return getattr(self, "ep_" + path.strip("/"))(b)
                 except EndOfEpisode:
                     return self.reply(409, {"error": "episode finished", "reason": T.reason})
-                except ValueError as e:
-                    return self.reply(400, {"error": str(e)})
-                except Exception as e:  # noqa: BLE001
+                except BadRequest as e:
+                    return self.bad(e)
+                except Exception as e:  # noqa: BLE001  (the driver failed)
                     traceback.print_exc(); T.finish("fault: service error " + repr(e)[:200])
                     return self.reply(500, {"error": "service error", "detail": repr(e)[:200]})
 
@@ -361,23 +473,18 @@ def make_api(T: Trial):
             cams = b.get("cameras", T.spec["default_cameras"])
             if isinstance(cams, str):
                 cams = [cams]
-            if not isinstance(cams, list) or any(c not in T.agent_cams for c in cams):
-                raise ValueError(f"cameras must be a list of {T.agent_cams}")
-            fps = float(b.get("fps", 10))
-            if not 0 < fps <= T.hz:
-                raise ValueError(f"fps must be in (0, {T.hz}]")
-            return cams, fps
+            if not isinstance(cams, list) or any(not isinstance(c, str) or c not in T.agent_cams for c in cams):
+                raise BadRequest(f"cameras must be a list of {T.agent_cams}")
+            return cams, num(b, "fps", min(10.0, T.hz), 0, T.hz, lo_open=True)
 
         def ep_observe(self, b):
-            cams, fps = self.cams_fps(b); s = float(b.get("seconds", 0))
-            if not 0 <= s <= T.max_chunk_s:
-                raise ValueError(f"seconds must be in [0, {T.max_chunk_s}]")
+            cams, fps = self.cams_fps(b); s = num(b, "seconds", 0, 0, T.max_chunk_s)
             n = int(round(s * T.hz))
             if len(cams) * (n / max(1, round(T.hz / fps)) + 2) > T.max_images:
-                raise ValueError(f"more than {T.max_images} images in one call: lower fps, seconds or cameras")
+                raise BadRequest(f"more than {T.max_images} images in one call: lower fps, seconds or cameras")
             frames = []; stopped = None
             if n and not T.done:
-                frames, stopped = T.run(np.repeat(T.target[None], n, 0), cams, fps)
+                frames, stopped, _ = T.run(np.repeat(T.target[None], n, 0), cams, fps)
             fr, st = T.frame(cams); frames.append(fr)
             return self.reply(200, {"frames": frames, "stopped": stopped, "state": fr["state"]})
 
@@ -386,74 +493,92 @@ def make_api(T: Trial):
             try:
                 A = np.asarray(b.get("actions"), float)
             except (TypeError, ValueError):
-                raise ValueError("actions must be a list of rows of numbers") from None
+                raise BadRequest("actions must be a list of rows of numbers") from None
             if A.ndim != 2 or A.shape[1] != T.D or len(A) == 0:
-                raise ValueError(f"actions must be T rows of {T.D} values ({', '.join(T.names)})")
+                raise BadRequest(f"actions must be T rows of {T.D} values ({', '.join(T.names)})")
             if not np.all(np.isfinite(A)):
-                raise ValueError("actions contain NaN or inf")
-            dt = float(b.get("dt", 1.0 / T.hz)); k = int(round(dt * T.hz))
+                raise BadRequest("actions contain NaN or inf")
+            dt = num(b, "dt", 1.0 / T.hz, 0, T.max_chunk_s, lo_open=True); k = int(round(dt * T.hz))
             if k < 1 or abs(k / T.hz - dt) > 1e-6:
-                raise ValueError(f"dt must be a multiple of the control period {1.0 / T.hz:g} s")
+                raise BadRequest(f"dt must be a multiple of the control period {1.0 / T.hz:g} s")
             if len(A) * dt > T.max_chunk_s + 1e-9:
-                raise ValueError(f"a chunk may cover at most {T.max_chunk_s} s")
+                raise BadRequest(f"a chunk may cover at most {T.max_chunk_s} s")
             if len(cams) * (len(A) * k / max(1, round(T.hz / fps)) + 2) > T.max_images:
-                raise ValueError(f"more than {T.max_images} images in one call: lower fps or cameras")
+                raise BadRequest(f"more than {T.max_images} images in one call: lower fps or cameras")
             clipped = [[int(i), int(j)] for i, j in zip(*np.where((A < T.lo) | (A > T.hi)))]
             A = np.clip(A, T.lo, T.hi); rows = []; prev = T.target.copy()
             for r in A:
                 for s in range(1, k + 1):
                     rows.append(prev + (r - prev) * s / k)
                 prev = r
-            frames, stopped = T.run(np.array(rows), cams, fps)
-            executed = len(A) if not stopped else None
+            frames, stopped, n_done = T.run(np.array(rows), cams, fps)
             fr, _ = T.frame(cams); frames.append(fr)
-            return self.reply(200, {"executed_rows": executed, "clipped": clipped, "stopped": stopped, "frames": frames, "state": fr["state"]})
+            return self.reply(200, {"executed_rows": n_done // k, "clipped": clipped, "stopped": stopped, "frames": frames,
+                                    "state": fr["state"]})
 
         def ep_finish(self, b):
             T.finish("finish"); return self.reply(200, {"ok": True})
 
         def ep_reset(self, b):
+            cams, _ = self.cams_fps(b)
             if T.resets >= T.n_resets:
-                raise ValueError(f"no resets left (this task allows {T.n_resets})")
+                raise BadRequest(f"no resets left (this task allows {T.n_resets})")
             T.resets += 1; T.event("reset_requested", n=T.resets, step=T.steps)
             home = np.asarray(T.info["home"], float); cur = T.target.copy()
             n = max(1, int(np.ceil(np.max(np.abs(home - cur) / (0.5 * T.vmax)) * T.hz)))
-            for s in range(1, n + 1):                                  # the move home is not the agent's: no steps
-                T.d.command(cur + (home - cur) * s / n); time.sleep(1.0 / T.hz)
-            T.d.hold(); T.target = home.copy()
+            _, stopped, _ = T.run(cur + (home - cur) * (np.arange(1, n + 1) / n)[:, None], [], 1, count=False)  # not the agent's: no steps
+            if stopped and not T.done:
+                T.finish("void", "the move home for the reset was stopped: " + stopped)
+            T.check_end()
+            T.d.hold()
             with T.lock:
                 T.waiting_reset = True
-            t0 = time.time()
-            while T.waiting_reset and not T.done:                     # the operator rebuilds the scene, presses reset done
-                if time.time() - t0 > float(T.task.get("reset_timeout_s", 1800)):
-                    T.finish("void", operator_note="the reset was not finished in time"); break
-                if T.end_request:
-                    T._finish_pending()
-                time.sleep(0.2)
+            T.motion.release()                                         # Fail / Void / faults need the lock meanwhile
+            try:
+                t0 = time.time()
+                while T.waiting_reset and not T.done:                 # the operator rebuilds the scene, presses reset done
+                    if time.time() - t0 > float(T.task.get("reset_timeout_s", 1800)):
+                        T.request_end("void", "the reset was not finished in time"); break
+                    time.sleep(0.2)
+            finally:
+                T.motion.acquire()
+                with T.lock:
+                    T.waiting_reset = False
             T.check_end()
             ok, detail = T.d.check_scene()
             if not ok:
-                T.finish("void", operator_note="scene check failed after the reset: " + str(detail)); T.check_end()
+                T.finish("void", "scene check failed after the reset: " + str(detail)); T.check_end()
             T.event("reset_done", n=T.resets, step=T.steps)
-            cams, _ = self.cams_fps(b); fr, _ = T.frame(cams)
+            fr, _ = T.frame(cams)
             return self.reply(200, {"frames": [fr], "state": fr["state"]})
 
         def kinematics(self, b):
             if not T.has("fk"):
                 return self.reply(404, {"error": "no such endpoint"})
+            self.touch()
             try:
                 if "fk" in b:
-                    q = np.asarray(b["fk"], float)
-                    if q.shape != (T.D,):
-                        raise ValueError(f"fk needs {T.D} joint values")
+                    q = vec(b["fk"], T.D, "fk")
                     return self.reply(200, {"poses": {k: list(map(float, v)) for k, v in T.d.fk(q).items()}})
                 if "ik" in b:
-                    r = b["ik"]; seed = np.asarray(r.get("seed", T.target), float)
-                    q = T.d.ik(r["link"], [float(v) for v in r["pose"]], seed)
+                    r = b["ik"]; links = T.info.get("kinematics_links") or []
+                    if not isinstance(r, dict):
+                        raise BadRequest('ik must be {"link": ..., "pose": [x, y, z, qw, qx, qy, qz], "seed": [q...]}')
+                    if not isinstance(r.get("link"), str) or (links and r["link"] not in links):
+                        raise BadRequest(f"ik.link must be one of {links}")
+                    pose = vec(r.get("pose"), 7, "ik.pose")
+                    seed = vec(r["seed"], T.D, "ik.seed") if r.get("seed") is not None else \
+                        (T.target.copy() if T.target is not None else np.asarray(T.d.read()["q"], float))
+                    if not T.has("ik"):
+                        raise BadRequest("this robot's driver has no ik")
+                    q = T.d.ik(r["link"], pose.tolist(), seed)
                     return self.reply(200, {"ok": q is not None, "q": None if q is None else list(map(float, q))})
-                raise ValueError('send {"fk": q} or {"ik": {"link", "pose", "seed"}}')
-            except (KeyError, TypeError, ValueError) as e:
-                return self.reply(400, {"error": str(e)})
+                raise BadRequest('send {"fk": q} or {"ik": {"link", "pose", "seed"}}')
+            except BadRequest as e:
+                return self.bad(e)
+            except Exception as e:  # noqa: BLE001  (the driver's fk/ik failed: the episode goes on)
+                traceback.print_exc()
+                return self.reply(500, {"error": "kinematics failed in the driver", "detail": repr(e)[:200]})
     return H
 
 
@@ -523,12 +648,13 @@ def make_console(T: Trial, R: Recorder, token: str, agent_watch: str):
             if path == "/api/log":
                 q = parse_qs(urlsplit(self.path).query); out = {}
                 for name in ("calls", "events", "messages"):
-                    off = int((q.get(name) or ["0"])[0]); p = os.path.join(T.data, name + ".jsonl")
+                    p = os.path.join(T.data, name + ".jsonl")
                     try:
+                        off = max(0, int((q.get(name) or ["0"])[0]))
                         with open(p) as f:
                             f.seek(off); txt = f.read(); out[name] = {"off": f.tell(), "lines": [json.loads(x) for x in txt.splitlines() if x.strip()][-300:]}
-                    except OSError:
-                        out[name] = {"off": off, "lines": []}
+                    except (OSError, ValueError):
+                        out[name] = {"off": 0, "lines": []}
                 return self.js(out)
             if path.startswith("/stream/") and path.endswith(".mjpg"):
                 cam = path[len("/stream/"):-len(".mjpg")]
@@ -548,10 +674,11 @@ def make_console(T: Trial, R: Recorder, token: str, agent_watch: str):
                 return self.send(401, "text/plain", b"token required")
             if urlsplit(self.path).path != "/api/button":
                 return self.send(404, "text/plain", b"no")
-            n = int(self.headers.get("Content-Length") or 0)
             try:
-                b = json.loads(self.rfile.read(n) or b"{}")
+                b = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             except ValueError:
+                b = {}
+            if not isinstance(b, dict):
                 b = {}
             return self.js(T.operator(str(b.get("kind")), b.get("text", "")))
     return C
@@ -561,35 +688,57 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--driver", required=True); ap.add_argument("--driver-args", default="{}")
     ap.add_argument("--task", required=True); ap.add_argument("--trial", required=True); ap.add_argument("--data", default="/data/trials")
-    ap.add_argument("--port", type=int, default=8000); ap.add_argument("--console-port", type=int, default=8080)
-    ap.add_argument("--console-token", default=os.environ.get("RW_CONSOLE_TOKEN", ""))
+    ap.add_argument("--port", type=int, default=8000); ap.add_argument("--bind", default="0.0.0.0", help="the AI's API address")
+    ap.add_argument("--console-port", type=int, default=8080)
+    ap.add_argument("--console-bind", default="127.0.0.1", help="the console's address (0.0.0.0: the lab LAN)")
+    ap.add_argument("--console-token", default=os.environ.get("RW_CONSOLE_TOKEN", ""), help="required (or $RW_CONSOLE_TOKEN)")
     ap.add_argument("--agent-watch", default=os.environ.get("RW_AGENT_WATCH", ""))
     ap.add_argument("--start", action="store_true", help="press reset-done at start (tests only)")
     a = ap.parse_args()
+    if not a.console_token:
+        refuse("no console token: pass --console-token TOKEN or set RW_CONSOLE_TOKEN (the operator console's password)")
+    data = os.path.join(a.data, a.trial)
+    if os.path.exists(data):
+        refuse(f"trial folder exists: use a new trial id ({data})")
+    task = json.load(open(a.task))
     mod, cls = a.driver.split(":"); driver = getattr(importlib.import_module(mod), cls)(**json.loads(a.driver_args))
-    task = json.load(open(a.task)); data = os.path.join(a.data, a.trial)
-    T = Trial(driver, task, data, a.trial); R = Recorder(T, float(task.get("record_fps", 5)))
+    try:
+        T = Trial(driver, task, data, a.trial)
+    except BaseException:
+        try:
+            driver.close()
+        finally:
+            raise
+    R = Recorder(T, float(task.get("record_fps", 5)))
 
     def heartbeat():
         while True:
             try:
                 driver.heartbeat()
                 with T.lock:
-                    late = not T.done and T.t_first is not None and T.agent_time() >= T.time_limit
+                    live = T.started and not T.done
+                    late = live and T.t_first is not None and T.agent_time() >= T.time_limit
                 if late:
                     T.request_end("time_limit")
+                elif live and not T.waiting_reset and T.motion.acquire(blocking=False):  # between motions (run() checks during one)
+                    try:
+                        f = driver.read().get("fault")
+                        if f:
+                            T.finish("fault: " + str(f))
+                    finally:
+                        T.motion.release()
+                T.try_pending()
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
             time.sleep(0.1)
     threading.Thread(target=heartbeat, daemon=True).start()
     if a.start:
         T.operator("reset_done")
-    if a.console_token:
-        con = ThreadingHTTPServer(("0.0.0.0", a.console_port), make_console(T, R, a.console_token, a.agent_watch))
-        threading.Thread(target=con.serve_forever, daemon=True).start()
-        print(f"[robot] console on :{a.console_port}", flush=True)
-    print(f"[robot] {API} trial {a.trial} on :{a.port}; waiting for reset done" if not T.started else f"[robot] {API} on :{a.port}", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", a.port), make_api(T)).serve_forever()
+    con = ThreadingHTTPServer((a.console_bind, a.console_port), make_console(T, R, a.console_token, a.agent_watch))
+    threading.Thread(target=con.serve_forever, daemon=True).start()
+    print(f"[robot] console on {a.console_bind}:{a.console_port}", flush=True)
+    print(f"[robot] {API} trial {a.trial} on {a.bind}:{a.port}" + ("" if T.started else "; waiting for reset done"), flush=True)
+    ThreadingHTTPServer((a.bind, a.port), make_api(T)).serve_forever()
 
 
 if __name__ == "__main__":

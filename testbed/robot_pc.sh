@@ -17,6 +17,8 @@ docker run -d --name rw-testbed-robotpc --cpus 6 -m 8g --user "$(id -u):$(id -g)
   rw-testbed-mujoco:local \
   python3 -u /opt/rw/robot_service/service.py \
     --driver testbed.mujoco_cover_blocks.driver:MujocoCoverBlocks --driver-args "{\"ic\": \"$IC\"}" \
-    --task "/opt/rw/$CFG" --trial "$TRIAL" --data /data/trials \
+    --task "/opt/rw/$CFG" --trial "$TRIAL" --data /data/trials --console-bind 0.0.0.0 \
     >/dev/null
+for i in $(seq 120); do curl -sf http://172.17.0.1:18000/spec >/dev/null && break; sleep 1; done
+curl -sf http://172.17.0.1:18000/spec >/dev/null || { echo "the robot PC did not start: docker logs rw-testbed-robotpc" >&2; exit 1; }
 echo "robot PC up: AI API http://172.17.0.1:18000  console http://127.0.0.1:18080/?token=<$DATA/.console_token>  data $DATA/$TRIAL"

@@ -17,7 +17,7 @@ Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Blocks**: three {{ blocks.size_mm }} mm cubes, one red, one green, one blue, in a left-to-right row on the near half of
   the table, {{ blocks.spacing_mm / 10 }} cm apart. The colour order changes between trials. *Left*, *middle* and *right* mean the places at the start.
 - **Cups**: three identical yellow cups, {{ cups.rim_diameter_mm }} mm across the rim and {{ cups.height_mm }} mm tall, standing mouth
-  down, one {{ cups.offset_mm / 10 }} cm in front of each block, nearer to the arms. Any cup may cover any block.
+  down, one {{ cups.offset_mm / 10 }} cm behind each block (towards −y, nearer to the arms). Any cup may cover any block.
 
 ## Success
 A block is **covered** when a cup sits over it: seen from above, the cup's rim encloses the whole block, and the rim is

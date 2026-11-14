@@ -1,7 +1,7 @@
 # Cover blocks (real robot): operator SOP
 
 Site: `{{ site.name }}`. This task's operator procedure. The procedure shared by all tasks (console buttons, trial
-steps, judging, hand-in) is in [docs/protocol/sop.md](../../../docs/protocol/sop.md).
+steps, judging, hand-in) is in [docs/protocol/sop.md](https://github.com/mll-lab-nu/embodied-first-exam-realworld/blob/main/docs/protocol/sop.md).
 
 ## 1. Scene
 
@@ -9,7 +9,7 @@ steps, judging, hand-in) is in [docs/protocol/sop.md](../../../docs/protocol/sop
 
 **Coordinate frame**
 - Origin: on the table top, 450 mm forward (away from the arms) of the midpoint between the two arm bases.
-- x to the right (from the left arm to the right arm), y forward, z up.
+- x to the right (from the left arm to the right arm), y forward, z up; z = 0 at the table top.
 - Print `files/print/layout_sheet_A2_1to1.pdf` (A2, 100 % scale) and tape it to the table: the centre of its AprilTag is the origin.
 - The block and cup marks on the sheet are drawn for the reference site. If this site's dimensions differ, use only
   the origin on the sheet and place the blocks and cups with a steel rule per the table below.
@@ -85,9 +85,9 @@ The judges watch the W1 and W2 recordings and look for the 6 states below, in or
 | 5 | red and green uncovered; blue still covered |
 | 6 | all three uncovered, and both arms back at their start pose |
 
-**Arms back at the start pose**: judged from the joint trajectory, not the video. Each hand within 0.15 m of its
+**Arms back at the start pose**: judged from the robot's record, not the video. Each hand within 0.15 m of its
 start position on each of x, y and z, and within 20° of its start orientation:
-`python3 files/tools/arms_back_check.py proprio.npy`
+`python3 files/tools/arms_back_check.py <trial folder>` (reads the trial's `proprio.csv` and `spec.json`).
 
 **Failure**
 - any block moves more than 50 mm from its start position (press "Fail" at once);

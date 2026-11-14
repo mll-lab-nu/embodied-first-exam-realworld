@@ -1,7 +1,8 @@
-"""Scripted test agent for the pipeline test (runs in the AI container as Harbor's oracle; testbed only).
+"""Scripted test agent: runs in the AI container as Harbor's oracle (make_task.py --test-agent), on the testbed or for a
+dry run on a real robot (it lifts the left hand 5 cm and back and opens the left gripper; clear the table first).
 
 It does what an AI's program would do through the documented API only: read /spec, look through every camera, move
-both arms up and back with /kinematics + /submit, check a clipped value and a refused fast move, then /finish. It does
+the left hand up and back with /kinematics + /submit, check a clipped value and a refused fast move, then /finish. It does
 not try to solve the task. Everything it sees is saved under /app/output for the record."""
 import json, os, sys, time
 import numpy as np

@@ -1,6 +1,5 @@
-# Exact pins for what the standard agent container installs (and a verifier, if it installs anything): the closure of
-# `pip install requests numpy pillow scipy`, the unpinned line of every standard task at 9eb18edf, resolved on
-# 2026-10-01 in CLIENT_IMAGE (client.env: Python 3.12.14, pip 25.0.1). A change here is a shared-files PR.
+# The AI container's Python packages, pinned: the closure of `pip install requests numpy pillow scipy` on Python 3.12,
+# the same set as the simulation tasks of Embodied First Exam.
 certifi==2026.7.22
 charset-normalizer==3.5.2
 idna==3.20

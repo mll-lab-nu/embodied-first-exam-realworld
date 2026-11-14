@@ -7,7 +7,7 @@
   "required": ["site", "robot", "blocks", "cups", "head_camera", "wrist_camera"],
   "properties": {
     "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
-      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. nu-arx-1"}}},
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-arx-1"}}},
     "robot": {"type": "object", "additionalProperties": false,
       "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
       "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},

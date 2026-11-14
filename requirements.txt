@@ -1,0 +1,4 @@
+# The robot PC (robot_service/) and the AI host tools (conformance.py, scripts/, agent_side/). Python 3.11 or newer.
+numpy>=1.24
+pillow>=10.0
+requests>=2.28

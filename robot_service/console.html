@@ -34,6 +34,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
       <button class="guide" onclick="btn('pause')">Pause</button><button class="guide" onclick="btn('resume')">Resume</button>
       <button class="bad" onclick="if(confirm('Mark this trial as failed and end it?'))btn('fail',prompt('Reason')||'')">Fail</button>
       <button class="bad" onclick="if(confirm('Void this trial (cause not the AI)?'))btn('void',prompt('Reason')||'')">Void</button>
+      <button class="bad" onclick="if(confirm('The AI program exited without calling /finish: end the episode now? The end state is judged.'))btn('agent_stopped',prompt('Note')||'')">End (AI stopped)</button>
     </div>
     <p class="t" id="assist"></p><div id="joints"></div></div>
   <div class="card"><h3>Chat with the AI</h3><div class="log" id="chat" style="height:180px"></div>
@@ -61,7 +62,7 @@ function add(el,html){const d=document.createElement('div');d.innerHTML=html;el.
 const off={calls:0,events:0,messages:0};
 async function poll(){
   try{const s=await (await fetch('/api/state',{headers:H})).json();const e=s.episode;
-    $('status').textContent=!s.started?'waiting for Reset done':e.done?`ended: ${e.reason}`:s.waiting_reset?'AI asked for a retry: reset the scene, then press Reset done':s.paused?'paused':'running';
+    $('status').textContent=!s.started?'waiting for Reset done':e.done?`ended: ${e.reason}${s.final&&s.final.operator_verdict?' · verdict '+s.final.operator_verdict:''}`:s.waiting_reset?'AI asked for a retry: reset the scene, then press Reset done':s.paused?'paused':'running';
     $('clock').textContent=`${Math.round(e.time_left_s)} s left · steps ${e.steps_used}/${e.steps_used+e.steps_left} · calls ${s.calls}${s.fault?' · fault '+s.fault:''}`;
     $('joints').textContent=s.names.map((n,i)=>`${n} ${s.q[i]}`).join('  ');
     const l=await (await fetch(`/api/log?calls=${off.calls}&events=${off.events}&messages=${off.messages}`,{headers:H})).json();

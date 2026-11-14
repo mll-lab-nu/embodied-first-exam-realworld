@@ -17,14 +17,10 @@ if [ "${RW_AGENT:-oracle}" != oracle ]; then   # the console's view of the AI co
   export RW_AGENT_WATCH="http://127.0.0.1:18798/?token=$TOKEN"
 fi
 "$R/testbed/robot_pc.sh" "$TRIAL"
-for i in $(seq 120); do curl -sf http://172.17.0.1:18000/spec >/dev/null && break; sleep 1; done
 curl -sf -X POST -H "X-Token: $TOKEN" -d '{"kind": "reset_done"}' http://127.0.0.1:18080/api/button >/dev/null   # the operator's button
 T=$R/tasks/robodojo/robodojo-cover-blocks-real   # the lab's deployment of the task: site file + this robot's /spec
-python3 "$R/scripts/make_task.py" "$T" --site "${RW_SITE:-$T/sites/reference.md}" --spec-url http://172.17.0.1:18000/spec --out "$W/task"
-if [ "${RW_AGENT:-oracle}" = oracle ]; then
-  mkdir -p "$W/task/solution"; cp "$R/testbed/test_agent.py" "$W/task/solution/"
-  printf '#!/bin/bash\npython3 /solution/test_agent.py\n' > "$W/task/solution/solve.sh"; chmod +x "$W/task/solution/solve.sh"
-fi
+python3 "$R/scripts/make_task.py" "$T" --site "${RW_SITE:-$T/sites/reference.md}" --spec-url http://172.17.0.1:18000/spec \
+  --out "$W/task" $([ "${RW_AGENT:-oracle}" = oracle ] && echo --test-agent)
 RW_ROBOT_URL=http://172.17.0.1:18000 harbor run -p "$W/task" -a "${RW_AGENT:-oracle}" ${RW_MODEL:+-m "$RW_MODEL"} ${RW_HARBOR_ARGS:-} -o "$W/jobs" -n 1 \
   2>&1 | tail -20
 echo "---- robot PC trial folder"; ls "$R/testbed/trials/$TRIAL" "$R/testbed/trials/$TRIAL/video"

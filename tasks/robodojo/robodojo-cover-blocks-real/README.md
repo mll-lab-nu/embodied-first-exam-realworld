@@ -28,6 +28,10 @@ Red, green and blue blocks stand in a row on the table, each with an upside-down
 
 These settings are in `service.json`, read by the robot service at start.
 
+**Robot requirement**: the driver's state must include the group `tcp_pose` (14 values: the left then the right
+end-effector pose in the world frame, each x, y, z, qw, qx, qy, qz). The judging tool for state 6 reads it; the service
+refuses to start without it.
+
 ## Site
 
 What a lab may change (dimensions, cameras, arm model, ...), the allowed ranges and the reference values:
@@ -51,5 +55,5 @@ What a lab may change (dimensions, cameras, arm model, ...), the allowed ranges 
 | `site_schema.json` | the site table's definition (for the tools) |
 | `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec`); each lab generates its own with `scripts/make_task.py` |
 | `service.json` | task settings read by the robot service |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `SIM_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | layout drawings, print files, 3D-print models, judging tools |
+| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
+| `files/` | layout drawings, print files, 3D-print models, judging tools ([files/README.md](files/README.md): content and sources) |
