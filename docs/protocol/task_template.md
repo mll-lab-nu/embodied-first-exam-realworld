@@ -68,31 +68,31 @@ What the AI must do, step by step.
 Points to `sites/reference.md`.
 
 ## Operator procedure
-The 5 sections of SOP.md, each linked.
+The 4 sections of SOP.md, each linked.
 
 ## Files
 The folder's file table.
 ```
 
-## SOP.md: 5 sections
+## SOP.md: 4 sections
 
 ```markdown
 # <task name> (real robot): operator SOP
 
 ## 1. Scene
-Layout drawing; coordinate frame; every object's position and tolerance; the initial conditions (IC) table.
+Two pictures side by side: a top-view layout with the x-y axes, and the same scene from the simulation (or the
+source paper) for reference. Coordinate frame; every object's position and tolerance; the initial conditions (IC);
+lighting and background; how to set the scene before every trial.
 
-## 2. Robot and cameras
-Arm model, mounting, start pose; the AI's cameras (name, mount, position); judges' cameras (position, what they show); lighting.
+## 2. Robot
+What robot qualifies (e.g. any two-arm robot with these grippers and this reach), the reference robot, start pose,
+safety limits; the robot's cameras that the AI sees (name, mount, position).
 
-## 3. Materials
-| item | quantity | specification | how to make / buy |
+## 3. Objects
+| object | quantity | specification | how to make / buy |
 
 ## 4. Success
-States checked in order; failure cases; what the judges look at (recordings or joint trajectories).
-
-## 5. Reset
-Steps that restore the start state before each trial.
+The judges' cameras (position, what they show); states checked in order; failure cases.
 ```
 
 ## instruction.md: sections
