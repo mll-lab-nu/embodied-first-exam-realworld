@@ -1,0 +1,2 @@
+stroke,start_X_mm,start_Y_mm,end_X_mm,end_Y_mm,path_mm,duration_s,press_min_mm,press_median_mm,press_max_mm,width_min_mm,width_median_mm,width_max_mm,mean_speed_mm_s
+1,53.5,127.8,62.3,131.5,481.6,47.94,0.06,10.92,15.02,0.0,12.66,17.5,10.0

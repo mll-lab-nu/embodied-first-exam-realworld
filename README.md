@@ -129,6 +129,8 @@ prompt are provided. Step by step, with a minimal example and flowcharts: [docs/
 | Task | Robot | Status |
 |---|---|---|
 | [robodojo-cover-blocks-real](tasks/robodojo/robodojo-cover-blocks-real/README.md) | two ARX X5 arms | example, draft |
+| [robopaint-kaishu-yong-real](tasks/robopaint/robopaint-kaishu-yong-real/README.md) | one Franka arm holding a Chinese brush | draft |
+| [robopaint-enso-taido-real](tasks/robopaint/robopaint-enso-taido-real/README.md) | one Franka arm holding a Chinese brush | draft |
 
 ## License
 
