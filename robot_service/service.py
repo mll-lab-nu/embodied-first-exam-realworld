@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Robot service (protocol/ROBOT_API.md, efe-robot/1): runs on the robot PC, one process per trial.
+"""Robot service (docs/protocol/robot_api.md, efe-robot/1): runs on the robot PC, one process per trial.
 
   port 8000  the AI's API: /spec /observe /submit /finish (+ /reset /message /kinematics)
   port 8080  the operator console (token): cameras, robot state, the AI's calls, chat, trial buttons, the AI container view

@@ -1,4 +1,4 @@
-"""Client for the robot service (efe-robot/1, protocol/ROBOT_API.md). Installed in the AI container at /opt/tools/rw_client.py.
+"""Client for the robot service (efe-robot/1, docs/protocol/robot_api.md). Installed in the AI container at /opt/tools/rw_client.py.
 
     from rw_client import Robot
     r = Robot()                                    # $SIM_URL (the robot PC), waits until the service answers

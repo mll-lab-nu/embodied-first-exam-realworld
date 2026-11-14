@@ -1,5 +1,5 @@
 schema_version = "1.3"
-artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (protocol/ROBOT_API.md §2); the lab uploads them
+artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/protocol/robot_api.md §2); the lab uploads them
 
 [task]
 name = "embodied-first-exam-realworld/robodojo-cover-blocks-real"
