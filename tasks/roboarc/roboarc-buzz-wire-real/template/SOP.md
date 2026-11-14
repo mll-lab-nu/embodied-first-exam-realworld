@@ -19,8 +19,8 @@ wire, lay the wand down there and let go. A second view: [files/images/scene_obl
 - x to the right (from the left arm to the right arm), y forward (away from the arms), z up; z = 0 at the table top.
   Angles in the x-y plane are counted from +x towards +y.
 - Calibrate the cameras in this frame, e.g. with a target laid at known positions on the table template.
-- The templates in `files/print/` label their marks in the drawing's own axes (x forward, y to the robot's left): in
-  this frame that is x = −(template y), y = template x. Only the positions on the paper matter.
+- The table and deck-top templates and the finish gauge in `files/print/` are drawn and labelled in this frame (their
+  crosses carry x and y in mm); the wire-bending template shows the wire flat, in its own plane.
 
 **Positions**
 
@@ -46,8 +46,8 @@ detector's LED and buzzer stay outside every AI camera's view (or are muted).
    with its front-edge line on the table edge and its midline halfway between the arm bases. Mark the four leg squares,
    remove the paper, set the deck on the marks and clamp it.
 2. Lay the deck-top template (`files/print/deck_top_template_*.pdf`) on the deck along its edges; glue both blocks on
-   their outlines; mark with 2 mm pencil dots the two handle dots of the wand's start pose and three points on the
-   wire's line at y = 200, 270 and 340 mm (for the wire check). Remove the paper: trials run with no paper on the deck.
+   their outlines; mark with 2 mm pencil dots the two handle dots of the wand's start pose and the three wire-check
+   dots under the wire's line (y = 200, 270 and 340 mm). Remove the paper: trials run with no paper on the deck.
 3. Drill a 3 mm hole through each block and 8 mm into the deck. Bend the wire on `files/print/wire_bending_template_*.pdf`,
    each leg 18.5 mm longer than drawn; thread the ring onto the wire, insert both legs and glue them. Solder the
    detector lead to the wire's end below the finish block.
@@ -135,7 +135,7 @@ The **last attempt** runs from the last press of "Reset done" to the end of the 
    needed.
 2. Otherwise raise both arms about 100 mm straight up and move them to their start pose with the robot's own
    controls, grippers unchanged. Press the e-stop.
-3. Slide the finish gauge in from the far side (its +x arrow, "away from the robots", pointing +y), the wire in its
+3. Slide the finish gauge in from the far side (its +y arrow pointing away from the robots), the wire in its
    slot, the centre circle over the finish block. Photograph straight down from above the block; save the photo in
    the trial folder as `finish_photo.jpg`.
 

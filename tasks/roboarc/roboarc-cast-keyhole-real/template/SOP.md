@@ -19,8 +19,7 @@ renders are the reference photos until real ones are taken; the simulation shows
 - Origin: on the table top at its front (robot-side) edge, midway between the two arm bases.
 - x to the right (from the left arm to the right arm), y forward (away from the arms), z up; z = 0 at the table top.
 - Calibrate the cameras in this frame, e.g. with a target laid at known positions on the table template.
-- The table template in `files/print/` labels its marks in the drawing's own axes (x forward, y to the robot's left):
-  in this frame that is x = −(template y), y = template x. Only the positions on the paper matter.
+- The templates in `files/print/` are drawn and labelled in this frame (their crosses carry x and y in mm).
 
 **Positions**
 

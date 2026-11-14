@@ -1,8 +1,8 @@
 # Files for the operator and the judges
 
 Coordinates are in the task frame of the SOP (section 1): x right, y forward (away from the arms), z up, origin on the
-table top at its front edge midway between the arm bases. The table template was drawn with x forward and y to the
-robot's left; its marks are labelled that way.
+table top at its front edge midway between the arm bases. The print templates are
+drawn and labelled in the same frame.
 
 | File | Content | Source |
 |---|---|---|
