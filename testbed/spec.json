@@ -1,0 +1,333 @@
+{
+ "api": "efe-robot/1",
+ "robot": "arx-x5-bimanual",
+ "control_hz": 25.0,
+ "execution": "wait",
+ "action": {
+  "type": "joint_position",
+  "names": [
+   "left_joint1",
+   "left_joint2",
+   "left_joint3",
+   "left_joint4",
+   "left_joint5",
+   "left_joint6",
+   "left_gripper",
+   "right_joint1",
+   "right_joint2",
+   "right_joint3",
+   "right_joint4",
+   "right_joint5",
+   "right_joint6",
+   "right_gripper"
+  ],
+  "lo": [
+   -2.6,
+   -0.6,
+   -1.2,
+   -1.9,
+   -1.6,
+   -3.1,
+   0.0,
+   -2.6,
+   -0.6,
+   -1.2,
+   -1.9,
+   -1.6,
+   -3.1,
+   0.0
+  ],
+  "hi": [
+   2.6,
+   2.9,
+   2.9,
+   1.9,
+   1.6,
+   3.1,
+   1.0,
+   2.6,
+   2.9,
+   2.9,
+   1.9,
+   1.6,
+   3.1,
+   1.0
+  ],
+  "vmax": [
+   2.0,
+   2.0,
+   2.0,
+   3.0,
+   3.0,
+   3.0,
+   2.0,
+   2.0,
+   2.0,
+   2.0,
+   3.0,
+   3.0,
+   3.0,
+   2.0
+  ],
+  "units": "rad; grippers 0 = closed .. 1 = open"
+ },
+ "state": {
+  "names": [
+   "left_joint1",
+   "left_joint2",
+   "left_joint3",
+   "left_joint4",
+   "left_joint5",
+   "left_joint6",
+   "left_gripper",
+   "right_joint1",
+   "right_joint2",
+   "right_joint3",
+   "right_joint4",
+   "right_joint5",
+   "right_joint6",
+   "right_gripper",
+   "left_link6_x",
+   "left_link6_y",
+   "left_link6_z",
+   "left_link6_qw",
+   "left_link6_qx",
+   "left_link6_qy",
+   "left_link6_qz",
+   "right_link6_x",
+   "right_link6_y",
+   "right_link6_z",
+   "right_link6_qw",
+   "right_link6_qx",
+   "right_link6_qy",
+   "right_link6_qz",
+   "left_gripper_cmd",
+   "right_gripper_cmd",
+   "left_joint1_vel",
+   "left_joint2_vel",
+   "left_joint3_vel",
+   "left_joint4_vel",
+   "left_joint5_vel",
+   "left_joint6_vel",
+   "left_gripper_vel",
+   "right_joint1_vel",
+   "right_joint2_vel",
+   "right_joint3_vel",
+   "right_joint4_vel",
+   "right_joint5_vel",
+   "right_joint6_vel",
+   "right_gripper_vel",
+   "left_gripper_opening_m",
+   "right_gripper_opening_m",
+   "left_joint1_effort",
+   "left_joint2_effort",
+   "left_joint3_effort",
+   "left_joint4_effort",
+   "left_joint5_effort",
+   "left_joint6_effort",
+   "right_joint1_effort",
+   "right_joint2_effort",
+   "right_joint3_effort",
+   "right_joint4_effort",
+   "right_joint5_effort",
+   "right_joint6_effort"
+  ],
+  "groups": {
+   "joint_pos": [
+    0,
+    14,
+    "rad (gripper: 1 open .. 0 closed, measured)"
+   ],
+   "tcp_pose": [
+    14,
+    14,
+    "m + quaternion wxyz, link6 in the world frame"
+   ],
+   "gripper_cmd": [
+    28,
+    2,
+    "normalised"
+   ],
+   "joint_vel": [
+    30,
+    14,
+    "rad/s"
+   ],
+   "gripper_opening": [
+    44,
+    2,
+    "m"
+   ],
+   "joint_effort": [
+    46,
+    12,
+    "N m (actuator force)"
+   ]
+  }
+ },
+ "cameras": {
+  "cam_head": {
+   "width": 640,
+   "height": 480,
+   "intrinsics": [
+    [
+     355.8146,
+     0.0,
+     320.0
+    ],
+    [
+     0.0,
+     355.8146,
+     240.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "static",
+    "world_to_camera": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -0.5,
+      -0.866025,
+      0.927761
+     ],
+     [
+      0.0,
+      0.866025,
+      -0.5,
+      1.00907
+     ]
+    ]
+   }
+  },
+  "cam_left_wrist": {
+   "width": 640,
+   "height": 480,
+   "intrinsics": [
+    [
+     376.7245,
+     0.0,
+     320.0
+    ],
+    [
+     0.0,
+     376.7245,
+     240.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "link",
+    "link": "left_link6",
+    "link_to_camera": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -0.42305,
+      -0.906106,
+      0.063433
+     ],
+     [
+      0.0,
+      0.906106,
+      -0.42305,
+      -0.003492
+     ]
+    ]
+   }
+  },
+  "cam_right_wrist": {
+   "width": 640,
+   "height": 480,
+   "intrinsics": [
+    [
+     376.7245,
+     0.0,
+     320.0
+    ],
+    [
+     0.0,
+     376.7245,
+     240.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "link",
+    "link": "right_link6",
+    "link_to_camera": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -0.42305,
+      -0.906106,
+      0.063433
+     ],
+     [
+      0.0,
+      0.906106,
+      -0.42305,
+      -0.003492
+     ]
+    ]
+   }
+  }
+ },
+ "default_cameras": [
+  "cam_head"
+ ],
+ "world": {
+  "frame": "x right (from the left arm to the right arm), y forward (away from the arms), z up; table top at z = 0.765; arm bases at (-0.3, -0.45, 0.765) and (0.3, -0.45, 0.765), both facing +y",
+  "units": {
+   "length": "m",
+   "angle": "rad"
+  },
+  "quaternion_order": "wxyz"
+ },
+ "kinematics_links": [
+  "left_link6",
+  "right_link6"
+ ],
+ "limits": {
+  "time_s": 3600.0,
+  "steps": 800,
+  "max_chunk_s": 10.0,
+  "max_images_per_call": 600
+ },
+ "resets": 0,
+ "endpoints": [
+  "/spec",
+  "/observe",
+  "/submit",
+  "/finish",
+  "/kinematics"
+ ]
+}

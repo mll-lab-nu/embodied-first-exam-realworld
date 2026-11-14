@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operator console</title>
+<style>
+:root{--bg:#f5f5f2;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--line:#deddd6;--acc:#2f5fd0;--bad:#c23b2a;--ok:#2d8a4e}
+@media (prefers-color-scheme:dark){:root{--bg:#18181a;--fg:#e8e8e4;--mut:#9a9a94;--card:#222225;--line:#36363a;--acc:#7aa2ff;--bad:#ff7b6b;--ok:#6fd08f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}.pill{padding:2px 8px;border-radius:10px;background:var(--line)}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:12px 16px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:600}
+.cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.cams figure{margin:0}.cams img{width:100%;border-radius:4px;background:#000;aspect-ratio:4/3;object-fit:contain}
+.cams figcaption{font-size:12px;color:var(--mut)}
+.log{height:260px;overflow:auto;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+.log div{padding:2px 0;border-bottom:1px dotted var(--line)}
+.t{color:var(--mut)}.agent{color:var(--acc)}.op{color:var(--bad)}.tool{color:var(--ok)}
+button{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;margin:2px}
+button.main{background:var(--acc);color:#fff;border-color:var(--acc)}button.bad{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}input{font:inherit;flex:1;min-width:120px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+#joints{font:12px ui-monospace,monospace}
+.tabs button{padding:3px 10px}.tabs button.on{background:var(--acc);color:#fff}
+</style></head><body>
+<header><b>Operator console</b><span id="trial"></span><span class="pill" id="status">…</span><span id="clock"></span></header>
+<main>
+<div style="display:grid;gap:12px;min-width:0">
+  <div class="card"><h3>Live cameras (incl. judges' cameras, which the AI never sees)</h3><div class="cams" id="cams"></div></div>
+  <div class="card"><h3>Trial buttons</h3>
+    <div class="row">
+      <button class="main" onclick="btn('reset_done')">Reset done</button>
+      <button class="guide" onclick="btn('pause')">Pause</button><button class="guide" onclick="btn('resume')">Resume</button>
+      <button class="bad" onclick="if(confirm('Mark this trial as failed and end it?'))btn('fail',prompt('Reason')||'')">Fail</button>
+      <button class="bad" onclick="if(confirm('Void this trial (cause not the AI)?'))btn('void',prompt('Reason')||'')">Void</button>
+      <button class="bad" onclick="if(confirm('The AI program exited without calling /finish: end the episode now? The end state is judged.'))btn('agent_stopped',prompt('Note')||'')">End (AI stopped)</button>
+    </div>
+    <p class="t" id="assist"></p><div id="joints"></div></div>
+  <div class="card"><h3>Chat with the AI</h3><div class="log" id="chat" style="height:180px"></div>
+    <div class="row"><input id="msg" placeholder="Message to the AI (assisted trials only)" onkeydown="if(event.key==='Enter')send()"><button class="guide" onclick="send()">Send</button></div></div>
+</div>
+<div style="display:grid;gap:12px;min-width:0">
+  <div class="card"><h3>AI container</h3>
+    <div class="tabs row"><button class="on" data-t="tr" onclick="tab(this)">Transcript</button><button data-t="pr" onclick="tab(this)">Processes</button><button data-t="fi" onclick="tab(this)">Files</button></div>
+    <div class="log" id="tr" style="height:420px"></div><div class="log" id="pr" style="display:none;height:420px"></div><div class="log" id="fi" style="display:none;height:420px"></div></div>
+  <div class="card"><h3>AI API calls and events</h3><div class="log" id="calls"></div></div>
+</div>
+</main>
+<script>
+const CFG=__CONFIG__, TOKEN=new URLSearchParams(location.search).get('token')||'', H={'X-Token':TOKEN};
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const hms=t=>new Date(t*1000).toLocaleTimeString();
+$('trial').textContent=`${CFG.task||''} · ${CFG.trial}`;
+const guide=CFG.assistance!=='none';
+$('assist').textContent=guide?`Assisted trial (${CFG.assistance}): every pause and message is logged as an intervention and scored separately.`:'Official trial: view only; pause and chat are disabled.';
+document.querySelectorAll('.guide').forEach(b=>b.disabled=!guide);$('msg').disabled=!guide;
+$('cams').innerHTML=CFG.cameras.map(c=>`<figure><img src="/stream/${c}.mjpg?token=${encodeURIComponent(TOKEN)}"><figcaption>${c}</figcaption></figure>`).join('');
+async function btn(kind,text=''){const r=await fetch('/api/button',{method:'POST',headers:H,body:JSON.stringify({kind,text})});const j=await r.json();if(!j.ok)alert(j.error||'failed')}
+function send(){const v=$('msg').value.trim();if(v){btn('message',v);$('msg').value=''}}
+function add(el,html){const d=document.createElement('div');d.innerHTML=html;el.appendChild(d);if(el.childNodes.length>800)el.removeChild(el.firstChild);el.scrollTop=1e9}
+const off={calls:0,events:0,messages:0};
+async function poll(){
+  try{const s=await (await fetch('/api/state',{headers:H})).json();const e=s.episode;
+    $('status').textContent=!s.started?'waiting for Reset done':e.done?`ended: ${e.reason}${s.final&&s.final.operator_verdict?' · verdict '+s.final.operator_verdict:''}`:s.waiting_reset?'AI asked for a retry: reset the scene, then press Reset done':s.paused?'paused':'running';
+    $('clock').textContent=`${Math.round(e.time_left_s)} s left · steps ${e.steps_used}/${e.steps_used+e.steps_left} · calls ${s.calls}${s.fault?' · fault '+s.fault:''}`;
+    $('joints').textContent=s.names.map((n,i)=>`${n} ${s.q[i]}`).join('  ');
+    const l=await (await fetch(`/api/log?calls=${off.calls}&events=${off.events}&messages=${off.messages}`,{headers:H})).json();
+    for(const k in off)off[k]=l[k].off;
+    l.calls.lines.forEach(c=>add($('calls'),`<span class="t">${hms(c.t)}</span> ${c.method} ${esc(c.path)} → ${c.status} · step ${c.step}${c.error?' · '+esc(c.error):''}`));
+    l.events.lines.forEach(c=>add($('calls'),`<span class="t">${hms(c.t)}</span> <span class="op">[${c.ev}]</span> ${esc(JSON.stringify(Object.fromEntries(Object.entries(c).filter(([k])=>!['t','ev'].includes(k)))))}`));
+    l.messages.lines.forEach(m=>add($('chat'),`<span class="t">${hms(m.t)}</span> <span class="${m.from==='agent'?'agent':'op'}">${m.from==='agent'?'AI':'operator'}</span>: ${esc(m.text)}`));
+  }catch(err){}
+}
+setInterval(poll,700);poll();
+function tab(b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['tr','pr','fi'].forEach(id=>$(id).style.display=id===b.dataset.t?'':'none')}
+// AI container: served read-only by agent_watch.py on the AI host
+let toff=0;
+async function watch(){
+  if(!CFG.agent_watch){$('tr').textContent='agent_watch on the AI host is not configured (--agent-watch URL)';return}
+  const [W0,WT='']=CFG.agent_watch.split('?token='), W=W0.replace(/\/$/,''), q='token='+encodeURIComponent(WT);
+  try{const j=await (await fetch(`${W}/api/transcript?off=${toff}&${q}`)).json();toff=j.off;
+    j.items.forEach(it=>add($('tr'),`<span class="t">${it.t?hms(it.t):''}</span> <span class="${it.kind==='tool'?'tool':it.kind==='assistant'?'agent':'t'}">[${it.kind}]</span> ${esc(it.text)}`));
+    $('pr').textContent=(await (await fetch(`${W}/api/procs?${q}`)).json()).text;
+    $('fi').textContent=(await (await fetch(`${W}/api/files?${q}`)).json()).text;
+  }catch(err){}
+}
+setInterval(watch,1500);watch();
+</script></body></html>

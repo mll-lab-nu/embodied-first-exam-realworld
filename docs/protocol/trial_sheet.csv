@@ -1,0 +1,2 @@
+trial_id,task,site,ic,date,start_time,operator,agent,model,assistance,end_reason,operator_verdict,operator_note,judge_1,judge_2,verdict,notes
+T-0001,robodojo-cover-blocks-real,mylab-arx-1,IC-03,2026-12-01,14:05,A. Operator,codex,openai/gpt-6-astra,none,finish,,,state 6,state 6,success,
