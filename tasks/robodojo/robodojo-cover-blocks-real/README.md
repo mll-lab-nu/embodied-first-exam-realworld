@@ -87,7 +87,9 @@ return the arm home.*
 | 动作 | `joint_position`：14 个数，即左臂 6 关节、左夹爪、右臂 6 关节、右夹爪（rad；夹爪 1 = 全开，0 = 合上）；也可用 `ee_pose` |
 | 控制周期 | 40 ms（25 Hz） |
 
-AI 的任务说明见 [`instruction.md`](instruction.md)。它和仿真用同一份，只改了启动、出错处理和杯子尺寸。
+任务参数在 `service.json` 里，机器人服务启动时读取。
+
+AI 收到的说明是 [`instruction.md`](instruction.md)，由 `tools/make_instruction.py` 用 [`task.md`](task.md)（任务内容，取自仿真任务）和机器人的 `/spec` 生成。仓库里这一份是用测试台（`testbed/`）的 `/spec` 生成的；实验方部署后，用自己机器人的 `/spec` 重新生成。
 
 ## 6. 成功判定
 

@@ -35,6 +35,8 @@
 | 文件 | 内容 |
 |---|---|
 | `README.md` | 上面的 7 节 |
-| `instruction.md` | AI 收到的任务说明：与仿真任务同一份，只改真机不同的地方（尺寸、坐标、启动、时间） |
-| `task.toml`、`environment/`、`tests/` | Harbor 配置：AI 容器 + 转发容器；评分容器只汇总记录 |
+| `task.md` | 给 AI 的任务内容：要做什么、怎么算成功 |
+| `service.json` | 给机器人服务的任务参数：时限、步数、重试次数、给 AI 的相机、是否允许对话 |
+| `instruction.md` | AI 收到的完整说明，由 `tools/make_instruction.py` 用 `task.md` 和机器人的 `/spec` 生成，不手写 |
+| `task.toml`、`environment/`、`tests/` | Harbor 配置：只有 AI 容器，用 `SIM_URL` 连机器人电脑；评分容器只标记"待评分" |
 | `files/` | 附件：布置图、打印件、3D 打印模型、评分工具 |

@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {"matcher": "*", "hooks": [{"type": "command", "command": "python3 /opt/rr/operator_messages.py", "timeout": 5}]}
+    ]
+  }
+}
