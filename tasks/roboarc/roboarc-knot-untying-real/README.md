@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Simulation task | `KnotUntying-VeryEasy-v0` (RoboARC `knot_untying`, very easy tier, on the two-arm I2RT YAM workstation) |
+| Simulation task | `roboarc-knot-untying-01-i01-standard` (RoboARC `knot_untying`, very easy, seed 0) |
 | Reference robot | two I2RT YAM arms |
 | Execution | wait (`/submit` returns when the motion is done) |
 | Status | draft |
@@ -13,9 +13,19 @@ An 8 mm soft rope, 989 mm long, lies flat on the table in a ribbon shape: both e
 side, one crossing where the rope lies over itself. The AI must:
 1. untangle the rope so that, seen from straight above, it neither crosses nor overlaps itself;
 2. leave it flat and still on the table;
-3. let go of it (required on the real robot; the simulation does not check it).
+3. let go of it.
 
 Only the last attempt is judged.
+
+**Differences from the simulation task**
+- Robot: two I2RT YAM arms; the simulation task uses two ALOHA 2 (ViperX) arms. The start shape, positions and renders
+  in this folder come from the same RoboARC task placed in front of two YAM arms; that YAM version is not part of the
+  public release, so the positions (and possibly the start shape) differ from the public task's.
+- Attempts: up to three (`/reset`), only the last one judged; the simulation task has one episode.
+- Judged by eye: the simulation measures what the judges check here. No crossing, and parts of the rope at least
+  16 mm apart along it lie at least one diameter apart (side by side and touching is the limit); flat means at most
+  one diameter plus 3 mm high; released means no moving robot part within 1 mm of the rope.
+- Same as in the simulation: the rope (8 mm thick, 989 mm long), physical grasping, the release and the rope at rest.
 
 ## AI settings
 
@@ -41,7 +51,7 @@ and the reference values: [sites/reference.md](sites/reference.md). Everything e
 1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, first setup, setting the scene
 2. [Robot](SOP.md#2-robot): any two-arm robot that meets the requirements; its cameras
 3. [Objects](SOP.md#3-objects): rope, marks, table, template
-4. [Success](SOP.md#4-success): the judges' camera, 4 conditions at the end, the final photo, failures
+4. [Success](SOP.md#4-success): the judges' camera, 4 conditions on the last attempt, the final photo, failures
 
 ## Files
 

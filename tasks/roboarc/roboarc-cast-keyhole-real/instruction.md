@@ -14,6 +14,8 @@ slot. There are two goals, and both must hold at the end:
 3. Let go of both plates.
 
 You get up to three attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged.
+On `/reset` the robot moves straight to its start pose, joint by joint, with no regard for obstacles. Before you call
+it, let go of both plates and lift both grippers clear of them.
 
 ## Scene
 Directions: left/right = world −x/+x; front = +y, away from the arms.
@@ -41,8 +43,10 @@ At the end of the last attempt, seen from straight above:
 - Moving both plates into the square does not count: the gold plate must end right of the blue line.
 - **Failure**:
   - a plate is still held at the end;
-  - a plate falls off the table;
+  - at the end of the last attempt, a plate is off the table (a plate that falls in an earlier attempt is put back by
+    the reset);
   - a plate is damaged (cracked or broken);
+  - the episode ends during a reset, before the next attempt has started;
   - your motion triggers a protective stop.
 
 The judges decide from the recordings after the episode. During the episode there is no success signal.

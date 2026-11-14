@@ -13,6 +13,9 @@ end. This is the classic buzz-wire game:
 3. Lay the wand down on the deck at the finish end, its ring around the finish block, and let go of it.
 
 You get up to three attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged.
+On `/reset` the robot moves straight to its start pose, joint by joint, with no regard for obstacles. Before you call
+it, let go of the wand and lift both grippers clear of the wand and the wire. If a gripper still holds the wand when
+you call `/reset`, the operator stops the robot and the trial fails.
 
 ## Scene
 Directions: left/right = world −x/+x; front = +y, away from the arms.
@@ -47,7 +50,9 @@ The judges check the last attempt, from its start to the end of the episode:
 - **Failure**:
   - a touch during the last attempt;
   - the wand is still held at the end;
-  - the wire is bent by more than 1 mm, or another part is damaged;
+  - at the end, the wire is bent by more than 1 mm, or another part is damaged;
+  - a gripper still holds the wand when you call `/reset`;
+  - the episode ends during a reset, before the next attempt has started;
   - your motion triggers a protective stop.
 
 The judges decide from the recordings and the touch log after the episode. During the episode there is no success

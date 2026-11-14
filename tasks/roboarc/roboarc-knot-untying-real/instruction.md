@@ -10,6 +10,8 @@ A soft rope lies flat on the table, crossing over itself once.
 2. Leave it lying flat and still on the table, and let go of it.
 
 You get up to three attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged.
+On `/reset` the robot moves straight to its start pose, joint by joint, with no regard for obstacles. Before you call
+it, let go of the rope and lift both grippers clear of it.
 
 ## Scene
 Directions: left/right = world −x/+x; front = +y, away from the arms.
@@ -33,8 +35,10 @@ At the end of the last attempt, seen from straight above:
 - Pushing the rope flat does not remove the crossing; which strand would be on top does not matter at the end.
 - **Failure**:
   - a gripper still holds or presses the rope at the end;
-  - the rope falls off the table;
+  - at the end of the last attempt, the rope is off the table (a rope that falls in an earlier attempt is put back by
+    the reset);
   - the rope is damaged;
+  - the episode ends during a reset, before the next attempt has started;
   - your motion triggers a protective stop.
 
 The judges decide from the recordings after the episode. During the episode there is no success signal.

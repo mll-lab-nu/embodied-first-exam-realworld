@@ -13,7 +13,7 @@ robot = "i2rt-yam-bimanual"
 family = "knot_untying"
 dynamics = "static"
 protocol = "efe-robot/1"
-sim_twin = "KnotUntying-VeryEasy-v0"   # RoboARC very easy tier on the simulated two-arm I2RT YAM workstation
+sim_twin = "embodied-first-exam/roboarc-knot-untying-01-i01-standard"   # ALOHA 2 in simulation; differences in README.md
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "one start state (SOP section 1)"
 

@@ -6,7 +6,7 @@ Site: `reference`. This task's scene, robot, objects and success criteria. The p
 
 ## 1. Scene
 
-| Layout, seen from above, with the x-y axes | The same scene in simulation (RoboARC `CastKeyhole-VeryEasy-v0`, `cam_top`; no blue line yet) |
+| Layout, seen from above, with the x-y axes | The same scene in simulation (RoboARC `cast_keyhole`, very easy, on two YAM arms; `cam_top`; no blue line) |
 |---|---|
 | ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The cast-keyhole scene in simulation](files/images/scene_simulation.jpg) |
 
@@ -65,7 +65,7 @@ enough: one hand holds the gold plate still while the other takes the silver pla
 
 | | Requirement | This site |
 |---|---|---|
-| Arms | two arms, each with 6 joints and a gripper; bases as in section 1, side by side, both facing +y | I2RT YAM |
+| Arms | two arms, each with at least 6 joints and a gripper; bases as in section 1, side by side, both facing +y | I2RT YAM |
 | Grippers | parallel jaws, about 95 mm stroke; can hold a 9 mm plate by its edge and stand it up | parallel two-finger gripper |
 | Reach | each arm reaches both plates and the whole green square on its side and up to the middle, gripper pointing down, from the table top to 150 mm above it | |
 | Control | joint position targets; the service's control period is the robot's (30 Hz on the reference robot) | |
@@ -78,6 +78,10 @@ enough: one hand holds the gold plate still while the other takes the silver pla
 |---|---|---|
 | `cam_top` | fixed bracket behind the arms, RGB camera, 640 × 480 | (9, −214, 954) mm ±10, facing +y, pitched down 60° ±1° |
 | `cam_left_wrist` / `cam_right_wrist` | on each wrist, RGB camera, 640 × 480 | on link 6, at (0, 70, 73) mm in the link frame, as in the simulation |
+
+**Resets.** On `/reset` the robot service moves the arms straight to the start pose, joint by joint, opening the
+grippers on the way. Watch every reset: if a gripper still holds a plate and the motion would drag or fling it, press
+the e-stop, then "Fail".
 
 ## 3. Objects
 
@@ -101,7 +105,9 @@ the final photo:
 |---|---|---|
 | W1 top | about 1200 mm above (−100, 250), looking straight down | the whole green square, the whole blue line and both plates |
 
-At the end of the episode (the state of the last attempt), seen from straight above:
+The last attempt runs from the last press of "Reset done" to the end of the episode; if the episode ends during a
+reset, before "Reset done", there is no last attempt and the trial fails. At the end of the episode, seen from
+straight above:
 
 | # | Condition |
 |---|---|
@@ -109,19 +115,25 @@ At the end of the episode (the state of the last attempt), seen from straight ab
 | 2 | the gold plate lies entirely right of the blue line: it neither touches nor covers the blue tape, overhanging parts included |
 | 3 | both plates are released (neither gripper holds them) and at rest: no visible sliding, rocking or settling for at least 3 s in the 10 s recorded after the end |
 
-**The final photo**
-1. After the 10 s recorded after the end: if a gripper still holds a plate, the trial has failed and no photo is needed.
-2. Otherwise raise both arms about 100 mm straight up and move them to their start pose with the robot's own
-   controls, grippers unchanged. Press the e-stop.
-3. Lay the steel ruler on the left of the blue tape (−x side), against its outer edge, not covering it. Photograph
+**After the end: final photo**
+1. Wait for the 10 s recorded after the end. If a gripper still holds a plate, the trial has failed; skip the photo
+   of step 4.
+2. If a failure is already clear, press "Fail" in the console with the reason. Then stop the robot service (its
+   recordings are complete), so that it no longer holds the arms.
+3. Raise both arms about 100 mm straight up and move them to their start pose with the robot's own controls, grippers
+   unchanged (open one only if it still holds a plate), without touching the plates. Press the e-stop. The episode is
+   over: this e-stop is not a fault.
+4. Lay the steel ruler on the left of the blue tape (−x side), against its outer edge, not covering it. Photograph
    straight down so that the whole green square, the whole blue line and both plates are in the picture; save the
    photo in the trial folder as `final_photo.jpg`. A condition that cannot be seen in the photo or the recording is not
    met.
 
 **Failure**
 - a plate still held at the end;
-- a plate off the table (more than 100 mm below the table top);
+- at the end of the last attempt, a plate off the table (more than 100 mm below the table top);
 - a plate damaged by the robot: cracked or broken (press "Fail");
+- the episode ending during a reset;
 - a protective stop caused by the AI's motion.
 
-A plate that falls is left where it is; it is not a reason to press "Fail": the AI may still call `/reset`.
+A plate that falls is left where it is; it is not a reason to press "Fail": the AI may still call `/reset`, and only
+the last attempt is judged (an exception to the drop rule of [sop.md §5](https://github.com/mll-lab-nu/embodied-first-exam-realworld/blob/main/docs/protocol/sop.md#5-judging)).

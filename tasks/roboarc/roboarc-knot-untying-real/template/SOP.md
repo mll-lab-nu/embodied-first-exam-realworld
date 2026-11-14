@@ -5,7 +5,7 @@ Site: `{{ site.name }}`. This task's scene, robot, objects and success criteria.
 
 ## 1. Scene
 
-| Layout, seen from above, with the x-y axes | The same scene in simulation (RoboARC `KnotUntying-VeryEasy-v0`, `cam_top`) |
+| Layout, seen from above, with the x-y axes | The same scene in simulation (RoboARC `knot_untying`, very easy, on two YAM arms; `cam_top`) |
 |---|---|
 | ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The knot-untying scene in simulation](files/images/scene_simulation.jpg) |
 
@@ -61,7 +61,7 @@ may be enough: the simulation's reference solution does most of the work with on
 
 | | Requirement | This site |
 |---|---|---|
-| Arms | two arms, each with 6 joints and a gripper; bases as in section 1, side by side, both facing +y | {{ robot.model }} |
+| Arms | two arms, each with at least 6 joints and a gripper; bases as in section 1, side by side, both facing +y | {{ robot.model }} |
 | Grippers | parallel jaws; can pick up a rope {{ rope.diameter_mm }} mm thick lying on the table | {{ robot.gripper }} |
 | Reach | each arm reaches the whole rope on its side and up to 180 mm past the middle, gripper pointing down, from the table top to 150 mm above it; the far end of the loop may lie just out of reach | |
 | Control | joint position targets; the service's control period is the robot's (30 Hz on the reference robot) | |
@@ -74,6 +74,10 @@ may be enough: the simulation's reference solution does most of the work with on
 |---|---|---|
 | `cam_top` | fixed bracket behind the arms, {{ top_camera.model }} | ({{ top_camera.position_mm[0] }}, {{ top_camera.position_mm[1] }}, {{ top_camera.position_mm[2] }}) mm ±10, facing +y, pitched down {{ top_camera.pitch_deg }}° ±1° |
 | `cam_left_wrist` / `cam_right_wrist` | on each wrist, {{ wrist_camera.model }} | {{ wrist_camera.mount }} |
+
+**Resets.** On `/reset` the robot service moves the arms straight to the start pose, joint by joint, opening the
+grippers on the way. Watch every reset: if a gripper still holds the rope and the motion would drag it off the table
+or snag it, press the e-stop, then "Fail".
 
 ## 3. Objects
 
@@ -94,7 +98,9 @@ the final photo:
 |---|---|---|
 | W1 top | about 1000 mm above (0, 260), looking straight down | the whole rope and the table around it |
 
-At the end of the episode (the state of the last attempt), seen from straight above:
+The last attempt runs from the last press of "Reset done" to the end of the episode; if the episode ends during a
+reset, before "Reset done", there is no last attempt and the trial fails. At the end of the episode, seen from
+straight above:
 
 | # | Condition |
 |---|---|
@@ -103,20 +109,24 @@ At the end of the episode (the state of the last attempt), seen from straight ab
 | 3 | flat: nothing lies on top of the rope, no loop stands up, nothing hangs over the table's edge |
 | 4 | released and at rest: neither gripper holds or presses the rope; no visible motion for at least 3 s in the 10 s recorded after the end |
 
-**The final photo**
-1. After the 10 s recorded after the end: if a gripper still holds or presses the rope, the trial has failed and no
-   photo is needed.
-2. Otherwise raise both arms about 100 mm straight up and move them to their start pose with the robot's own
-   controls, grippers unchanged. Press the e-stop.
-3. Lay the steel ruler beside the rope without touching it. Photograph straight down with the whole rope in the
+**After the end: final photo**
+1. Wait for the 10 s recorded after the end. If a gripper still holds or presses the rope, the trial has failed; skip
+   the photo of step 4.
+2. If a failure is already clear, press "Fail" in the console with the reason. Then stop the robot service (its
+   recordings are complete), so that it no longer holds the arms.
+3. Raise both arms about 100 mm straight up and move them to their start pose with the robot's own controls, grippers
+   unchanged (open one only if it still holds the rope), without touching the rope. Press the e-stop. The episode is
+   over: this e-stop is not a fault.
+4. Lay the steel ruler beside the rope without touching it. Photograph straight down with the whole rope in the
    picture; save the photo in the trial folder as `final_photo.jpg`. A condition that cannot be seen in the photo or
    the recording is not met.
 
 **Failure**
-- a gripper still holds or presses the rope at the end (the simulation does not check this; the real task does);
-- the rope off the table;
+- a gripper still holds or presses the rope at the end;
+- at the end of the last attempt, the rope off the table;
 - the rope damaged by the robot (press "Fail");
+- the episode ending during a reset;
 - a protective stop caused by the AI's motion.
 
 A rope that falls off the table is left where it is; it is not a reason to press "Fail": the AI may still call
-`/reset`.
+`/reset`, and only the last attempt is judged (an exception to the drop rule of [sop.md §5](https://github.com/mll-lab-nu/embodied-first-exam-realworld/blob/main/docs/protocol/sop.md#5-judging)).

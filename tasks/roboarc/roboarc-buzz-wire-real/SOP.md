@@ -6,7 +6,7 @@ Site: `reference`. This task's scene, robot, objects and success criteria. The p
 
 ## 1. Scene
 
-| Layout, seen from above, with the x-y axes | The same scene in simulation (RoboARC `BuzzWire3D-VeryEasy-v0`, `cam_top`) |
+| Layout, seen from above, with the x-y axes | The same scene in simulation (RoboARC `buzz_wire_3d`, very easy, on two YAM arms; `cam_top`) |
 |---|---|
 | ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The buzz-wire scene in simulation](files/images/scene_simulation.jpg) |
 
@@ -58,9 +58,12 @@ detector's LED and buzzer stay outside every AI camera's view (or are muted).
 2. Slide the wand back along the wire to the start block by hand (the ring cannot come off). Lay it on the deck at its
    start pose: ring around the start block, not touching the wire; handle over its two dots.
 3. Check the wire: with a steel rule, the underside of the top bar is 156.0 ± 1 mm above the deck at the three marks;
-   both legs are vertical (set square). Re-bend if not, and note it on the trial sheet.
-4. Test the detector: the ring on the wire is logged; each finger and the handle on the wire are not; one minute of
-   robot motion logs nothing. Check the ring's joint, the handle and the lead (hanging with slack from its hook).
+   both legs are vertical (set square). Re-bend if not, and note it on the trial sheet. A bend made in an earlier
+   attempt is fixed here and does not fail the trial (only the last attempt is judged).
+4. Test the detector, with the logger running: touch the ring on the wire once (it must be logged; the check in
+   section 4 needs this row); each finger, a bare metal part of each gripper and an arm link on the wire are not
+   logged; one minute of robot motion logs nothing. Check the ring's joint, the handle and the lead (hanging with
+   slack from its hook).
 5. Check that nothing else is on the deck, then compare the live `cam_top` image with the reference photo.
 
 ## 2. Robot
@@ -70,13 +73,13 @@ may be enough for this task, as in the original one-arm game, with the deck plac
 
 | | Requirement | This site |
 |---|---|---|
-| Arms | two arms, each with 6 joints and a gripper; bases as in section 1, side by side, both facing +y | I2RT YAM |
+| Arms | two arms, each with at least 6 joints and a gripper; bases as in section 1, side by side, both facing +y | I2RT YAM |
 | Grippers | parallel jaws, about 95 mm stroke; can lift the 16 mm tall handle or hold the ring | parallel two-finger gripper |
-| Finger pads | each finger's contact face covered with one layer of polyimide (Kapton) tape, so that a finger on the wire never reads as a touch | |
+| Finger pads | each finger's contact face covered with one layer of polyimide (Kapton) tape, so that fingers holding the ring never connect it to the wire; the detector's isolation (section 3) keeps the rest of the robot from reading as a touch | |
 | Reach | the two arms together reach every point of the wire, from the deck top to 50 mm above the top bar; each reaches the wand's start and finish poses or hands the wand over | |
 | Control | joint position targets; the service's control period is the robot's (30 Hz on the reference robot) | |
 | Start pose | the same before every trial | all 12 joints at 0 rad, grippers fully open |
-| Safety | software joint limits per the maker's safe ranges; one workspace box per arm so that the fingers never go below the table top; an e-stop within the operator's reach | |
+| Safety | software joint limits per the maker's safe ranges; one workspace box per arm so that the fingers never go below the table top; the boxes do not cover the deck or the wire, so keep the arms' collision detection on; an e-stop within the operator's reach | |
 
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, no depth; calibrated in the frame of section 1)
 
@@ -84,6 +87,10 @@ may be enough for this task, as in the original one-arm game, with the deck plac
 |---|---|---|
 | `cam_top` | fixed bracket behind the arms, RGB camera, 640 × 480 | (9, −214, 954) mm ±10, facing +y, pitched down 60° ±1° |
 | `cam_left_wrist` / `cam_right_wrist` | on each wrist, RGB camera, 640 × 480 | on link 6, at (0, 70, 73) mm in the link frame, as in the simulation |
+
+**Resets.** On `/reset` the robot service moves the arms straight to the start pose, joint by joint, opening the
+grippers on the way. The wand cannot leave the wire, so a gripper that still holds it would drag it along the wire.
+Watch every reset: if a gripper holds the wand when the arms start to move, press the e-stop at once, then "Fail".
 
 ## 3. Objects
 
@@ -93,55 +100,76 @@ may be enough for this task, as in the original one-arm game, with the deck plac
 | End blocks | 2 | 8 × 8 mm, 12 mm tall, a 3 mm hole through the centre; dark | print `files/stl/stop_0.stl`, `stop_1.stl` (100 % infill), or hardwood |
 | Wire | 1 | 3 mm brass rod, 609.6 mm along the centre line plus 18.5 mm per leg; within ±1 mm of the bending template, flat | brass rod stock ≥ 700 mm, bent on the template; deburr the ends |
 | Wand | 1 | a closed ring of 2.5 mm brass wire, centre-line radius 15.4 mm (±0.5), soldered shut; a straight stem out to 31.4 mm from the ring's centre; handle 45 × 16 × 9.8 mm (±0.2) spanning 31.4–76.4 mm. With the detector lead hanging as in use: 12.9 g (12.9 ± 1 g), balance point 20 ± 2 mm from the ring's centre | handle: print `files/stl/wand_handle.stl` (choose the infill for the mass) or hardwood plus about 4 g of lead tape near the stem |
-| Touch detector | 1 | below | Arduino Nano, USB serial to the robot PC, 1 kHz pin-change interrupt |
+| Touch detector | 1 | below | Arduino Nano via a USB isolator, serial to the robot PC, 1 kHz interrupt |
 | Table | 1 | top 702 × 1100 mm (front to back × left to right), flat, matte | lab's own |
 | Templates | 1 set | printed at 100 %; the scale bars must measure 100 ± 0.5 mm | `files/print/`: table, deck-top and wire-bending templates (A3 or A4 tiles), finish gauge |
 | Finish gauge | 1 | the gauge printed on transparent film, glued on clear acrylic, outline and 5 mm slot cut, four 30 mm legs at its dashed circles | print `files/print/finish_gauge_A4.pdf` |
 
 **Touch detector** (the official judge of a touch)
-- Circuit: the wire to a digital input with a 10 kΩ pull-up to 3.3 V and 1 kΩ in series; the ring and stem to ground
-  through a thin flexible lead (silicone-insulated 30–36 AWG, about 0.6 m, under 0.5 g) soldered at the stem, run along
-  the handle and up from its far end to a hook above the deck, outside `cam_top`'s view, with slack. An LED (330 Ω) and
-  an active buzzer on two outputs, both outside every AI camera's view, or muted.
+- Circuit: the wire to a digital input with a 10 kΩ pull-up to the board's own supply (5 V on an Arduino Nano) and
+  1 kΩ in series; the ring and stem to the board's ground through a thin flexible lead (silicone-insulated 30–36 AWG,
+  about 0.6 m, under 0.5 g) soldered at the stem, run along the handle and up from its far end to a hook above the
+  deck, outside `cam_top`'s view, with slack. An LED (330 Ω) and an active buzzer on two outputs, both outside every AI
+  camera's view, or muted.
+- Isolation: the wire and the ring are the circuit's only connections to the scene. The robot's frame is usually
+  connected to the robot PC's ground, so power the board through a USB isolator (or from a battery, with an isolated
+  link to the robot PC). Otherwise a bare robot part touching the wire would read as a touch.
 - Firmware: sample at 1 kHz or more (or use an interrupt), no debounce: one contact sample is a touch.
-- Power from USB only (5 V or less); never connect the wire or the ring to mains-powered equipment.
+- Power: 5 V or less (USB through the isolator, or a battery); never connect the wire or the ring to mains-powered
+  equipment.
 - Log on the robot PC into the trial folder, `touch_log.csv`, one row per touch: `t` (Unix time in seconds, the robot
-  PC's clock, the same as in `events.jsonl`) and `board_us` (the board's timestamp). Rows logged before "Reset done"
-  (the detector test) are ignored by the check in section 4.
+  PC's clock, the same as in `events.jsonl`) and `board_us` (the board's timestamp). The robot service creates the
+  trial folder and refuses a folder that exists, so start the logger after the service, and keep it running until the
+  test touch after the final photo (section 4).
+- The check in section 4 needs the detector's test touches: at least one row while the scene is set before the last
+  attempt (step 4 of "Setting the scene"), and at least one after the end. Without them the log does not prove that
+  the detector worked, and the trial is void.
 
 ## 4. Success
 
 The judges watch one recording, made by a camera that is never shown to the AI (≥ 1920 × 1080, ≥ 25 fps), and read the
-touch log:
+touch log, the final photo and the wire measurement in the trial sheet:
 
 | Camera | Position | Shows |
 |---|---|---|
 | W1 side | on the right of the table (+x), level with the deck top, at y ≈ 270 mm, looking along −x at the wire's plane | the ring along the wire, contacts of the handle and the robot with the wire, the release |
 
-The **last attempt** runs from the last press of "Reset done" to the end of the episode. The judges check, in order:
+The **last attempt** runs from the last press of "Reset done" to the end of the episode. If the episode ends during a
+reset, before "Reset done", there is no last attempt and the trial fails. The judges check, in order:
 
 | # | Condition | Judged from |
 |---|---|---|
 | 1 | no touch during the last attempt | `python3 files/tools/touch_log_check.py <trial folder>` (reads `touch_log.csv` and `events.jsonl`) |
-| 2 | the wand on the deck at the finish block: the ring's outer edge between the gauge's two circles (ring centre within 5 mm of the block's axis); the handle's centre line inside the gauge's sector (258.7° ± 10° in this frame); either side up | the finish photo |
+| 2 | the wand on the deck at the finish block: the ring's outer edge between the gauge's two circles (ring centre within 5 mm of the block's axis); the handle's centre line inside the gauge's sector (258.7° ± 10° in this frame); either side up | the final photo |
 | 3 | released and at rest: neither gripper holds or touches the wand; no visible motion for at least 3 s in the 10 s recorded after the end | W1 |
 
 - Only the ring and its stem count. The handle, the fingers or any other part of the robot touching the wire is
   allowed here, an exception to the collision rule of [sop.md §5](https://github.com/mll-lab-nu/embodied-first-exam-realworld/blob/main/docs/protocol/sop.md#5-judging);
   note each such contact (time, part) in the trial sheet. A protective stop still fails.
 - A touch is not a reason to press "Fail": the AI is not told, and it may still call `/reset`.
+- `touch_log_check.py` also checks the detector's test touches (section 3): it reports the trial as void when there is
+  no test row before the last attempt or none after the end.
 
-**The finish photo**
-1. After the 10 s recorded after the end: if a gripper still holds the wand, the trial has failed and no photo is
-   needed.
-2. Otherwise raise both arms about 100 mm straight up and move them to their start pose with the robot's own
-   controls, grippers unchanged. Press the e-stop.
-3. Slide the finish gauge in from the far side (its +y arrow pointing away from the robots), the wire in its
-   slot, the centre circle over the finish block. Photograph straight down from above the block; save the photo in
-   the trial folder as `finish_photo.jpg`.
+**After the end: final photo, wire check, detector test**
+1. Wait for the 10 s recorded after the end. If a gripper still holds the wand, the trial has failed; skip the photo
+   of step 4.
+2. If a failure is already clear, press "Fail" in the console with the reason. Then stop the robot service (its
+   recordings are complete), so that it no longer holds the arms.
+3. Raise both arms about 100 mm straight up and move them to their start pose with the robot's own controls, grippers
+   unchanged (open one only if it still holds the wand), without touching the wand. Press the e-stop. The episode is
+   over: this e-stop is not a fault.
+4. Slide the finish gauge in from the far side (its +y arrow pointing away from the robots), the wire in its slot, the
+   centre circle over the finish block. Photograph straight down from above the block; save the photo in the trial
+   folder as `final_photo.jpg`. Remove the gauge.
+5. Measure the wire as in section 1 (underside of the top bar at the three marks, legs vertical) and write the three
+   heights in the trial sheet.
+6. With the logger still running, touch the ring on the wire once by hand (the test touch after the end); then stop
+   the logger.
 
 **Failure**
 - a touch during the last attempt;
 - the wand still held at the end;
-- the wire bent by more than 1 mm, or another part damaged by the robot (press "Fail");
+- at the end, the wire bent by more than 1 mm (from the measurement of step 5), or another part damaged by the robot;
+- a gripper still holding the wand when the AI calls `/reset` (press the e-stop, then "Fail");
+- the episode ending during a reset;
 - a protective stop caused by the AI's motion.

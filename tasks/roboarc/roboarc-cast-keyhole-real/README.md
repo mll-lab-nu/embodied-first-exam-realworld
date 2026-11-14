@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Simulation task | `CastKeyhole-VeryEasy-v0` (RoboARC `cast_keyhole`, very easy tier, on the two-arm I2RT YAM workstation) |
+| Simulation task | `roboarc-cast-keyhole-01-i01-standard` (RoboARC `cast_keyhole`, very easy, seed 0) |
 | Reference robot | two I2RT YAM arms |
 | Execution | wait (`/submit` returns when the motion is done) |
 | Status | draft |
@@ -19,6 +19,17 @@ Two 9 mm keyhole-shaped plates, gold and silver, lie on the table interlocked th
 
 The AI's task text states both goals and that the gold plate starts across the blue line. Only the last attempt is
 judged.
+
+**Differences from the simulation task**
+- Robot: two I2RT YAM arms; the simulation task uses two ALOHA 2 (ViperX) arms. The scene drawings, positions and
+  renders in this folder come from the same RoboARC task placed in front of two YAM arms; that YAM version is not part
+  of the public release, so the robot-relative positions differ from the public task's.
+- Grasping: physical; the simulation task grasps the plates with an assisted grasp.
+- The separator: in the simulation it is an invisible plane, 5 mm beyond the gold piece's start position, so the gold
+  piece need not move. Here it is a blue tape 30 mm from the square (the simulation's minimum distance) that crosses
+  the gold plate by about 15 mm, so the gold plate must be moved too, and the AI is told so.
+- Release: required here (both plates released and at rest); the simulation allows the silver piece to be held.
+- Attempts: up to three (`/reset`), only the last one judged; the simulation task has one episode.
 
 ## AI settings
 
@@ -44,7 +55,7 @@ values: [sites/reference.md](sites/reference.md). Everything else is the same in
 1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, first setup, setting the scene
 2. [Robot](SOP.md#2-robot): any two-arm robot that meets the requirements; its cameras
 3. [Objects](SOP.md#3-objects): plates, tapes, table, template
-4. [Success](SOP.md#4-success): the judges' camera, 3 conditions at the end, the final photo, failures
+4. [Success](SOP.md#4-success): the judges' camera, 3 conditions on the last attempt, the final photo, failures
 
 ## Files
 

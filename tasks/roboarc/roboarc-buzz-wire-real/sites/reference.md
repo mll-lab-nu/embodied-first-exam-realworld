@@ -20,7 +20,7 @@ Check: `python3 scripts/make_task.py <task folder> --site <this file>`
 | `wand.loop_radius_mm` | 15.4 | ★ ring centre-line radius | 14.9 ~ 15.9 mm |
 | `wand.loop_wire_mm` | 2.5 | ★ ring brass wire diameter | 2.4 ~ 2.6 mm |
 | `wand.mass_g` | 12.9 | ★ wand mass, measured with the detector lead hanging as in use | 11.9 ~ 13.9 g |
-| `detector.board` | Arduino Nano, USB serial to the robot PC, 1 kHz pin-change interrupt | touch detector board and how it logs | text, ≤ 80 characters |
+| `detector.board` | Arduino Nano via a USB isolator, serial to the robot PC, 1 kHz interrupt | touch detector board and how it logs | text, ≤ 80 characters |
 | `top_camera.model` | RGB camera, 640 × 480 | top camera model | text, ≤ 40 characters |
 | `top_camera.position_mm` | 9, −214, 954 | top camera position x, y, z | 3 numbers, mm |
 | `top_camera.pitch_deg` | 60 | top camera pitch, down from horizontal, facing +y | 45 ~ 75° |

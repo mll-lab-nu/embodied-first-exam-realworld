@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Simulation task | `BuzzWire3D-VeryEasy-v0` (RoboARC `buzz_wire_3d`, very easy tier, on the two-arm I2RT YAM workstation) |
+| Simulation task | `roboarc-buzz-wire-3d-01-i01-standard` (RoboARC `buzz_wire_3d`, very easy, seed 0) |
 | Reference robot | two I2RT YAM arms |
 | Execution | wait (`/submit` returns when the motion is done) |
 | Status | draft |
@@ -19,6 +19,17 @@ the deck, its ring around the start block. The AI must:
 An electrical touch detector through the wire and the ring is the judge of a touch; the AI is not told of touches. Only
 the last attempt is judged.
 
+**Differences from the simulation task**
+- Robot: two I2RT YAM arms; the simulation task uses one Franka Panda arm with a Robotiq 2F-85 gripper. The scene
+  drawings, positions and renders in this folder come from the same RoboARC task placed in front of two YAM arms; that
+  YAM version is not part of the public release, so the robot-relative positions differ from the public task's.
+- Grasping: physical; the simulation task grasps the wand with an assisted grasp.
+- Attempts: up to three (`/reset`), only the last one judged; the simulation task has one episode, and its first touch
+  ends it as a failure.
+- Same as in the simulation: the wire, ring and wand sizes (12.6 mm clearance), the touch rule (metal of the wand on
+  the wire; the wooden handle may touch), the finish pose (ring at the finish end, within 5 mm and 10°, either side up)
+  and the release with the wand at rest.
+
 ## AI settings
 
 | | |
@@ -32,8 +43,10 @@ the last attempt is judged.
 
 These settings are in `service.json`, read by the robot service at start.
 
-**Lab requirement**: a touch detector that logs every touch of the ring on the wire into the trial folder
-(`touch_log.csv`, [SOP section 3](SOP.md#3-objects)); the judging tool `files/tools/touch_log_check.py` reads it.
+**Lab requirement**: a touch detector, isolated from the robot, that logs every touch of the ring on the wire into the
+trial folder (`touch_log.csv`, [SOP section 3](SOP.md#3-objects)), with a test touch before the last attempt and one
+after the end; the judging tool `files/tools/touch_log_check.py` reads it. The operator also leaves a final photo and
+the wire's measured heights ([SOP section 4](SOP.md#4-success)).
 
 ## Site
 
@@ -46,7 +59,7 @@ What a lab may change (robot, cameras, measured part sizes, ...), the allowed ra
 1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, first setup, setting the scene
 2. [Robot](SOP.md#2-robot): any two-arm robot that meets the requirements; insulated finger pads; its cameras
 3. [Objects](SOP.md#3-objects): deck, end blocks, wire, wand, touch detector, templates, finish gauge
-4. [Success](SOP.md#4-success): the judges' camera, 3 conditions on the last attempt, the finish photo, failures
+4. [Success](SOP.md#4-success): the judges' camera, 3 conditions on the last attempt, the final photo and wire check, failures
 
 ## Files
 
