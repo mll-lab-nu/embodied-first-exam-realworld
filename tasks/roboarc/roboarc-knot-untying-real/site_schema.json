@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roboarc-knot-untying-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "table", "rope", "top_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "base_setback_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 580, "maximum": 640, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "base_setback_mm": {"type": "number", "minimum": 30, "maximum": 70, "x-unit": "mm", "description": "arm base centres behind the table's front edge"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "table": {"type": "object", "additionalProperties": false, "required": ["depth_mm", "width_mm", "surface"], "properties": {
+      "depth_mm": {"type": "number", "minimum": 650, "maximum": 1000, "x-unit": "mm", "description": "table top, front to back"},
+      "width_mm": {"type": "number", "minimum": 1000, "maximum": 1600, "x-unit": "mm", "description": "table top, left to right"},
+      "surface": {"type": "string", "maxLength": 40, "description": "table top surface; plain, matte, contrasting with the rope"}}},
+    "rope": {"type": "object", "additionalProperties": false, "required": ["material", "colour", "diameter_mm", "length_mm", "mass_g"], "properties": {
+      "material": {"type": "string", "maxLength": 60, "description": "rope material"},
+      "colour": {"type": "string", "maxLength": 30, "x-prompt": true, "description": "rope colour"},
+      "diameter_mm": {"type": "number", "minimum": 7.5, "maximum": 8.5, "x-unit": "mm", "x-prompt": true, "description": "rope diameter, measured unloaded"},
+      "length_mm": {"type": "number", "minimum": 979, "maximum": 999, "x-unit": "mm", "x-prompt": true, "description": "rope length"},
+      "mass_g": {"type": "number", "minimum": 25, "maximum": 45, "x-unit": "g", "description": "rope mass, measured"}}},
+    "top_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "top camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "top camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 45, "maximum": 75, "x-unit": "°", "description": "top camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "30 <= rope.mass_g * 1000 / rope.length_mm <= 40", "message": "the rope weighs 30–40 g per metre"}
+  ]
+}

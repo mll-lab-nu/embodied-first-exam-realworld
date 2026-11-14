@@ -1,0 +1,284 @@
+{
+ "api": "efe-robot/1",
+ "robot": "i2rt-yam-bimanual",
+ "control_hz": 30.0,
+ "execution": "wait",
+ "action": {
+  "type": "joint_position",
+  "names": [
+   "left_joint1",
+   "left_joint2",
+   "left_joint3",
+   "left_joint4",
+   "left_joint5",
+   "left_joint6",
+   "left_gripper",
+   "right_joint1",
+   "right_joint2",
+   "right_joint3",
+   "right_joint4",
+   "right_joint5",
+   "right_joint6",
+   "right_gripper"
+  ],
+  "lo": [
+   -2.617994,
+   0.0,
+   0.0,
+   -1.570796,
+   -1.570796,
+   -2.094395,
+   0.0,
+   -2.617994,
+   0.0,
+   0.0,
+   -1.570796,
+   -1.570796,
+   -2.094395,
+   0.0
+  ],
+  "hi": [
+   3.054326,
+   3.665191,
+   3.141593,
+   1.570796,
+   1.570796,
+   2.094395,
+   1.0,
+   3.054326,
+   3.665191,
+   3.141593,
+   1.570796,
+   1.570796,
+   2.094395,
+   1.0
+  ],
+  "vmax": [
+   2.0,
+   2.0,
+   2.0,
+   3.0,
+   3.0,
+   3.0,
+   2.0,
+   2.0,
+   2.0,
+   2.0,
+   3.0,
+   3.0,
+   3.0,
+   2.0
+  ],
+  "units": "rad; grippers 0 = closed .. 1 = open"
+ },
+ "state": {
+  "names": [
+   "left_joint1",
+   "left_joint2",
+   "left_joint3",
+   "left_joint4",
+   "left_joint5",
+   "left_joint6",
+   "left_gripper",
+   "right_joint1",
+   "right_joint2",
+   "right_joint3",
+   "right_joint4",
+   "right_joint5",
+   "right_joint6",
+   "right_gripper",
+   "left_link6_x",
+   "left_link6_y",
+   "left_link6_z",
+   "left_link6_qw",
+   "left_link6_qx",
+   "left_link6_qy",
+   "left_link6_qz",
+   "right_link6_x",
+   "right_link6_y",
+   "right_link6_z",
+   "right_link6_qw",
+   "right_link6_qx",
+   "right_link6_qy",
+   "right_link6_qz"
+  ],
+  "groups": {
+   "joint_pos": [
+    0,
+    14,
+    "rad (gripper: 1 open .. 0 closed, measured)"
+   ],
+   "tcp_pose": [
+    14,
+    14,
+    "m + quaternion wxyz, link6 in the world frame"
+   ]
+  }
+ },
+ "cameras": {
+  "cam_top": {
+   "width": 640,
+   "height": 480,
+   "intrinsics": [
+    [
+     392.1956,
+     0.0,
+     318.3894
+    ],
+    [
+     0.0,
+     391.7224,
+     237.8763
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "static",
+    "world_to_camera": [
+     [
+      0.999991,
+      9e-06,
+      0.0,
+      -0.008998
+     ],
+     [
+      9e-06,
+      -0.86602,
+      -0.499991,
+      0.29226
+     ],
+     [
+      0.0,
+      0.499991,
+      -0.866029,
+      0.933215
+     ]
+    ]
+   }
+  },
+  "cam_left_wrist": {
+   "width": 640,
+   "height": 480,
+   "intrinsics": [
+    [
+     390.666,
+     0.0,
+     317.526
+    ],
+    [
+     0.0,
+     390.162,
+     236.146
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "link",
+    "link": "left_link6",
+    "link_to_camera": [
+     [
+      -0.999964,
+      0.00408,
+      0.007533,
+      -0.001235
+     ],
+     [
+      -0.006913,
+      -0.903685,
+      -0.428142,
+      0.094209
+     ],
+     [
+      0.00506,
+      -0.428178,
+      0.903681,
+      -0.036206
+     ]
+    ]
+   }
+  },
+  "cam_right_wrist": {
+   "width": 640,
+   "height": 480,
+   "intrinsics": [
+    [
+     390.666,
+     0.0,
+     317.526
+    ],
+    [
+     0.0,
+     390.162,
+     236.146
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mount": {
+    "type": "link",
+    "link": "right_link6",
+    "link_to_camera": [
+     [
+      -0.999964,
+      0.00408,
+      0.007533,
+      -0.000827
+     ],
+     [
+      -0.006913,
+      -0.903685,
+      -0.428142,
+      0.093757
+     ],
+     [
+      0.00506,
+      -0.428178,
+      0.903681,
+      -0.035248
+     ]
+    ]
+   }
+  }
+ },
+ "default_cameras": [
+  "cam_top"
+ ],
+ "world": {
+  "frame": "x right (from the left arm to the right arm), y forward (away from the arms), z up; z = 0 at the table top",
+  "units": {
+   "length": "m",
+   "angle": "rad"
+  },
+  "quaternion_order": "wxyz"
+ },
+ "kinematics_links": [
+  "left_link6",
+  "right_link6"
+ ],
+ "limits": {
+  "time_s": 3600.0,
+  "steps": 10800,
+  "max_chunk_s": 10.0,
+  "max_images_per_call": 600
+ },
+ "resets": 2,
+ "endpoints": [
+  "/spec",
+  "/observe",
+  "/submit",
+  "/finish",
+  "/reset",
+  "/kinematics"
+ ]
+}
