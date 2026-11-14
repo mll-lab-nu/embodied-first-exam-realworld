@@ -5,9 +5,9 @@ Site: `{{ site.name }}`. This task's scene, robot, objects and success criteria.
 
 ## 1. Scene
 
-| Layout, seen from above (IC-01) | The same scene in simulation (RoboDojo `cover_blocks`, head camera) |
+| Layout, seen from above, with the x-y axes (IC-01) | The same scene in simulation (RoboDojo `cover_blocks`, head camera) |
 |---|---|
-| ![Layout of IC-01, seen from above](files/layouts/layout_IC-01.png) | ![The cover_blocks scene in simulation](files/images/scene_simulation.jpg) |
+| ![Layout of IC-01, seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The cover_blocks scene in simulation](files/images/scene_simulation.jpg) |
 
 **Coordinate frame**
 - Origin: on the table top, 450 mm forward (away from the arms) of the midpoint between the two arm bases.
