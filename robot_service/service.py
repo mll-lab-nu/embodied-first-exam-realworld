@@ -101,7 +101,7 @@ class Trial:
         self.motion = threading.Lock()           # one call that moves time at a time
         self.t_first = None; self.t_start = None; self.steps = 0; self.done = False; self.reason = None
         self.end_request = None; self.started = False; self.waiting_reset = False; self.resets = 0
-        self.paused = False; self.paused_s = 0.0; self.interventions = []; self.messages = []; self.delivered = 0
+        self.paused = False; self.paused_s = 0.0; self.pauses = []; self.interventions = []; self.messages = []; self.delivered = 0
         self.target = None; self.calls = 0; self.final = None; self.verdict = None; self.note = None
         self.views = collections.deque(maxlen=60); self.n_views = 0   # the last images each /observe or /submit returned to the AI
         self.time_limit = float(task["time_limit_s"]); self.step_limit = int(task["step_limit"])
@@ -244,7 +244,7 @@ class Trial:
                           "steps": self.steps, "agent_time_s": round(self.agent_time(), 1), "calls": self.calls,
                           "resets": self.resets, "assistance": self.assistance, "interventions": self.interventions,
                           "n_interventions": len(self.interventions), "assisted": bool(self.interventions),
-                          "paused_s": round(self.paused_s, 1),
+                          "paused_s": round(self.paused_s, 1), "pauses": self.pauses,
                           "n_messages_operator": sum(m["from"] == "operator" for m in self.messages),
                           "n_messages_agent": sum(m["from"] == "agent" for m in self.messages),
                           "checker": judge, "verdict": "pending_judges", "ended_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -319,8 +319,8 @@ class Trial:
 
     # ---------------------------------------------------------------- operator
     def operator(self, kind, text=""):
-        """A console button. reset_done / fail / void / agent_stopped are trial buttons; pause / resume / message are
-        interventions."""
+        """A console button. reset_done / fail / void / agent_stopped / pause / resume are trial buttons (pause holds the
+        robot, the clock keeps running, and it is not an intervention); message is an intervention (assisted trials)."""
         text = str(text or "")[:2000]
         self.event("operator", kind=kind, text=text, step=self.steps)
         if kind == "reset_done":
@@ -347,19 +347,20 @@ class Trial:
                     return {"ok": True}
             self.request_end({"fail": "operator_fail", "void": "void", "agent_stopped": "agent_stopped"}[kind])
             return {"ok": True}
-        if kind not in ("pause", "resume", "message"):
+        if kind in ("pause", "resume"):
+            with self.lock:
+                self.paused = kind == "pause"
+                self.pauses.append({"kind": kind, "text": text, "t": round(time.time(), 3), "step": self.steps,
+                                    "agent_time_s": round(self.agent_time(), 1)})
+            return {"ok": True}
+        if kind != "message":
             return {"ok": False, "error": "unknown button"}
         if self.assistance == "none":
-            return {"ok": False, "error": "unassisted trial: watching only"}
+            return {"ok": False, "error": "official trial: no messages to the AI"}
         with self.lock:
             self.interventions.append({"kind": kind, "text": text, "t": round(time.time(), 3), "step": self.steps,
                                        "agent_time_s": round(self.agent_time(), 1)})
-            if kind == "pause":
-                self.paused = True
-            elif kind == "resume":
-                self.paused = False
-            else:
-                self.add_message("operator", text)
+            self.add_message("operator", text)
         return {"ok": True}
 
     def add_message(self, frm, text):

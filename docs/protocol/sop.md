@@ -61,18 +61,19 @@ Open `http://<robot PC>:8080/?token=<token>` in a browser (the token given to `s
   Pass its address to the service with `--live-board`.
 
 **Talking with the AI** (assisted trials only: `"assistance": "chat"` in `service.json`)
-- **Operator → AI**: type in the console (or in the [live board](../live_board.md)). The message arrives with the response to the AI's next API call; with the
-  hook in `agent_side/hooks/`, it enters the model's context at its next step.
+- **Operator → AI**: type in the console (or in the [live board](../live_board.md)). The message arrives with the response to
+  the AI's next API call; with the hook in `agent_side/hooks/`, it enters the model's context at its next step.
 - **AI → operator**: the AI calls `POST /message`; the message shows on the console at once.
-- Every message is time-stamped. A trial with any operator message or pause is an "assisted trial", reported
-  separately and never in the official scores. Official trials are watch-only.
+- Every message is time-stamped. A trial with any operator message is an "assisted trial": in the official scores it
+  counts as a failure, and it is reported in a separate assisted table with the number of messages. Official trials
+  have no chat. A pause is not an intervention (section "Buttons").
 
 **Buttons**
 
 | Button | When |
 |---|---|
 | Reset done | the scene is set and matches the reference photo. The AI can move the robot only after this |
-| Pause / Resume | assisted trials only; the robot holds still, the clock keeps running |
+| Pause / Resume | any trial, e.g. to check something safely; the robot holds still, the clock keeps running; not an intervention |
 | End (AI stopped) | the AI's program has stopped (its session ended or it crashed) without calling `/finish`; the trial is judged on the scene as it stands |
 | Fail | something unrecoverable: an object dropped, a part broken, or a failure listed in the task SOP (in tasks with `/reset`, a drop the AI can still reset is not a reason) |
 | Void | a problem not caused by the AI: robot or camera fault, network loss, scene set up wrong |
