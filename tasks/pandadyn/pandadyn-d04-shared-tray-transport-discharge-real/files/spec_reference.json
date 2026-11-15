@@ -248,7 +248,7 @@
  ],
  "limits": {
   "time_s": 3600.0,
-  "steps": 10000,
+  "steps": 15000,
   "max_chunk_s": 10.0,
   "max_images_per_call": 600
  },

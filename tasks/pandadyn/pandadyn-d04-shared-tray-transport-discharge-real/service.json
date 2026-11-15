@@ -1,7 +1,7 @@
 {
   "name": "pandadyn-d04-shared-tray-transport-discharge-real",
   "time_limit_s": 3600,
-  "step_limit": 10000,
+  "step_limit": 15000,
   "resets": 3,
   "max_chunk_s": 10,
   "max_images_per_call": 600,

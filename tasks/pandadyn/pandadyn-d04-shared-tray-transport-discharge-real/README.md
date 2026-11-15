@@ -41,7 +41,7 @@ ever going below 170 mm.
 | | |
 |---|---|
 | Time limit | 60 minutes |
-| Step limit | 10000 steps (1 step = 10 ms, 100 s of robot motion in total, for all attempts) |
+| Step limit | 15000 steps (1 step = 10 ms, 150 s of robot motion in total, for all attempts) |
 | Retries | 3 (`/reset`); only the last attempt is judged |
 | Action | 14 joint targets: left arm (`panda-0`) 7 joints, then right arm (`panda-1`) 7 joints; the grippers stay closed on the forks |
 | The AI's cameras | `overview`, `closeup` |

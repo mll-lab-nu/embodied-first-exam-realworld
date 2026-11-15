@@ -40,7 +40,7 @@ all within 25 s of the robot's first motion.
 | | |
 |---|---|
 | Time limit | 60 minutes |
-| Step limit | 10000 steps (1 step = 10 ms, 100 s of robot motion in total, for all attempts) |
+| Step limit | 15000 steps (1 step = 10 ms, 150 s of robot motion in total, for all attempts) |
 | Retries | 3 (`/reset`); only the last attempt is judged |
 | Action | 8 values: 7 joint targets + the gripper opening |
 | The AI's cameras | `overview`, `closeup` |

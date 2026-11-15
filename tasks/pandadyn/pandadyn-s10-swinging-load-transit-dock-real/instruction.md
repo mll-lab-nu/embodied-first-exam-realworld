@@ -80,7 +80,7 @@ judged.
 The judges decide from the recordings after the episode. During the episode there is no success signal.
 
 ## Rules
-- **Episode end**: you call `/finish`, 10000 steps are used, the time limit is reached, or your motion triggers a
+- **Episode end**: you call `/finish`, 15000 steps are used, the time limit is reached, or your motion triggers a
   protective stop. The scene at that moment is judged.
 - **Steps**: one step is one control period (0.01 s) of motion or watching. A single look (`seconds = 0`) is free.
 - **Real time**: the robot holds its last target between your calls; the clock keeps running while you think.
