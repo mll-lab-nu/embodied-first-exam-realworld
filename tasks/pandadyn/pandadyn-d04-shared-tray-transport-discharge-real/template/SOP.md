@@ -11,7 +11,7 @@ elsewhere.
 
 ## 1. Scene
 
-| Layout, seen from above, with the x-y axes | The same scene in simulation (Panda Dynamic Scenes D04, at its start) |
+| Layout, seen from above, with the x-y axes | The same scene in simulation (Panda Dynamic Scenes D04, at its start; there the ball starts at the tray's centre) |
 |---|---|
 | ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The D04 scene in simulation](files/images/scene_simulation.jpg) |
 
@@ -30,13 +30,14 @@ elsewhere.
 |---|---|---|---|---|
 | Left Panda (`panda-0`) base frame | −550 | −220 | 0 | ±2 mm, facing +x ±0.5° |
 | Right Panda (`panda-1`) base frame | 740 | 220 | 0 | ±2 mm, facing −x ±0.5° |
-| Left fork: centre of its cradle floor's top surface | −75 | 0 | 220 | ±3 mm, open side towards +x, floor level ±1° |
-| Right fork: centre of its cradle floor's top surface | 215 | 0 | 220 | ±3 mm, open side towards −x, floor level ±1° |
-| Tray: centre of its floor's top surface | 70 | 0 | 224 | ±3 mm, long sides along y |
-| Ball centre: against the middle of the tray's +x wall, touching the rim's top edge | {{ 170 - ((ball.diameter_mm / 2) ** 2 - 81) ** 0.5 }} | 0 | {{ 224 + ball.diameter_mm / 2 }} | y ±5 mm |
+| Left fork: centre of its cradle floor's top surface | −75 | 0 | 220 | x, y ±3 mm, z ±2 mm; open side towards +x, floor level ±1° |
+| Right fork: centre of its cradle floor's top surface | 215 | 0 | 218 | x, y ±3 mm; z 2 ± 1 mm below the left fork's, so that the tray slopes slightly towards +x and the ball stays at the +x wall; open side towards −x, floor level ±1° |
+| Tray: centre of its floor's top surface | 70 | 0 | 223 | ±3 mm, long sides along y |
+| Ball centre: against the middle of the tray's +x wall, touching the rim's top edge | {{ 170 - (9 * ball.diameter_mm - 81) ** 0.5 }} | 0 | {{ 223 + ball.diameter_mm / 2 }} | y ±5 mm |
 | Basin: centre of its inner floor's top surface (inside 210 × 200 mm) | 300 | 180 | 80 (rim 160) | ±3 mm, edges along the axes |
 
-The fork positions follow from the start pose; the operator checks them, not sets them.
+The fork positions follow from the start poses (the lab sets them once, in its site table, so that the forks are where
+this table says); the operator checks them, not sets them.
 
 Goal points in the air (nothing marks them; listed so the operator knows where the tray will go), for the tray's
 centre: waypoint A (120, −40, 270) and waypoint B (20, 80, 270), each a sphere of radius 25 mm; the exit point
@@ -58,13 +59,15 @@ or blue objects in any camera's view.
 3. Lay the tray in the forks: each tab flat on a cradle floor, the tray's long sides along y, the tray centred between
    the forks (the gap between each tab's end and its cradle's back wall equal on both sides, ±3 mm).
 4. Put the ball against the middle of the tray's +x inner wall (the wall nearer the right arm), on the tray's centre
-   line (±5 mm). It must stay there by itself.
+   line (±5 mm). It must stay there by itself; if it rolls away from the wall, the tray does not slope towards +x:
+   check the forks' heights (section 1) before you go on.
 5. Step back out of every camera's view; check that no tool, hand or spare part is in view. Press "Reset done".
 
 ## 2. Robot
 
 Any two 7-joint Franka arms that meet the requirements below. Reference: two Franka Emika Pandas (FER) with the Franka
-Hand, as in the simulation; Franka Research 3 arms qualify.
+Hand, as in the simulation. Franka Research 3 arms do not qualify: the reference solution's discharge needs the right
+arm's joint 4 at −3.06 rad, beyond the FR3's limit of −3.04 rad.
 
 | | Requirement | This site |
 |---|---|---|
@@ -79,7 +82,8 @@ Hand, as in the simulation; Franka Research 3 arms qualify.
 **During the trial** the operator stands outside both robots' reach, next to the e-stop, and does not reach into the
 scene. Press the e-stop at once if the tray is flung or falls towards a person, the arms move towards each other or
 anything outside the scene, a fork turns in its gripper, or a part breaks; then press "Fail" (the AI's motion caused
-it) or "Void" (it did not).
+it) or "Void" (it did not). Do not press "Pause" while an attempt is running, except for safety (see "Pauses" in
+section 4).
 
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, {{ cameras.model }}, fixed; calibrated in the
 frame of section 1)
@@ -96,10 +100,10 @@ Build them per `files/BUILD.md`; the 3D-print files are in `files/stl/`.
 | Object | Quantity | Specification | How to make / buy |
 |---|---|---|---|
 | Support forks | 2 | open cradle, inside 70 × 70 mm, 5 mm floor, 18 mm walls on three sides; grip block 120 mm behind the cradle's centre and 40 mm above its floor; at most 200 g each | PETG/PLA print of `files/stl/support_fork.stl` |
-| Tray | 1 | matte blue, inside 200 × 240 mm, rim 9 mm, floor 5 mm, a 90 mm circle marked on its floor around the centre; two tabs 48 × 60 × 8 mm on the middle of the 240 mm sides; {{ tray.mass_g }} g with the tabs | prints of `files/stl/tray_body.stl` and 2 × `files/stl/tray_tab.stl`, joined with 4 M3 screws |
+| Tray | 1 | matte blue, inside 200 × 240 mm, rim 9 mm, floor 5 mm, a 90 mm circle marked on its floor around the centre; two tabs, 60 mm wide and 8 mm thick, sticking out 44 mm beyond the walls from the middle of the 240 mm sides; {{ tray.mass_g }} g with the tabs | prints of `files/stl/tray_body.stl` and 2 × `files/stl/tray_tab.stl`, joined with 4 M3 screws |
 | Ball | 1 (+1 spare) | matte orange, {{ ball.diameter_mm }} mm, {{ ball.mass_g }} g (as measured for the site table), not bouncy | {{ ball.source }} |
 | Basin | 1 | open box, inside 210 × 200 × 80 mm deep, matte blue, on a riser so that its inner floor's top is 80 mm above the table; fixed to the table | prints of `files/stl/basin.stl` and `files/stl/basin_riser.stl` |
-| Table | 1 | flat and rigid, at least 1600 × 1000 mm between the two arms, matte light grey or white | lab's own |
+| Table | 1 | flat and rigid, at least 1240 × 960 mm, covering x −540 to 700 and y −480 to 480 (as in the simulation), its top level with both arms' base frames (±2 mm); matte light grey or white | lab's own |
 | Layout sheet | 1 + 1 spare | A1 matte paper; the scale bar must measure 200 ± 1 mm | print `files/print/layout_sheet_A1_1to1.pdf` |
 
 ## 4. Success
@@ -116,11 +120,13 @@ They also run the record check on the trial folder; it reads the robot's own rec
 tray's centre as the midpoint of the two forks (4 mm higher), which holds while both tabs sit in their forks:
 
 ```
-python3 files/tools/d04_record_check.py <trial folder>
+python3 files/tools/d04_record_check.py <trial folder> --until-s <seconds>
 ```
 
-It prints the robots' first motion, the **deadline** (first motion + 25 s, also as a frame number in each recording),
-and whether each of its checks holds. Its `fork_spacing` check is only a hint: when it fails, look closely at the
+`--until-s` is the moment, in seconds after the robots' first motion, at which the judges saw state 5 complete; without
+it the check runs up to the deadline. It prints the robots' first motion, the **deadline** (first motion + 25 s, also as
+a frame number in each recording), the end of the judged part (`judged_until`), and whether each of its checks holds.
+It judges nothing after `judged_until`. Its `fork_spacing` check is only a hint: when it fails, look closely at the
 video for a tab leaving its cradle; it is not a failure by itself.
 
 **Definitions**
@@ -130,6 +136,9 @@ video for a tab leaving its cradle; it is not a failure by itself.
   45 mm of the tray's centre).
 - If the AI used `/reset`, only the last attempt (after the last "Reset done") is judged; the record check does the
   same.
+- **Pauses**: a pause between the judged attempt's first motion and state 5's completion (or the deadline) holds the
+  robots while the ball keeps rolling, so it changes the task: mark such a trial "Void" (the record check's `no_pause`
+  fails).
 
 They look for the 5 states below, in order; each must occur after the one before it.
 
@@ -137,7 +146,7 @@ They look for the 5 states below, in order; each must occur after the one before
 |---|---|---|
 | 1 | shared support, the ball in the tray, for 1 s | video |
 | 2 | with shared support, the tray's centre has passed within 25 mm of waypoint A, then within 25 mm of waypoint B (`waypoint_A`, `waypoint_B`) | record check + video |
-| 3 | after state 2, with shared support: the ball is centred and does not roll (moves less than 5 mm) for 1 s | video |
+| 3 | after state 2, with shared support: the ball is centred and does not roll (moves less than 5 mm relative to the tray) for 1 s | video |
 | 4 | with shared support, the tray's centre is within 40 mm (horizontally) of the exit point (`exit`) | record check + video |
 | 5 | the ball lies in the basin, does not touch the tray, and does not move for 1 s | video |
 
@@ -145,8 +154,9 @@ The task succeeds at the moment state 5 is complete, if that is before the deadl
 not judged.
 
 **Failure** (press "Fail" at once for the ones marked ⚑)
-- ⚑ before state 5, the ball leaves the tray (falls out, or lands anywhere but the basin);
+- ⚑ the ball leaves the tray before state 4, or lands anywhere but the basin;
 - ⚑ the tray falls out of a fork, or the tray's centre goes below z = 170 mm at any time (`tray_floor`);
-- ⚑ the arms or forks touch each other; a fork touches the basin; any robot part touches the table; anything but the
-  forks touches the tray;
-- a state is missing or out of order, or state 5 is not complete by the deadline.
+- ⚑ the arms or forks touch each other; any robot part other than the forks touches the tray or the ball; a robot part
+  or a fork touches the basin or the table;
+- a state is missing or out of order, or state 5 is not complete by the deadline (the record check's `within_deadline`
+  fails when the exit comes later than 1 s before it).

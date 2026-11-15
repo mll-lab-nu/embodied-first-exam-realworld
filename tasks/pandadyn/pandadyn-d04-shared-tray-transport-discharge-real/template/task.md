@@ -16,36 +16,44 @@ Working together, in this order:
 
 All five must be done within **25 s of the robots' first motion**. This is real time: the world does not wait between
 your calls, and a rolling ball keeps rolling while you think. Run the whole sequence from one program, without long
-pauses between calls. The ball must not leave the tray before step 5, and the tray's centre must never go below
-z = 170.
+pauses between calls. A step takes at least one control period of real time, often a little more (the robot service also
+records every step), so time the 25 s with a clock, not by counting steps, and keep a margin. The ball must not leave
+the tray before step 5, and the tray's centre must never go below z = 170.
 
 You get up to four attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged,
-and its 25 s start at its own first motion. On `/reset` both arms move straight to their start poses, joint by joint,
-with no regard for obstacles or for each other; if the tray is still on the forks it may fall. Before you call it,
-bring both forks back level, near their start positions.
+and its 25 s start at its own first motion. On `/reset` both arms move to their start poses with all joints together, on
+straight lines in joint space at half the speed limits, with no regard for obstacles or for each other; if the tray is
+still on the forks it may fall, and if the safe area (`## Scene`) stops that move, the whole trial is void. Before you
+call it, bring both forks back level, near their start positions.
 
 ## Scene
 Positions are in mm, in the world frame of `## This robot` (x from the left arm towards the right arm; y to the left
 arm's left; z up; z = 0 at the table top). `/spec` and `state` use metres.
 - **Arms**: the left arm (`panda-0`, the first 7 action values) has its base at (−550, −220, 0), facing +x; the right
   arm (`panda-1`, the last 7) at (740, 220, 0), facing −x. At the start both grippers point straight down; the TCPs
-  (between the fingertips, on the forks' grip blocks) are at (−195, 0, 260) and (335, 0, 260).
+  (between the fingertips, on the forks' grip blocks) are at (−195, 0, 260) and (335, 0, 258).
 - **Forks**: each a square cradle, inside 70 × 70 mm, with a 5 mm floor and 18 mm walls on three sides, open towards
   the other arm. The fork point (the centre of the cradle floor's top surface) is fixed to the hand: fork point = TCP
   position + R · (0.12, 0, 0.04) m, where R is the rotation of the TCP quaternion. At the start the fork points are at
-  (−75, 0, 220) and (215, 0, 220), the cradle floors level.
+  (−75, 0, 220) and (215, 0, 218), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
+  slightly towards +x.
 - **Tray**: blue, {{ tray.mass_g }} g, inside 200 (x) × 240 (y) mm, walls 5 mm, rim 9 mm above its floor; a 90 mm
   circle is drawn on the floor around its centre. A tab, 60 mm wide and 8 mm thick, sticks out 44 mm from the middle
   of each 240 mm side, its bottom 4 mm below the tray floor's top. Each tab lies loose in one cradle. The tray's centre
   (the centre of its floor's top surface) is the midpoint of the two fork points, 4 mm higher; at the start it is at
-  (70, 0, 224).
+  (70, 0, 223).
 - **Ball**: orange, {{ ball.diameter_mm }} mm, {{ ball.mass_g }} g. At the start it lies on the tray floor against the
   middle of the +x wall (the right arm's side), leaning on the rim's top edge, its centre at about
-  ({{ 170 - ((ball.diameter_mm / 2) ** 2 - 81) ** 0.5 }}, 0, {{ 224 + ball.diameter_mm / 2 }}).
+  ({{ 170 - (9 * ball.diameter_mm - 81) ** 0.5 }}, 0, {{ 223 + ball.diameter_mm / 2 }}).
 - **Basin**: a blue open box on a riser, inside x 195 to 405 and y 80 to 280 (centre (300, 180)), inner floor top at
   z = 80, rim at z = 160.
 - **Goal points** for the tray's centre (nothing marks them): waypoint A (120, −40, 270) and waypoint B (20, 80, 270),
   each a sphere of radius 25 mm; the exit point (120, 180), within 40 mm horizontally, at any height.
+- **Safe area**: the robot service does not run a row that would put the left TCP outside x −400 to −20 or the right
+  TCP outside x 200 to 500, or either TCP outside y −150 to 300 or z 180 to 500; that row and the rest of the call are
+  dropped (`stopped` says why). The TCPs are 120 mm behind and 40 mm above their fork points, so tipping the tray
+  lowers the TCP on the low side: with both forks tilted 30° with the tray, the right TCP is about 100 mm below the
+  tray's centre. If the two TCPs come closer than 400 mm, the driver stops both arms and the episode ends as a failure.
 
 ## Success
 The judges decide from recordings of the scene (your two cameras and two more that you never see) and from the robots'
@@ -59,7 +67,7 @@ The judges look for these five states, in this order:
 |---|---|
 | 1 | shared support, the ball in the tray, for 1 s |
 | 2 | with shared support, the tray's centre has passed within 25 mm of A, then within 25 mm of B |
-| 3 | after state 2, with shared support: the ball is centred and does not roll (moves less than 5 mm) for 1 s |
+| 3 | after state 2, with shared support: the ball is centred and does not roll (moves less than 5 mm relative to the tray) for 1 s |
 | 4 | with shared support, the tray's centre is within 40 mm of the exit point (horizontally) |
 | 5 | the ball lies in the basin, does not touch the tray, and does not move for 1 s |
 
@@ -67,10 +75,10 @@ The task succeeds when state 5 is complete within 25 s of the first motion. What
 judged.
 
 - **Failure**:
-  - before state 5, the ball leaves the tray (falls out, or lands anywhere but the basin);
+  - the ball leaves the tray before state 4, or lands anywhere but the basin;
   - the tray falls out of a fork, or the tray's centre goes below z = 170 at any time;
-  - the arms or forks touch each other; a fork touches the basin; any part of a robot touches the table; anything but
-    the forks touches the tray;
+  - the arms or forks touch each other; any part of a robot other than the forks touches the tray or the ball; a part
+    of a robot or a fork touches the basin or the table;
   - a state is missing or out of order, or state 5 is not complete within 25 s of the first motion;
   - your motion triggers a protective stop.
 

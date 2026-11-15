@@ -15,14 +15,16 @@ ball) hanging from a hinge under the bar's centre. At the start the pendulum han
    the pendulum settled and the bar still gripped.
 
 All five must be done within **25 s of the robot's first motion**. This is real time: the world does not wait between
-your calls, and a moving pendulum keeps swinging while you think. Run the whole sequence from one program, without
-long pauses between calls.
+your calls, and a moving pendulum keeps swinging while you think. Run the whole sequence from one program, without long
+pauses between calls. A step takes at least one control period of real time, often a little more (the robot service also
+records every step), so time the 25 s with a clock, not by counting steps, and keep a margin.
 
 You get up to four attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged,
-and its 25 s start at its own first motion. On `/reset` the robot moves straight to its start pose, joint by joint, with
-no regard for obstacles, and the gripper opens to 40 mm on the way, so anything it holds falls. Before you call it,
-lower the carrier until the ball rests on the dock floor or on the table, open the gripper, and lift the hand at least
-100 mm.
+and its 25 s start at its own first motion (the arm's or the gripper's). On `/reset` the robot moves to its start pose
+with all joints together, on a straight line in joint space at half the speed limits, with no regard for obstacles, and
+the gripper opens to 40 mm on the way, so anything it holds falls; if the safe area (`## Scene`) stops that move, the
+whole trial is void. Before you call it, lower the carrier until the ball rests on the dock floor or on the table, open
+the gripper, and lift the hand at least 100 mm.
 
 ## Scene
 Positions are in mm, in the world frame of `## This robot` (x forward, away from the robot; y to the robot's left;
@@ -44,13 +46,16 @@ z up; z = 0 at the table top). `/spec` and `state` use metres.
   z = 199.
 - **Waypoints** for the bar's centre (nothing marks them): A (−50, 40, 380) and B (0, 150, 370), each a sphere of
   radius 35 mm.
+- **Safe area**: the robot service does not run a row that would put the TCP outside x −250 to 250, y −300 to 350,
+  z 150 to 600; that row and the rest of the call are dropped (`stopped` says why).
 
 ## Success
 The judges decide from recordings of the scene (your two cameras and two more that you never see) and from the robot's
 own record of its TCP (`tcp_pose` in `state`). The bar's centre is taken to be the TCP, so grip the bar at its centre
 mark.
 - **Gripped**: both fingers hold the bar at its centre mark (±10 mm), and the bar does not slip.
-- **Settled**: the ball stays within ±5 mm of hanging straight down from the hinge (relative to the bar) for 1 s.
+- **Settled**: the rod stays within ±2° of hanging straight down from the hinge, relative to the bar (the ball within
+  ±5 mm), for 1 s.
 - **Speed**: displacement over the last 50 ms, divided by 50 ms.
 
 The judges look for these five states, in this order, with the bar gripped in all of them:
@@ -61,10 +66,11 @@ The judges look for these five states, in this order, with the bar gripped in al
 | 2 | the bar's centre has passed within 35 mm of A |
 | 3 | the bar's centre is within 35 mm of B and slower than 25 mm/s, for 0.2 s |
 | 4 | after state 3, settled again |
-| 5 | the ball rests on the dock floor (the rod hanging straight), its centre within 35 mm of the dock's centre (horizontally), settled, for 1 s |
+| 5 | the ball rests on the dock floor: the bar's centre within 3 mm of z = 199 and within 35 mm of the dock's centre (horizontally); settled; for 1 s |
 
-The task succeeds when state 5 is complete within 25 s of the first motion. What the robot does after that is not
-judged.
+The cameras cannot see the ball touch the dock floor, so state 5's height is judged from the robot's record. The task
+succeeds when state 5 is complete within 25 s of the first motion. What the robot does after that is not judged, but
+hold state 5 for at least 1 s before you call `/finish`, open the gripper or lift.
 
 - **Failure**:
   - the carrier slips out of the fingers or falls; the bar's centre goes below z = 160 at any time;
@@ -73,7 +79,7 @@ judged.
     the fingers may touch anything, and only the bar);
   - near the dock (the ball's lowest point below the rim, its centre within 79 mm in x
     and 77 mm in y of the dock's centre), the bar's centre or the ball moves faster than
-    50 mm/s; or the ball strikes the dock;
+    50 mm/s;
   - a state is missing or out of order, or state 5 is not complete within 25 s of the first motion;
   - your motion triggers a protective stop.
 

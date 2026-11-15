@@ -27,10 +27,20 @@ all within 25 s of the robot's first motion.
   it without standing in the ball's path. The swing comes from the robot's own motion, mainly from the stop at B.
 - The real world does not pause between the AI's calls, so the simulation's 25 s horizon becomes 25 s of real time
   from the first motion.
-- "Settled" is judged on video: the ball within ±5 mm of hanging straight down for 1 s (simulation: hinge angle below
-  0.07 rad and rate below 0.18 rad/s for 0.35 s or 0.5 s, about ±3–4 mm at the ball). The positions and speeds of the
+- "Settled" is judged on video, in the side camera W1: the rod within ±2° of hanging straight down (the ball within
+  ±5 mm) for 1 s (simulation: hinge angle below 0.07 rad and rate below 0.18 rad/s for 0.35 s or 0.5 s, about ±3–4 mm
+  at the ball). States 1, 4 and 5 all hold for 1 s (simulation 0.35, 0.5 and 0.5 s). The positions and speeds of the
   bar's centre (waypoints, braking, floor, slow dock entry) are checked from the robot's own record, where the bar's
   centre is the TCP.
+- State 1 asks for the carrier to be lifted off the ledges (simulation: gripped and settled), and the fingers start
+  40 mm apart (simulation 32 mm), so that the bar can be set between them.
+- The ball on the dock floor: no camera can see it touch the floor (the dock's walls hide it), so the record decides:
+  the bar's centre within 3 mm of the height at which the ball touches the floor (simulation: the ball supported by
+  the floor, its height within 3 mm). The simulation's dock-entry speed rule is kept; there is no separate rule for
+  touching the dock.
+- Safe area: the TCP is kept in a box (SOP section 2); the AI is told the box, and a row outside it is not run.
+- Pauses: the operator's "Pause" holds the robot while the pendulum keeps moving, so a pause inside the judged part
+  of the attempt voids the trial.
 - Resets: 3, as in the simulation, but a person rebuilds the scene while the AI's clock keeps running. On `/reset` the
   robot drives straight home and its gripper opens on the way, so the AI is told to put the carrier down first.
 - Speed: the joint speed limits in `/spec` are about half the Panda's maximum (the simulation's servo allows 65 %).

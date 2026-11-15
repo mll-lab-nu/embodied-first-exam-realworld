@@ -46,7 +46,7 @@ differences listed in the task README).
 or blue objects in any camera's view.
 
 **Setting the scene before every trial** (also after a `/reset`: the robot first drives back to its start pose)
-1. Check that the robot is at its start pose (joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm) and stopped, gripper open 40 mm. After a
+1. Check that the robot is at its start pose (joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm) and stopped. After a
    `/reset` the gripper opens on the way home, so a carrier still held falls: wait until the robot has stopped, then
    pick the carrier up and check it (free-swing check (c) in `files/BUILD.md`); use the spare if a part is cracked
    or bent.
@@ -66,7 +66,7 @@ as in the simulation; a Franka Research 3 qualifies.
 |---|---|---|
 | Arm | one arm, base as in section 1 | Franka Emika Panda (FER) |
 | Gripper | parallel two-finger gripper, stock fingers, stroke at least 40 mm; a target narrower than the 30 mm bar grips it with a steady force (30–70 N), and the bar does not slip | Franka Hand (parallel, 80 mm stroke) |
-| Reach | the TCP reaches the start, A, B and the dock down to z = 190 mm, gripper pointing down | |
+| Reach | the TCP reaches the start, A, B and the dock down to z = 199 mm (the bar's height with the ball on the dock floor), gripper pointing down | |
 | Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 7 joint targets and the gripper opening. The driver smooths the targets for the arm's own 1 kHz controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a reflex | |
 | State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the hand's TCP, between the fingertips, in the frame of section 1); the robot service refuses to start without it | |
 | Start pose | the same before every trial | joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm |
@@ -74,7 +74,8 @@ as in the simulation; a Franka Research 3 qualifies.
 
 **During the trial** the operator stands outside the robot's reach, next to the e-stop, and does not reach into the
 scene. Press the e-stop at once if the carrier is flung or falls towards a person, the arm moves towards anything
-outside the scene, or a part breaks; then press "Fail" (the AI's motion caused it) or "Void" (it did not).
+outside the scene, or a part breaks; then press "Fail" (the AI's motion caused it) or "Void" (it did not). Do not
+press "Pause" while an attempt is running, except for safety (see "Pauses" in section 4).
 
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, Intel RealSense D435, fixed; calibrated in the
 frame of section 1)
@@ -105,8 +106,8 @@ plus the AI's own two cameras:
 
 | Camera | Position (mm) | Shows |
 |---|---|---|
-| W1 side | (0, −900, 280), level, looking along +y | the swing along x, the ledges, the obstacle, the dock from the side |
-| W2 front | (900, 30, 280), level, looking along −x | the swing along y, the obstacle and the dock from the front |
+| W1 side | (0, −900, 280), level, looking along +y | the swing along x (the only way the pendulum can swing), the ledges, the obstacle; at the dock, the rod's upper part above the obstacle (the obstacle and the dock's walls hide the docked ball) |
+| W2 front | (900, 30, 280), level, looking along −x | the bar's height and path from the front, the obstacle and the dock; the pendulum end-on |
 
 They also run the record check on the trial folder; it reads the robot's own record (`proprio.csv`), where the bar's
 centre is the TCP:
@@ -115,15 +116,24 @@ centre is the TCP:
 python3 files/tools/s10_record_check.py <trial folder> --length-mm 150 --ball-mm 44
 ```
 
-It prints the robot's first motion, the **deadline** (first motion + 25 s, also as a frame number in each recording),
-and whether each of its checks holds.
+It prints the robot's first motion (the arm's or the gripper's), the **deadline** (first motion + 25 s, also as a frame
+number in each recording), the end of the judged part (`judged_until`: state 5 complete as far as the record shows, or
+the deadline), and whether each of its checks holds. It judges nothing after `judged_until`.
 
 **Definitions**
 - **Gripped**: both fingers press the bar on its centre marks (±10 mm), and the bar does not slip in the fingers.
-- **Settled**: seen in both W1 and W2, the ball stays within ±5 mm of hanging straight down from the hinge (relative to
-  the bar) for 1 s.
+- **Settled**: seen in W1 (the pendulum swings only along x, so W2 sees it end-on), the rod stays within ±2° of hanging
+  straight down from the hinge, relative to the bar (the ball within ±5 mm), for 1 s. At the dock the judges look at the
+  rod's upper part, above the obstacle.
+- **On the dock floor**: no camera sees the ball touch the floor (the dock's walls hide its lower part), so the record
+  decides: the bar's centre within 3 mm of z = 199, the height at which the ball touches the floor with the rod
+  hanging straight, and within 35 mm horizontally of the dock's centre (`dock_position`).
+- **Near the dock**: the ball's lowest point below the dock's rim, and its centre within
+  79 mm in x and 77 mm in y of the dock's centre.
 - If the AI used `/reset`, only the last attempt (after the last "Reset done") is judged; the record check does the
   same.
+- **Pauses**: a pause between the judged attempt's first motion and `judged_until` holds the robot while the pendulum
+  keeps moving, so it changes the task: mark such a trial "Void" (the record check's `no_pause` fails).
 
 They look for the 5 states below, in order; each must occur after the one before it, and the bar must be gripped in
 all of them.
@@ -134,7 +144,7 @@ all of them.
 | 2 | the bar's centre has passed within 35 mm of waypoint A (`waypoint_A`) | record check |
 | 3 | the bar's centre has stopped within 35 mm of waypoint B: below 25 mm/s for 0.2 s (`braked_at_B`) | record check |
 | 4 | after state 3, settled again | video |
-| 5 | the ball rests on the dock floor (touching it, rod hanging straight), its centre within 35 mm of the dock's centre (`dock_position`), settled, for 1 s; it went into the dock slowly (`slow_dock_entry`) | video + record check |
+| 5 | for 1 s: the ball on the dock floor (`dock_position`) and settled; it went into the dock slowly (`slow_dock_entry`) | record check + video |
 
 The task succeeds at the moment state 5 is complete, if that is before the deadline. What the robot does after that is
 not judged.
@@ -144,6 +154,6 @@ not judged.
 - ⚑ the carrier or the pendulum touches the obstacle;
 - ⚑ any part of the robot touches the pendulum, the ledges or stand, the obstacle, the dock or the table (only the
   fingers may touch anything, and only the bar);
-- while the ball is below the dock's rim near the dock, the bar's centre (`slow_dock_entry`) or the ball (video) moves
-  faster than 50 mm/s, or the ball strikes the dock;
-- a state is missing or out of order, or state 5 is not complete by the deadline.
+- while the ball is near the dock, the bar's centre (`slow_dock_entry`) or the ball (video, where it can be seen) moves
+  faster than 50 mm/s;
+- a state is missing or out of order, or state 5 is not complete by the deadline (`within_deadline`).
