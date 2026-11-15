@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "robodojo-push-t-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "t_block", "table", "head_camera", "wrist_camera", "top_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-arx-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "t_block": {"type": "object", "additionalProperties": false, "required": ["mass_g", "source"], "properties": {
+      "mass_g": {"type": "number", "minimum": 30, "maximum": 400, "x-unit": "g", "description": "T block mass"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the T block is made"}}},
+    "table": {"type": "object", "additionalProperties": false, "required": ["surface"], "properties": {
+      "surface": {"type": "string", "maxLength": 100, "description": "the table top the T slides on"}}},
+    "head_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "head camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "head camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 20, "maximum": 75, "x-unit": "°", "description": "head camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}},
+    "top_camera": {"type": "object", "additionalProperties": false, "required": ["height_mm"], "properties": {
+      "height_mm": {"type": "number", "minimum": 800, "maximum": 1600, "x-unit": "mm", "description": "judges' top camera W1: height of its lens above the table"}}}
+  },
+  "x-checks": [
+    {"expr": "head_camera.position_mm[1] <= -300 and head_camera.position_mm[2] >= 350", "message": "the head camera stands behind the work area (y ≤ −300 mm) and at least 350 mm above the table"},
+    {"expr": "abs(head_camera.position_mm[0]) <= robot.base_spacing_mm / 2", "message": "the head camera stands between the two arm bases (in x)"}
+  ]
+}

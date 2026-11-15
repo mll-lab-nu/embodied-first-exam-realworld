@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "robodojo-swap-blocks-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "blocks", "mats", "button", "head_camera", "wrist_camera", "top_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-arx-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "blocks": {"type": "object", "additionalProperties": false, "required": ["size_mm", "source"], "properties": {
+      "size_mm": {"type": "number", "minimum": 30, "maximum": 40, "x-unit": "mm", "x-prompt": true, "description": "block edge length"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the blocks are made or bought"}}},
+    "mats": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "thickness_mm", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 75, "maximum": 90, "x-unit": "mm", "x-prompt": true, "description": "mat diameter"},
+      "thickness_mm": {"type": "number", "minimum": 3, "maximum": 8, "x-unit": "mm", "x-prompt": true, "description": "mat thickness"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the mats are made or bought"}}},
+    "button": {"type": "object", "additionalProperties": false, "required": ["cap_diameter_mm", "height_mm", "travel_mm", "source", "logger"], "properties": {
+      "cap_diameter_mm": {"type": "number", "minimum": 40, "maximum": 70, "x-unit": "mm", "x-prompt": true, "description": "button cap diameter"},
+      "height_mm": {"type": "number", "minimum": 25, "maximum": 70, "x-unit": "mm", "x-prompt": true, "description": "height of the cap's top above the table"},
+      "travel_mm": {"type": "number", "minimum": 2, "maximum": 12, "x-unit": "mm", "x-prompt": true, "description": "the cap's travel, top to bottom"},
+      "source": {"type": "string", "maxLength": 120, "description": "the button and its housing"},
+      "logger": {"type": "string", "maxLength": 100, "description": "the press logger board and firmware"}}},
+    "head_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "head camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "head camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 20, "maximum": 75, "x-unit": "°", "description": "head camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}},
+    "top_camera": {"type": "object", "additionalProperties": false, "required": ["height_mm"], "properties": {
+      "height_mm": {"type": "number", "minimum": 800, "maximum": 1600, "x-unit": "mm", "description": "judges' top camera W1: height of its lens above the table"}}}
+  },
+  "x-checks": [
+    {"expr": "blocks.size_mm * 0.7072 + 2 <= mats.diameter_mm / 2", "message": "a block centred on a mat does not overhang it, at any turn (2 mm to spare at its corners)"},
+    {"expr": "blocks.size_mm / 2 + 22 <= mats.diameter_mm / 2 + 2", "message": "a block whose centre is 22 mm off the mat's centre still rests on the mat"},
+    {"expr": "100 - button.cap_diameter_mm / 2 - mats.diameter_mm / 2 >= 15", "message": "the button's cap stands at least 15 mm clear of the middle mat"},
+    {"expr": "head_camera.position_mm[1] <= -300 and head_camera.position_mm[2] >= 350", "message": "the head camera stands behind the work area (y ≤ −300 mm) and at least 350 mm above the table"}
+  ]
+}

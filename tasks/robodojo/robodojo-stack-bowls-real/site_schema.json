@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "robodojo-stack-bowls-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure, start positions) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "bowls", "head_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-arx-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "bowls": {"type": "object", "additionalProperties": false,
+      "required": ["diameter_mm", "height_mm", "foot_diameter_mm", "nest_step_mm", "colour", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 110, "maximum": 140, "x-unit": "mm", "x-prompt": true, "description": "bowl rim outer diameter"},
+      "height_mm": {"type": "number", "minimum": 40, "maximum": 65, "x-unit": "mm", "x-prompt": true, "description": "bowl height"},
+      "foot_diameter_mm": {"type": "number", "minimum": 40, "maximum": 80, "x-unit": "mm", "description": "diameter of the foot ring the bowl stands on"},
+      "nest_step_mm": {"type": "number", "minimum": 8, "maximum": 25, "x-unit": "mm", "description": "how much higher a bowl sits when nested in another (measured at the rims)"},
+      "colour": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "bowl colour, the same for all three"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the bowls are made or bought"}}},
+    "head_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "head camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "head camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 20, "maximum": 75, "x-unit": "°", "description": "head camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "bowls.foot_diameter_mm <= 0.6 * bowls.diameter_mm", "message": "the bowls nest: the foot is at most 60 % of the rim diameter"},
+    {"expr": "bowls.diameter_mm >= 2 * bowls.height_mm", "message": "the bowls are wide and shallow, as in the simulation: rim diameter at least twice the height"},
+    {"expr": "abs(head_camera.position_mm[0]) <= robot.base_spacing_mm / 2 - 100", "message": "the head camera stands between the two arm bases, at least 100 mm in from each"},
+    {"expr": "head_camera.position_mm[1] <= -300 and head_camera.position_mm[2] >= 300", "message": "the head camera stands behind the bowls (y at most −300 mm) and at least 300 mm above the table"}
+  ]
+}

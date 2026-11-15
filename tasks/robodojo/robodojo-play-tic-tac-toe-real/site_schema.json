@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "robodojo-play-tic-tac-toe-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "board", "pieces", "rings", "crosses", "head_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-arx-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "board": {"type": "object", "additionalProperties": false, "required": ["cell_mm", "thickness_mm", "y_mm"], "properties": {
+      "cell_mm": {"type": "number", "minimum": 70, "maximum": 80, "x-unit": "mm", "x-prompt": true, "description": "cell size, centre to centre (the board is 3 cells square)"},
+      "thickness_mm": {"type": "number", "minimum": 10, "maximum": 20, "x-unit": "mm", "x-prompt": true, "description": "board thickness"},
+      "y_mm": {"type": "number", "minimum": -100, "maximum": -50, "x-unit": "mm", "description": "y of the board centre (x = 0)"}}},
+    "pieces": {"type": "object", "additionalProperties": false, "required": ["ring_outer_mm", "ring_hole_mm", "cross_mm", "thickness_mm", "source"], "properties": {
+      "ring_outer_mm": {"type": "number", "minimum": 45, "maximum": 55, "x-unit": "mm", "x-prompt": true, "description": "ring outer diameter"},
+      "ring_hole_mm": {"type": "number", "minimum": 28, "maximum": 32, "x-unit": "mm", "x-prompt": true, "description": "ring hole diameter (half of it is the placing tolerance)"},
+      "cross_mm": {"type": "number", "minimum": 45, "maximum": 55, "x-unit": "mm", "x-prompt": true, "description": "cross size, tip to tip along x and along y"},
+      "thickness_mm": {"type": "number", "minimum": 8, "maximum": 12, "x-unit": "mm", "x-prompt": true, "description": "ring and cross thickness"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the rings and crosses are made or bought"}}},
+    "rings": {"type": "object", "additionalProperties": false, "required": ["spacing_mm", "y_mm"], "properties": {
+      "spacing_mm": {"type": "number", "minimum": 90, "maximum": 110, "x-unit": "mm", "description": "ring row spacing, centre to centre"},
+      "y_mm": {"type": "number", "minimum": -275, "maximum": -225, "x-unit": "mm", "description": "y of the ring row"}}},
+    "crosses": {"type": "object", "additionalProperties": false, "required": ["spacing_mm", "y_mm"], "properties": {
+      "spacing_mm": {"type": "number", "minimum": 90, "maximum": 110, "x-unit": "mm", "description": "cross row spacing, centre to centre"},
+      "y_mm": {"type": "number", "minimum": 150, "maximum": 250, "x-unit": "mm", "description": "y of the cross row"}}},
+    "head_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "head camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "head camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 20, "maximum": 75, "x-unit": "°", "description": "head camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "board.cell_mm - pieces.ring_outer_mm >= 16", "message": "a centred ring leaves at least 8 mm of its cell free on each side"},
+    {"expr": "board.cell_mm - pieces.cross_mm >= 16", "message": "a centred cross leaves at least 8 mm of its cell free on each side"},
+    {"expr": "rings.spacing_mm - pieces.ring_outer_mm >= 30", "message": "the rings stand at least 30 mm apart at the start"},
+    {"expr": "crosses.spacing_mm - pieces.cross_mm >= 30", "message": "the crosses stand at least 30 mm apart at the start"},
+    {"expr": "board.y_mm - 1.5 * board.cell_mm - rings.y_mm - pieces.ring_outer_mm / 2 >= 20", "message": "the ring row stays at least 20 mm clear of the board's near edge"},
+    {"expr": "crosses.y_mm - pieces.cross_mm / 2 - board.y_mm - 1.5 * board.cell_mm >= 100", "message": "the cross row stays at least 100 mm clear of the board's far edge"},
+    {"expr": "2 * rings.spacing_mm + pieces.ring_outer_mm / 2 <= robot.base_spacing_mm / 2 + 40", "message": "the outer rings stay within 40 mm of the line of an arm base (in x), within reach"}
+  ]
+}

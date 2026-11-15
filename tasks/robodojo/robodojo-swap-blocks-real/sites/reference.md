@@ -1,0 +1,36 @@
+# Site: reference
+
+Edit only the "value" column. Slots marked ★ go into the AI's prompt. Units are in the "allowed" column; the
+coordinate frame is in section 1 of the task SOP.
+Check: `python3 scripts/make_task.py <task folder> --site <this file>`
+
+| slot | value | description | allowed |
+|---|---|---|---|
+| `site.name` | reference | site id, e.g. mylab-arx-1 | text, ≤ 40 characters |
+| `robot.model` | ARX X5 | ★ arm model | text, ≤ 40 characters |
+| `robot.gripper` | parallel two-finger gripper | ★ gripper, e.g. parallel two-finger gripper | text, ≤ 60 characters |
+| `robot.base_spacing_mm` | 600 | distance between the two arm bases | 500 ~ 800 mm |
+| `robot.home_pose` | all 12 joints at 0 rad (±0.01), grippers fully open | start pose, for the operator | text, ≤ 80 characters |
+| `robot.notes` |  | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
+| `blocks.size_mm` | 35 | ★ block edge length | 30 ~ 40 mm |
+| `blocks.source` | matte red PLA print of `files/stl/block_35mm_cube.stl`, 100 % infill; or painted hardwood cubes | how the blocks are made or bought | text, ≤ 120 characters |
+| `mats.diameter_mm` | 80 | ★ mat diameter | 75 ~ 90 mm |
+| `mats.thickness_mm` | 5 | ★ mat thickness | 3 ~ 8 mm |
+| `mats.source` | 80 mm unfinished wooden craft discs, 5 mm; or print `files/stl/mat_80mm_disc.stl` in wood-fill PLA | how the mats are made or bought | text, ≤ 120 characters |
+| `button.cap_diameter_mm` | 60 | ★ button cap diameter | 40 ~ 70 mm |
+| `button.height_mm` | 55 | ★ height of the cap's top above the table | 25 ~ 70 mm |
+| `button.travel_mm` | 4 | ★ the cap's travel, top to bottom | 2 ~ 12 mm |
+| `button.source` | 60 mm dome arcade button with microswitch, in a low printed or wooden box | the button and its housing | text, ≤ 120 characters |
+| `button.logger` | Arduino Nano clone, USB, `files/tools/press_button/press_button.ino` | the press logger board and firmware | text, ≤ 100 characters |
+| `head_camera.model` | Orbbec Gemini 335L | head camera model | text, ≤ 40 characters |
+| `head_camera.position_mm` | 0, −410, 543 | head camera position x, y, z | 3 numbers, mm |
+| `head_camera.pitch_deg` | 30 | head camera pitch, down from horizontal, facing +y | 20 ~ 75° |
+| `wrist_camera.model` | Orbbec Gemini 305 | wrist camera model | text, ≤ 40 characters |
+| `wrist_camera.mount` | mount `files/stl/x5_wrist_camera_base_mm.stl` | how the wrist cameras are mounted | text, ≤ 80 characters |
+| `top_camera.height_mm` | 1000 | judges' top camera W1: height of its lens above the table | 800 ~ 1600 mm |
+
+Also required:
+- a block centred on a mat does not overhang it, at any turn (2 mm to spare at its corners)
+- a block whose centre is 22 mm off the mat's centre still rests on the mat
+- the button's cap stands at least 15 mm clear of the middle mat
+- the head camera stands behind the work area (y ≤ −300 mm) and at least 350 mm above the table

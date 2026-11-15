@@ -142,6 +142,12 @@ prompt are provided. Step by step, with a minimal example and flowcharts: [docs/
 | Task | Robot | Status |
 |---|---|---|
 | [robodojo-cover-blocks-real](tasks/robodojo/robodojo-cover-blocks-real/README.md) | two ARX X5 arms | example, draft |
+| [robodojo-stack-blocks-real](tasks/robodojo/robodojo-stack-blocks-real/README.md) | two ARX X5 arms | draft |
+| [robodojo-stack-bowls-real](tasks/robodojo/robodojo-stack-bowls-real/README.md) | two ARX X5 arms | draft |
+| [robodojo-push-t-real](tasks/robodojo/robodojo-push-t-real/README.md) | two ARX X5 arms | draft |
+| [robodojo-swap-blocks-real](tasks/robodojo/robodojo-swap-blocks-real/README.md) | two ARX X5 arms | draft |
+| [robodojo-play-tic-tac-toe-real](tasks/robodojo/robodojo-play-tic-tac-toe-real/README.md) | two ARX X5 arms | draft |
+| [robodojo-arrange-largest-number-real](tasks/robodojo/robodojo-arrange-largest-number-real/README.md) | two ARX X5 arms | draft |
 | [roboarc-buzz-wire-real](tasks/roboarc/roboarc-buzz-wire-real/README.md) | two I2RT YAM arms | draft |
 | [roboarc-cast-keyhole-real](tasks/roboarc/roboarc-cast-keyhole-real/README.md) | two I2RT YAM arms | draft |
 | [roboarc-knot-untying-real](tasks/roboarc/roboarc-knot-untying-real/README.md) | two I2RT YAM arms | draft |

@@ -1,0 +1,20 @@
+{
+  "name": "robodojo-stack-blocks-real",
+  "time_limit_s": 3600,
+  "step_limit": 550,
+  "resets": 0,
+  "max_chunk_s": 10,
+  "max_images_per_call": 600,
+  "cameras": [
+    "cam_head",
+    "cam_left_wrist",
+    "cam_right_wrist"
+  ],
+  "assistance": "none",
+  "record_fps": 5,
+  "record_after_end_s": 10,
+  "reset_timeout_s": 1800,
+  "required_proprio": [
+    "tcp_pose"
+  ]
+}
