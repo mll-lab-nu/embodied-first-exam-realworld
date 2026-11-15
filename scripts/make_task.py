@@ -305,6 +305,22 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()[:16]
 
 
+def with_task_settings(spec, task):
+    """The limits, resets, endpoints and cameras the robot service derives from service.json (robot_service/service.py)."""
+    s = json.loads(json.dumps(spec))
+    lim = s.setdefault("limits", {})
+    lim["time_s"] = float(task["time_limit_s"]); lim["steps"] = int(task["step_limit"])
+    lim["max_chunk_s"] = float(task.get("max_chunk_s", 10)); lim["max_images_per_call"] = int(task.get("max_images_per_call", 600))
+    s["resets"] = int(task.get("resets", 0))
+    if task.get("cameras"):
+        s["cameras"] = {c: v for c, v in s.get("cameras", {}).items() if c in task["cameras"]}
+        s["default_cameras"] = [c for c in task["cameras"] if c in s["cameras"]][:1]
+    eps = [e for e in s.get("endpoints", ["/spec", "/observe", "/submit", "/finish"]) if e not in ("/reset", "/message")]
+    eps[4:4] = (["/reset"] if s["resets"] else []) + (["/message"] if task.get("assistance", "none") != "none" else [])
+    s["endpoints"] = eps
+    return s
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("task"); ap.add_argument("--site"); ap.add_argument("--new-site")
@@ -338,6 +354,8 @@ def main():
         sys.exit(f"cannot read the robot's /spec from {a.spec_url or a.spec}: {e}\n"
                  "is the robot service running, and is the address reachable from this machine?")
     spec = json.loads(spec_raw)
+    if a.spec:                                   # an example /spec file: apply this task's service.json, as the service would
+        spec = with_task_settings(spec, json.load(open(os.path.join(a.task, "service.json"))))
     files = {"instruction.md": instruction(a.task, site, spec), "SOP.md": sop(a.task, site, a.site)}
     if a.check:
         stale = [f for f, t in files.items() if open(os.path.join(a.task, f)).read() != t]
@@ -349,7 +367,9 @@ def main():
     # a deployment: the task folder for one lab, ready for `harbor run -p`
     if os.path.exists(a.out):
         sys.exit(f"{a.out} exists: choose a new --out, or remove it")
-    shutil.copytree(a.task, a.out, ignore=shutil.ignore_patterns("template", "sites", "site_schema.json", "README.md", "judges", "__pycache__"))
+    top = os.path.abspath(a.task)                # the task's own README.md stays out; files/README.md (sources, licences) goes in
+    shutil.copytree(a.task, a.out, ignore=lambda d, names: [n for n in names if n in ("template", "sites", "site_schema.json", "judges",
+                    "__pycache__") or (n == "README.md" and os.path.abspath(d) == top)])
     for f, t in files.items():
         open(os.path.join(a.out, f), "w").write(t)
     os.makedirs(os.path.join(a.out, "deployment"))

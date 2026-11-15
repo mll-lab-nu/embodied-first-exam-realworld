@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-d04-shared-tray-transport-discharge-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "tray", "ball", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-panda-pair-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper holding each fork, e.g. Franka Hand"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm (panda-0), for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm (panda-1), for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "tray": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 190, "maximum": 310, "x-unit": "g", "x-prompt": true, "description": "mass of the tray with its two tabs (measured)"}}},
+    "ball": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "mass_g", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 32, "maximum": 40, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
+      "mass_g": {"type": "number", "minimum": 28, "maximum": 42, "x-unit": "g", "x-prompt": true, "description": "ball mass (measured)"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the ball is made or bought"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "ball.mass_g * 5 <= tray.mass_g", "message": "the ball weighs at most a fifth of the tray (simulation: 35 g and 250 g)"},
+    {"expr": "ball.diameter_mm / 2 >= 9 + 7", "message": "the ball's centre is at least 7 mm above the tray's 9 mm rim, so a tilted tray can roll it out"}
+  ]
+}
