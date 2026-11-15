@@ -9,9 +9,10 @@
 
 ## Task
 
-A carrier rests on two ledges between the open fingers of the Panda: a 120 mm bar with a pendulum (a 150 mm rod ending
-in a 44 mm ball) hanging from a hinge under its centre. The pendulum can swing only along the bar's length. The AI must:
-1. grip the bar with both fingers, lift it off the ledges and keep the pendulum settled;
+A carrier rests on two ledges just under the open fingers of the Panda: a 120 mm bar with a pendulum (a 150 mm rod
+ending in a 44 mm ball) hanging from a hinge under its centre. The pendulum can swing only along the bar's length. The
+AI must:
+1. lower the hand onto the bar, grip the bar with both fingers, lift it off the ledges and keep the pendulum settled;
 2. carry it, still gripped, past an obstacle block through waypoint A without the carrier or the pendulum touching the
    block;
 3. stop at waypoint B (below 25 mm/s for 0.2 s);
@@ -32,8 +33,13 @@ all within 25 s of the robot's first motion.
   at the ball). States 1, 4 and 5 all hold for 1 s (simulation 0.35, 0.5 and 0.5 s). The positions and speeds of the
   bar's centre (waypoints, braking, floor, slow dock entry) are checked from the robot's own record, where the bar's
   centre is the TCP.
-- State 1 asks for the carrier to be lifted off the ledges (simulation: gripped and settled), and the fingers start
-  40 mm apart (simulation 32 mm), so that the bar can be set between them.
+- The start pose is 50 mm higher, with the fingers 40 mm apart (simulation: the fingers around the bar, 32 mm apart).
+  A person cannot set the carrier between the open fingers: along x, the only open way between them, its lugs and rod
+  hit the ledges, and from below the bar does not fit between the ledges. So the operator slides it in under the
+  fingers from +y, and the AI first lowers the hand onto the bar (about 0.5 s of the 25 s). It must close the gripper
+  with the TCP at the bar's centre (±2 mm), because the record's TCP stands for the bar's centre (the record check's
+  `grip_height`).
+- State 1 asks for the carrier to be lifted off the ledges (simulation: gripped and settled).
 - The ball on the dock floor: no camera can see it touch the floor (the dock's walls hide it), so the record decides:
   the bar's centre within 3 mm of the height at which the ball touches the floor (simulation: the ball supported by
   the floor, its height within 3 mm). The simulation's dock-entry speed rule is kept; there is no separate rule for

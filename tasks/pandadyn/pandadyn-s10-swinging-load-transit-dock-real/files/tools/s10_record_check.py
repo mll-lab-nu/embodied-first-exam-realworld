@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """S10 swinging load transit and dock, robot part: what the robot's own record says about the judged attempt.
 
-The bar centre is the TCP (the fingers grip the bar at its centre), so the TCP path in proprio.csv is the bar-centre
-path. This tool checks it against the task's geometry. The judges still decide the visual states from the video: the
-fingers on the bar's centre, no contact with the obstacle, the pendulum settled, the ball resting on the dock floor.
+The bar centre is the TCP (the AI closes the fingers with the TCP at the bar's centre: grip_height), so the TCP path in
+proprio.csv is the bar-centre path. This tool checks it against the task's geometry. The judges still decide the visual
+states from the video: the fingers on the bar's centre, no contact with the obstacle, the pendulum settled.
 Positions are in mm in the world frame (origin on the table top, x forward, y left, z up), times in seconds.
 
 Input: a trial folder written by the robot service (robot_service/service.py):
   spec.json       the column layout. The proprio group `tcp_pose` must hold 7 values: x, y, z (m), qw, qx, qy, qz.
-                  A state column named "gripper" (the gripper opening, m) is used for first_motion if there is one.
+                  A state column named "gripper" (the gripper opening, m) is used for first_motion and grip_height if
+                  there is one.
   proprio.csv     columns t (unix s), step, then spec.json state.names. One row when the operator presses "Reset done",
                   one per control period of motion (or of watching), one after the episode ends. There are no rows while
                   the robot holds between the AI's calls.
@@ -43,6 +44,11 @@ Times:
                   never moved).
 
 Checks, each {"ok", "t_s" (s since first_motion), "value"}, from first_motion to judged_until (nothing later counts):
+  grip_height      the fingers close on the bar with the TCP at the bar's centre, so that the TCP stands for it: at the
+                   first row where the gripper opening is at most 31.5 (the 30 mm bar + 1.5), TCP z is within 2 of 360
+                   (the bar's centre, resting on the ledges). value: TCP z - 360 (mm); t_s: that row; also "opening_mm".
+                   Fails if the opening never gets that small. Without a "gripper" column: ok, value null, and a note
+                   (the judges check the grip height on video).
   waypoint_A       the TCP comes within 35 of A (-50, 40, 380). value: closest approach (mm);
                    t_s: first time within 35 (if never: the closest approach).
   braked_at_B      after waypoint_A, an interval of at least 0.2 s with the TCP within 35 of B (0, 150, 370) and its
@@ -79,6 +85,7 @@ import numpy as np
 A, B, WAYPOINT_R = np.array([-50.0, 40.0, 380.0]), np.array([0.0, 150.0, 370.0]), 35.0
 BRAKE_SPEED, BRAKE_HOLD_S = 25.0, 0.2
 FLOOR_Z = 160.0
+BAR_Z, BAR_W, GRIP_SHUT_MM, GRIP_DZ = 360.0, 30.0, 1.5, 2.0   # bar centre on the ledges, bar width, closed margin, tol
 DOCK_XY, DOCK_HALF, DOCK_RIM_Z, DOCK_FLOOR_Z = np.array([70.0, 190.0]), (57.0, 55.0), 70.0, 15.0  # outer half-sizes
 HINGE_MM = 12.0                          # hinge axis below the bar centre
 DOCK_SPEED, DOCK_R, DOCK_DZ, DOCK_HOLD_S = 50.0, 35.0, 3.0, 1.0
@@ -279,8 +286,8 @@ def main():
     if grip is not None:
         moved |= np.abs(grip - grip[0]) > GRIP_MOVED_MM
     pauses = [(s, e) for s, e in pause_intervals(a.trial, t[-1]) if s < t[-1] and e > t[0]]   # overlapping the attempt
-    names = ("waypoint_A", "braked_at_B", "bar_floor", "slow_dock_entry", "dock_position", "order", "within_deadline",
-             "no_pause")
+    names = ("grip_height", "waypoint_A", "braked_at_B", "bar_floor", "slow_dock_entry", "dock_position", "order",
+             "within_deadline", "no_pause")
     if not moved.any():
         out.update(first_motion=None, deadline=None, judged_until=None, pauses=None,
                    checks={k: {"ok": False, "t_s": None, "value": None, "note": "the TCP never moved"} for k in names},
@@ -318,6 +325,20 @@ def main():
     T, P = T[wr], P[wr]
     g, pg, v, hg, dzg, near = g[wg], pg[wg], v[wg], hg[wg], dzg[wg], near[wg]
     C = {}
+    # grip height: the TCP's height when the fingers first close on the bar
+    if grip is None:
+        C["grip_height"] = {"ok": True, "t_s": None, "value": None,
+                            "note": "no \"gripper\" column: the judges check the grip height on video"}
+    else:
+        Gw = grip[i_fm:][wr]
+        shut = np.nonzero(Gw <= BAR_W + GRIP_SHUT_MM)[0]
+        if len(shut):
+            k = int(shut[0])
+            dz = P[k, 2] - BAR_Z
+            C["grip_height"] = {"ok": bool(abs(dz) <= GRIP_DZ), "t_s": rel(T[k]), "value": r(dz), "opening_mm": r(Gw[k])}
+        else:
+            C["grip_height"] = {"ok": False, "t_s": None, "value": None,
+                                "note": f"the gripper opening never got to {BAR_W + GRIP_SHUT_MM:g} mm or less"}
     # waypoint A
     dA = np.linalg.norm(P - A, axis=1)
     tA, holds = a_and_b(T, P, g, pg, v)

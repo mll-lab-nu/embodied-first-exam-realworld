@@ -9,7 +9,7 @@ SOP. Only the task's author edits this file, then regenerates the task (docs/mai
 | `site.name` | reference | site id, e.g. mylab-panda-1 | text, ≤ 40 characters |
 | `robot.model` | Franka Emika Panda (FER) | ★ arm model | text, ≤ 40 characters |
 | `robot.gripper` | Franka Hand (parallel, 80 mm stroke) | ★ gripper, e.g. Franka Hand (parallel, 80 mm stroke) | text, ≤ 60 characters |
-| `robot.home_pose` | joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm | start pose, for the operator | text, ≤ 120 characters |
+| `robot.home_pose` | joints −0.152, −0.074, −0.108, −1.942, −0.008, 1.869, 0.529 rad (±0.01); gripper open 40 mm | start pose, for the operator | text, ≤ 120 characters |
 | `robot.notes` |  | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
 | `carrier.bar_mass_g` | 55 | ★ mass of the carrier bar with its hinge lugs, without the pendulum (measured) | 40 ~ 70 g |
 | `pendulum.length_mm` | 150 | ★ hinge axle to ball centre (measured) | 120 ~ 180 mm |

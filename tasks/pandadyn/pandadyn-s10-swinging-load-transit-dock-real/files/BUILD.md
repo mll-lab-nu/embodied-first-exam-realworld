@@ -97,7 +97,8 @@ On the table
 12. Tape the obstacle (open side down) on its outline and the dock (open side up) on its outline.
 13. Put the carrier on the ledges, bar along x: the pendulum hangs between the two ledges and swings along x; each bar
     end overhangs its ledge by 3 mm, and the bar's front face (+y) is 7 mm beyond the ledge tips. The bar's centre is
-    then at (−30, −140, 360).
+    then at (−30, −140, 360). With the robot at its start pose, bring the carrier in from +y under the open fingers (SOP
+    section 1, "Setting the scene").
 
 ## 4. Acceptance checks (before the first trial, and after anything is rebuilt)
 
