@@ -5,7 +5,7 @@
 | Simulation task | `pandadyn-s10-swinging-load-transit-dock-i00-standard` (Panda Dynamic Scenes S10, `SwingingLoadTransitDock`) |
 | Reference robot | one Franka Emika Panda (FER) with the Franka Hand |
 | Execution | wait (`/submit` returns when the motion is done); the pendulum keeps moving between calls |
-| Status | draft: operator SOP only; the AI's prompt (`template/task.md`, `instruction.md`) and the Harbor configuration (`task.toml`, `environment/`, `tests/`) come next |
+| Status | draft |
 
 ## Task
 
@@ -31,6 +31,9 @@ all within 25 s of the robot's first motion.
   0.07 rad and rate below 0.18 rad/s for 0.35 s or 0.5 s, about ±3–4 mm at the ball). The positions and speeds of the
   bar's centre (waypoints, braking, floor, slow dock entry) are checked from the robot's own record, where the bar's
   centre is the TCP.
+- Resets: 3, as in the simulation, but a person rebuilds the scene while the AI's clock keeps running. On `/reset` the
+  robot drives straight home and its gripper opens on the way, so the AI is told to put the carrier down first.
+- Speed: the joint speed limits in `/spec` are about half the Panda's maximum (the simulation's servo allows 65 %).
 
 ## AI settings
 
@@ -59,7 +62,7 @@ lab.
 
 [SOP.md](SOP.md):
 1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, setting the scene
-2. [Robot](SOP.md#2-robot): any 7-joint Franka arm that meets the requirements; its cameras
+2. [Robot](SOP.md#2-robot): any 7-joint Franka arm that meets the requirements; safety limits; its cameras
 3. [Objects](SOP.md#3-objects): carrier, pendulum, ledge stand, obstacle, dock, table, layout sheet
 4. [Success](SOP.md#4-success): the judges' cameras, the record check, 5 states in order, failures
 
@@ -67,9 +70,17 @@ lab.
 
 | File | Content |
 |---|---|
-| `template/SOP.md` | template of the operator SOP |
+| `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
 | `sites/` | site tables: `reference.md`, and one per lab |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md` | the reference site's SOP, **generated, never edited by hand**; each lab generates its own with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with `files/spec_reference.json`); each lab generates its own with `scripts/make_task.py` |
 | `service.json` | task settings read by the robot service |
-| `files/` | layout drawing, print file, 3D-print models, build instructions, the record check ([files/README.md](files/README.md): content and sources) |
+| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
+| `files/` | layout drawing, print file, 3D-print models, build instructions, the record check, a reference `/spec` ([files/README.md](files/README.md): content and sources) |
+
+The repository's `SOP.md` and `instruction.md` are generated with:
+
+```bash
+T=tasks/pandadyn/pandadyn-s10-swinging-load-transit-dock-real
+python3 scripts/make_task.py $T --site $T/sites/reference.md --spec $T/files/spec_reference.json --in-place
+```

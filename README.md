@@ -147,8 +147,8 @@ prompt are provided. Step by step, with a minimal example and flowcharts: [docs/
 | [roboarc-knot-untying-real](tasks/roboarc/roboarc-knot-untying-real/README.md) | two I2RT YAM arms | draft |
 | [robopaint-kaishu-yong-real](tasks/robopaint/robopaint-kaishu-yong-real/README.md) | one Franka arm holding a Chinese brush | draft |
 | [robopaint-enso-taido-real](tasks/robopaint/robopaint-enso-taido-real/README.md) | one Franka arm holding a Chinese brush | draft |
-| [pandadyn-s10-swinging-load-transit-dock-real](tasks/pandadyn/pandadyn-s10-swinging-load-transit-dock-real/README.md) | one Franka Panda | draft (SOP only) |
-| [pandadyn-d04-shared-tray-transport-discharge-real](tasks/pandadyn/pandadyn-d04-shared-tray-transport-discharge-real/README.md) | two Franka Pandas | draft (SOP only) |
+| [pandadyn-s10-swinging-load-transit-dock-real](tasks/pandadyn/pandadyn-s10-swinging-load-transit-dock-real/README.md) | one Franka Panda | draft |
+| [pandadyn-d04-shared-tray-transport-discharge-real](tasks/pandadyn/pandadyn-d04-shared-tray-transport-discharge-real/README.md) | two Franka Pandas | draft |
 
 ## License
 

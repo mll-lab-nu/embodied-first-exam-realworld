@@ -52,7 +52,9 @@ or blue objects in any camera's view.
 **Setting the scene before every trial** (also after a `/reset`: the robots first drive back to their start poses)
 1. Check that both robots are at their start poses (left: joints 0.302, −0.310, 0.253, −2.584, 0.101, 2.280, 1.263 rad (±0.01); right:
    joints 0.275, −0.174, 0.221, −2.451, 0.050, 2.281, 1.245 rad (±0.01)) and stopped, and that each fork sits in its gripper as mounted (`files/BUILD.md`):
-   cradle floors level, open sides facing each other.
+   cradle floors level, open sides facing each other. After a `/reset` the tray may have fallen off the forks: wait
+   until both robots have stopped before you pick it up, and check the tray and its tabs for cracks (use a new print
+   if one is damaged).
 2. Check that the basin and its riser sit on their marks on the layout sheet and that the sheet has not moved.
 3. Lay the tray in the forks: each tab flat on a cradle floor, the tray's long sides along y, the tray centred between
    the forks (the gap between each tab's end and its cradle's back wall equal on both sides, ±3 mm).
@@ -70,10 +72,15 @@ Hand, as in the simulation; Franka Research 3 arms qualify.
 | Arms | two arms, bases as in section 1, facing each other | Franka Emika Panda (FER) |
 | Grippers | each holds one support fork by its grip block, closed for the whole trial; the grippers are not part of the AI's action | Franka Hand, closed on the fork's grip block |
 | Reach | each fork reaches its start, A, B and the exit point at the heights the task needs (tray centre 170–330 mm) | |
-| Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 14 joint targets, left arm (`panda-0`) first | |
+| Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 14 joint targets, left arm (`panda-0`) first. The driver smooths the targets for each arm's own 1 kHz controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a reflex | |
 | State | the driver reports the group `tcp_pose` (14 values: left then right hand TCP, between the fingertips, each x, y, z, qw, qx, qy, qz in the frame of section 1); the robot service refuses to start without it | |
 | Start pose | the same before every trial | left: joints 0.302, −0.310, 0.253, −2.584, 0.101, 2.280, 1.263 rad (±0.01); right: joints 0.275, −0.174, 0.221, −2.451, 0.050, 2.281, 1.245 rad (±0.01) |
-| Safety | the maker's joint limits; workspace boxes that keep each TCP above z = 180 mm and keep the two hands at least 150 mm apart; Franka's collision reflexes on; one e-stop for both arms within the operator's reach | |
+| Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 1.0 rad/s for joints 1–4, 1.3 rad/s for joints 5–7; each TCP kept inside its box, left x −400 to −20, right x 200 to 500, both y −150 to 300 and z 180 to 500 mm (the driver's `workspace`: a target outside it is not run); the driver stops both arms (a fault) if the two TCPs come closer than 400 mm, so that the forks cannot meet; Franka's collision reflexes on; one e-stop for both arms within the operator's reach | |
+
+**During the trial** the operator stands outside both robots' reach, next to the e-stop, and does not reach into the
+scene. Press the e-stop at once if the tray is flung or falls towards a person, the arms move towards each other or
+anything outside the scene, a fork turns in its gripper, or a part breaks; then press "Fail" (the AI's motion caused
+it) or "Void" (it did not).
 
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, Intel RealSense D435, fixed; calibrated in the
 frame of section 1)
@@ -114,7 +121,8 @@ python3 files/tools/d04_record_check.py <trial folder>
 ```
 
 It prints the robots' first motion, the **deadline** (first motion + 25 s, also as a frame number in each recording),
-and whether each of its checks holds.
+and whether each of its checks holds. Its `fork_spacing` check is only a hint: when it fails, look closely at the
+video for a tab leaving its cradle; it is not a failure by itself.
 
 **Definitions**
 - **Shared support**: each tab rests in its fork's cradle (touching it; it may slide inside it); neither tab has left its

@@ -11,10 +11,10 @@ Check: `python3 scripts/make_task.py <task folder> --site <this file>`
 | `robot.gripper` | Franka Hand (parallel, 80 mm stroke) | ★ gripper, e.g. Franka Hand (parallel, 80 mm stroke) | text, ≤ 60 characters |
 | `robot.home_pose` | joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm | start pose, for the operator | text, ≤ 120 characters |
 | `robot.notes` |  | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
-| `carrier.bar_mass_g` | 55 | ★ mass of the carrier bar with its hinge lugs, without the pendulum (measured) | 40 ~ 80 g |
+| `carrier.bar_mass_g` | 55 | ★ mass of the carrier bar with its hinge lugs, without the pendulum (measured) | 40 ~ 70 g |
 | `pendulum.length_mm` | 150 | ★ hinge axle to ball centre (measured) | 120 ~ 180 mm |
 | `pendulum.ball_diameter_mm` | 44 | ★ ball diameter | 38 ~ 50 mm |
-| `pendulum.mass_g` | 60 | ★ mass of rod + ball (measured) | 45 ~ 80 g |
+| `pendulum.mass_g` | 60 | ★ mass of rod + ball (measured) | 45 ~ 75 g |
 | `cameras.model` | Intel RealSense D435 | model of the AI's two cameras | text, ≤ 40 characters |
 
 Also required:

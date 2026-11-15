@@ -46,7 +46,10 @@ differences listed in the task README).
 or blue objects in any camera's view.
 
 **Setting the scene before every trial** (also after a `/reset`: the robot first drives back to its start pose)
-1. Check that the robot is at its start pose (joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm) and stopped, gripper open 40 mm.
+1. Check that the robot is at its start pose (joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm) and stopped, gripper open 40 mm. After a
+   `/reset` the gripper opens on the way home, so a carrier still held falls: wait until the robot has stopped, then
+   pick the carrier up and check it (free-swing check (c) in `files/BUILD.md`); use the spare if a part is cracked
+   or bent.
 2. Check that the stand, the obstacle and the dock sit on their marks on the layout sheet and that the sheet has not
    moved.
 3. Put the carrier on the ledges, bar along x, pendulum hanging down between the ledges: the bar sits between the
@@ -62,12 +65,16 @@ as in the simulation; a Franka Research 3 qualifies.
 | | Requirement | This site |
 |---|---|---|
 | Arm | one arm, base as in section 1 | Franka Emika Panda (FER) |
-| Gripper | parallel two-finger gripper, stock fingers, stroke at least 40 mm, holds the 30 mm bar without slipping | Franka Hand (parallel, 80 mm stroke) |
+| Gripper | parallel two-finger gripper, stock fingers, stroke at least 40 mm; a target narrower than the 30 mm bar grips it with a steady force (30–70 N), and the bar does not slip | Franka Hand (parallel, 80 mm stroke) |
 | Reach | the TCP reaches the start, A, B and the dock down to z = 190 mm, gripper pointing down | |
-| Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 7 joint targets and the gripper opening | |
+| Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 7 joint targets and the gripper opening. The driver smooths the targets for the arm's own 1 kHz controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a reflex | |
 | State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the hand's TCP, between the fingertips, in the frame of section 1); the robot service refuses to start without it | |
 | Start pose | the same before every trial | joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm |
-| Safety | the maker's joint limits; a workspace box that keeps the TCP above z = 150 mm and out of the obstacle; Franka's collision reflexes on; an e-stop within the operator's reach | |
+| Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 1.0 rad/s for joints 1–4, 1.3 rad/s for joints 5–7, 0.05 m/s for the gripper; the TCP kept inside x −250 to 250, y −300 to 350, z 150 to 600 mm (the driver's `workspace`: a target outside it is not run); Franka's collision reflexes on; an e-stop within the operator's reach | |
+
+**During the trial** the operator stands outside the robot's reach, next to the e-stop, and does not reach into the
+scene. Press the e-stop at once if the carrier is flung or falls towards a person, the arm moves towards anything
+outside the scene, or a part breaks; then press "Fail" (the AI's motion caused it) or "Void" (it did not).
 
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, Intel RealSense D435, fixed; calibrated in the
 frame of section 1)
@@ -137,6 +144,6 @@ not judged.
 - ⚑ the carrier or the pendulum touches the obstacle;
 - ⚑ any part of the robot touches the pendulum, the ledges or stand, the obstacle, the dock or the table (only the
   fingers may touch anything, and only the bar);
-- the ball moves faster than 50 mm/s while it is below the dock's rim near the dock (`slow_dock_entry`), or it hits the
-  dock;
+- while the ball is below the dock's rim near the dock, the bar's centre (`slow_dock_entry`) or the ball (video) moves
+  faster than 50 mm/s, or the ball strikes the dock;
 - a state is missing or out of order, or state 5 is not complete by the deadline.

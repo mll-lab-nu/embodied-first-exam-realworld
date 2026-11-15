@@ -15,10 +15,10 @@
       "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm (panda-1), for the operator"},
       "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
     "tray": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
-      "mass_g": {"type": "number", "minimum": 180, "maximum": 320, "x-unit": "g", "x-prompt": true, "description": "mass of the tray with its two tabs (measured)"}}},
+      "mass_g": {"type": "number", "minimum": 190, "maximum": 310, "x-unit": "g", "x-prompt": true, "description": "mass of the tray with its two tabs (measured)"}}},
     "ball": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "mass_g", "source"], "properties": {
       "diameter_mm": {"type": "number", "minimum": 32, "maximum": 40, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
-      "mass_g": {"type": "number", "minimum": 25, "maximum": 45, "x-unit": "g", "x-prompt": true, "description": "ball mass (measured)"},
+      "mass_g": {"type": "number", "minimum": 28, "maximum": 42, "x-unit": "g", "x-prompt": true, "description": "ball mass (measured)"},
       "source": {"type": "string", "maxLength": 120, "description": "how the ball is made or bought"}}},
     "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
       "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}

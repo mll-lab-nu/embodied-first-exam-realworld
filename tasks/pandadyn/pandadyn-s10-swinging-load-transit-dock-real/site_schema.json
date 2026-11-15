@@ -14,11 +14,11 @@
       "home_pose": {"type": "string", "maxLength": 120, "description": "start pose, for the operator"},
       "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
     "carrier": {"type": "object", "additionalProperties": false, "required": ["bar_mass_g"], "properties": {
-      "bar_mass_g": {"type": "number", "minimum": 40, "maximum": 80, "x-unit": "g", "x-prompt": true, "description": "mass of the carrier bar with its hinge lugs, without the pendulum (measured)"}}},
+      "bar_mass_g": {"type": "number", "minimum": 40, "maximum": 70, "x-unit": "g", "x-prompt": true, "description": "mass of the carrier bar with its hinge lugs, without the pendulum (measured)"}}},
     "pendulum": {"type": "object", "additionalProperties": false, "required": ["length_mm", "ball_diameter_mm", "mass_g"], "properties": {
       "length_mm": {"type": "number", "minimum": 120, "maximum": 180, "x-unit": "mm", "x-prompt": true, "description": "hinge axle to ball centre (measured)"},
       "ball_diameter_mm": {"type": "number", "minimum": 38, "maximum": 50, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
-      "mass_g": {"type": "number", "minimum": 45, "maximum": 80, "x-unit": "g", "x-prompt": true, "description": "mass of rod + ball (measured)"}}},
+      "mass_g": {"type": "number", "minimum": 45, "maximum": 75, "x-unit": "g", "x-prompt": true, "description": "mass of rod + ball (measured)"}}},
     "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
       "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
   },

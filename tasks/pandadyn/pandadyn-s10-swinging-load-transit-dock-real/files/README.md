@@ -14,7 +14,12 @@
 | `stl/obstacle.stl` | obstacle, 80 × 120 × 110, hollow shell with 3 mm walls, open bottom | made for this task |
 | `stl/dock.stl` | dock: open box, inside 104 × 100, walls 5, floor top 15 and rim 70 above the table | made for this task |
 | `tools/s10_record_check.py` | judging tool: checks the robot's own record of the judged attempt (waypoints A and B, braking at B, bar floor, slow dock entry, final position, 25 s deadline) | made for this task |
+| `spec_reference.json` | an example `/spec` of a Panda driver for this task: the Panda's joint limits, speed limits about half the maker's (SOP section 2), `tcp_pose` in the state, the two cameras at the SOP's positions with the nominal intrinsics of a RealSense D435 colour stream at 640 × 480. Used only to generate the repository's `instruction.md`; a lab's own `/spec` replaces it | made for this task |
 
-Every STL is in mm and already turned the way it lies on the print bed. The simulation image shows the Franka Panda
-model shipped with [ManiSkill 3](https://github.com/haosulab/ManiSkill) (Apache License 2.0), rendered in the Panda
-Dynamic Scenes environment. Everything else in this folder is made for this task and under this repository's MIT licence.
+Every STL is in mm and already turned the way it lies on the print bed.
+
+**Sources and licences**
+- Files marked "made for this task" are under this repository's MIT licence. Their positions and sizes follow the
+  simulation task, Panda Dynamic Scenes S10, a suite of the Embodied First Exam (MIT licence).
+- `images/scene_simulation.jpg` is rendered from that simulation task. It shows the Franka Panda model shipped with
+  [ManiSkill 3](https://github.com/haosulab/ManiSkill) (Apache License 2.0).

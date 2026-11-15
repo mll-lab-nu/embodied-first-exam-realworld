@@ -13,7 +13,12 @@
 | `images/scene_simulation.jpg` | the scene in simulation at its start | rendered from the Panda Dynamic Scenes D04 environment (Embodied First Exam) |
 | `print/layout_sheet_A1_1to1.pdf` | the A1 layout sheet, printed at 100 %, with the origin cross, the basin riser outline, the projections of the forks, tray, waypoints and exit, and the directions to the two arm bases | made for this task |
 | `tools/d04_record_check.py` | judging tool: the tray point's path computed from the two arms' recorded TCP poses, checked against the task's geometry | made for this task |
+| `spec_reference.json` | an example `/spec` of a two-Panda driver for this task: the Panda's joint limits, speed limits about half the maker's (SOP section 2), both hands' `tcp_pose` in the state, the two cameras at the SOP's positions with the nominal intrinsics of a RealSense D435 colour stream at 640 × 480. Used only to generate the repository's `instruction.md`; a lab's own `/spec` replaces it | made for this task |
 
-The simulation image shows the Franka Panda model shipped with [ManiSkill 3](https://github.com/haosulab/ManiSkill)
-(Apache License 2.0), rendered in the Panda Dynamic Scenes environment. Everything else in this folder is under this
-repository's MIT licence.
+Every STL is in mm, one closed solid; how to orient it on the print bed is in `BUILD.md`.
+
+**Sources and licences**
+- Files marked "made for this task" are under this repository's MIT licence. Their positions and sizes follow the
+  simulation task, Panda Dynamic Scenes D04, a suite of the Embodied First Exam (MIT licence).
+- `images/scene_simulation.jpg` is rendered from that simulation task. It shows the Franka Panda model shipped with
+  [ManiSkill 3](https://github.com/haosulab/ManiSkill) (Apache License 2.0).

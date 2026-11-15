@@ -5,7 +5,7 @@
 | Simulation task | `pandadyn-d04-shared-tray-transport-discharge-i00-standard` (Panda Dynamic Scenes D04, `SharedTrayTransportDischarge`) |
 | Reference robot | two Franka Emika Pandas (FER), each holding a 3D-printed support fork in its Franka Hand |
 | Execution | wait (`/submit` returns when the motion is done); the ball keeps moving between calls |
-| Status | draft: operator SOP only; the AI's prompt (`template/task.md`, `instruction.md`) and the Harbor configuration (`task.toml`, `environment/`, `tests/`) come next |
+| Status | draft |
 
 ## Task
 
@@ -30,6 +30,11 @@ ever going below 170 mm.
   from the first motion.
 - The ball's states are judged on video; the tray's path (waypoints, exit point, floor) is checked from the robots' own
   record, where the tray's centre is the midpoint of the two forks.
+- Grippers: in the simulation each fork is fixed to its hand and the action has 16 values (two grippers included).
+  Here each Franka Hand clamps its fork for the whole trial, and the action is the 14 arm joints.
+- Resets: 3, as in the simulation, but a person rebuilds the scene while the AI's clock keeps running. On `/reset` both
+  arms drive straight home, so the AI is told to bring the forks back near their start positions first.
+- Speed: the joint speed limits in `/spec` are about half the Panda's maximum (the simulation's servo allows 65 %).
 
 ## AI settings
 
@@ -57,7 +62,7 @@ ranges and the reference values: [sites/reference.md](sites/reference.md). Every
 
 [SOP.md](SOP.md):
 1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, setting the scene
-2. [Robot](SOP.md#2-robot): any two 7-joint Franka arms that meet the requirements; their cameras
+2. [Robot](SOP.md#2-robot): any two 7-joint Franka arms that meet the requirements; safety limits; their cameras
 3. [Objects](SOP.md#3-objects): forks, tray, ball, basin, table, layout sheet
 4. [Success](SOP.md#4-success): the judges' cameras, the record check, 5 states in order, failures
 
@@ -65,9 +70,17 @@ ranges and the reference values: [sites/reference.md](sites/reference.md). Every
 
 | File | Content |
 |---|---|
-| `template/SOP.md` | template of the operator SOP |
+| `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
 | `sites/` | site tables: `reference.md`, and one per lab |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md` | the reference site's SOP, **generated, never edited by hand**; each lab generates its own with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with `files/spec_reference.json`); each lab generates its own with `scripts/make_task.py` |
 | `service.json` | task settings read by the robot service |
-| `files/` | layout drawing, print file, 3D-print models, build instructions, the record check ([files/README.md](files/README.md): content and sources) |
+| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
+| `files/` | layout drawing, print file, 3D-print models, build instructions, the record check, a reference `/spec` ([files/README.md](files/README.md): content and sources) |
+
+The repository's `SOP.md` and `instruction.md` are generated with:
+
+```bash
+T=tasks/pandadyn/pandadyn-d04-shared-tray-transport-discharge-real
+python3 scripts/make_task.py $T --site $T/sites/reference.md --spec $T/files/spec_reference.json --in-place
+```
