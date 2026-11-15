@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "robodojo-arrange-largest-number-real: the site slots",
+  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "digits", "mats", "head_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-arx-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "digits": {"type": "object", "additionalProperties": false, "required": ["height_mm", "thickness_mm", "colour", "source"], "properties": {
+      "height_mm": {"type": "number", "minimum": 45, "maximum": 56, "x-unit": "mm", "x-prompt": true, "description": "numeral height (of the 8, the tallest)"},
+      "thickness_mm": {"type": "number", "minimum": 12, "maximum": 18, "x-unit": "mm", "x-prompt": true, "description": "numeral thickness"},
+      "colour": {"type": "string", "maxLength": 20, "x-prompt": true, "description": "colour of the numerals, e.g. blue"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the numerals are made or bought"}}},
+    "mats": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "thickness_mm", "spacing_mm", "colour", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 76, "maximum": 86, "x-unit": "mm", "x-prompt": true, "description": "mat diameter"},
+      "thickness_mm": {"type": "number", "minimum": 3, "maximum": 8, "x-unit": "mm", "x-prompt": true, "description": "mat thickness"},
+      "spacing_mm": {"type": "number", "minimum": 83, "maximum": 89, "x-unit": "mm", "x-prompt": true, "description": "mat spacing, centre to centre"},
+      "colour": {"type": "string", "maxLength": 20, "x-prompt": true, "description": "colour of the mats, e.g. light wood"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the mats are made or bought"}}},
+    "head_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "head camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "head camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 20, "maximum": 75, "x-unit": "°", "description": "head camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "mats.spacing_mm - mats.diameter_mm >= 3", "message": "two neighbouring mats stand at least 3 mm apart"}
+  ]
+}
