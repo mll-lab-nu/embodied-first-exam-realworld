@@ -19,8 +19,8 @@ it, let go of both plates and lift both grippers clear of them.
 
 ## Scene
 Directions: left/right = world −x/+x; front = +y, away from the arms.
-- **Plates**: rigid, printed plastic, 9 mm thick. Gold: 209.3 × 90.0 mm, 120 g. Silver:
-  207.0 × 78.0 mm, 80 g. They start interlocked in front of the arms, just right of the
+- **Plates**: rigid, printed plastic, 9 mm thick. Gold: 209.3 × 90.0 mm, about 120 g. Silver:
+  207.0 × 78.0 mm, about 80 g. They start interlocked in front of the arms, just right of the
   middle of the table, their long sides running front to back: the gold plate nearer the arms, the silver plate farther
   out. Where they rest on each other they are tilted, the gold plate by about 17° and the silver by about 24°.
 - **Taking them apart**: the silver plate comes out of the gold one along one route only: stand it on its edge, turn it

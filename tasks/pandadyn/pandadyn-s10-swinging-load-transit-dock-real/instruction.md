@@ -35,9 +35,9 @@ z up; z = 0 at the table top). `/spec` and `state` use metres.
   about 30 mm above the bar. The fingers close along y and start 40 mm apart: lowered 50 mm, they are around the 30 mm
   wide bar. The gripper value is the opening between the fingers; a target narrower than the bar grips it with a
   steady force.
-- **Carrier**: a blue-grey bar, 120 × 30 × 18 mm, 55 g, its long side along x; a black line on
+- **Carrier**: a blue-grey bar, 120 × 30 × 18 mm, about 55 g, its long side along x; a black line on
   both side faces marks its centre. The hinge axle runs along y, 12 mm below the bar's centre. The pendulum,
-  60 g, is a grey 12 mm square rod ending in an orange ball 44 mm across;
+  about 60 g, is a grey 12 mm square rod ending in an orange ball 44 mm across;
   the ball's centre is 150 mm below the hinge. It swings freely, only along the bar's length.
   The carrier is fixed to nothing: if the fingers let go, it falls.
 - **Ledges**: two thin ledges, tops at z = 351, under the bar's two ends (x −87 to −79 and 19 to 27, y −222 to

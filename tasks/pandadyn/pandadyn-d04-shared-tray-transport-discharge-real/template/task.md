@@ -37,12 +37,12 @@ arm's left; z up; z = 0 at the table top). `/spec` and `state` use metres.
   position + R · (0.12, 0, 0.04) m, where R is the rotation of the TCP quaternion. At the start the fork points are at
   (−75, 0, 220) and (215, 0, 218), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
   slightly towards +x.
-- **Tray**: blue, {{ tray.mass_g }} g, inside 200 (x) × 240 (y) mm, walls 5 mm, rim 9 mm above its floor; a 90 mm
+- **Tray**: blue, about {{ tray.mass_g }} g, inside 200 (x) × 240 (y) mm, walls 5 mm, rim 9 mm above its floor; a 90 mm
   circle is drawn on the floor around its centre. A tab, 60 mm wide and 8 mm thick, sticks out 44 mm from the middle
   of each 240 mm side, its bottom 4 mm below the tray floor's top. Each tab lies loose in one cradle. The tray's centre
   (the centre of its floor's top surface) is the midpoint of the two fork points, 4 mm higher; at the start it is at
   (70, 0, 223).
-- **Ball**: orange, {{ ball.diameter_mm }} mm, {{ ball.mass_g }} g. At the start it lies on the tray floor against the
+- **Ball**: orange, {{ ball.diameter_mm }} mm, about {{ ball.mass_g }} g. At the start it lies on the tray floor against the
   middle of the +x wall (the right arm's side), leaning on the rim's top edge, its centre at about
   ({{ 170 - (9 * ball.diameter_mm - 81) ** 0.5 }}, 0, {{ 223 + ball.diameter_mm / 2 }}).
 - **Basin**: a blue open box on a riser, inside x 195 to 405 and y 80 to 280 (centre (300, 180)), inner floor top at

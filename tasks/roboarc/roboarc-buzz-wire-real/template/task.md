@@ -28,7 +28,7 @@ Directions: left/right = world −x/+x; front = +y, away from the arms.
   bends has its centre line 157.5 mm above the deck top. The wire is fixed.
 - **Wand**: a closed ring of {{ wand.loop_wire_mm }} mm brass wire, {{ 2 * wand.loop_radius_mm }} mm across its centre line, on a
   short straight stem pointing away from the ring's centre, with a wooden handle 45 mm long, 16 mm tall and 9.8 mm
-  thick that spans 31–76 mm from the ring's centre. It weighs {{ wand.mass_g }} g; a thin flexible lead runs from the
+  thick that spans 31–76 mm from the ring's centre. It weighs about {{ wand.mass_g }} g; a thin flexible lead runs from the
   handle's far end up out of view (part of the touch detector). At the start the wand lies on the deck with its ring
   around the start block, the handle pointing forward and to the left.
 - The ring cannot come off the wire. Centred on the wire, it clears it by about 12.6 mm on every side.

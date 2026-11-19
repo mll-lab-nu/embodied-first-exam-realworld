@@ -101,7 +101,7 @@ Build them per `files/BUILD.md`; the 3D-print files are in `files/stl/`.
 | Object | Quantity | Specification | How to make / buy |
 |---|---|---|---|
 | Support forks | 2 | open cradle, inside 70 × 70 mm, 5 mm floor, 18 mm walls on three sides; grip block 120 mm behind the cradle's centre and 40 mm above its floor; at most 200 g each | PETG/PLA print of `files/stl/support_fork.stl` |
-| Tray | 1 | matte blue, inside 200 × 240 mm, rim 9 mm, floor 5 mm, a 90 mm circle marked on its floor around the centre; two tabs, 60 mm wide and 8 mm thick, sticking out 44 mm beyond the walls from the middle of the 240 mm sides; 250 g with the tabs | prints of `files/stl/tray_body.stl` and 2 × `files/stl/tray_tab.stl`, joined with 4 M3 screws |
+| Tray | 1 | matte blue, inside 200 × 240 mm, rim 9 mm, floor 5 mm, a 90 mm circle marked on its floor around the centre; two tabs, 60 mm wide and 8 mm thick, sticking out 44 mm beyond the walls from the middle of the 240 mm sides; 250 ± 10 g with the tabs | prints of `files/stl/tray_body.stl` and 2 × `files/stl/tray_tab.stl`, joined with 4 M3 screws |
 | Ball | 1 (+1 spare) | matte orange, 36 mm, 30 ± 2 g, not bouncy | PLA print of `files/stl/ball_36mm.stl` at 100 % infill, matte orange; or a bought ball of the same size and mass |
 | Basin | 1 | open box, inside 210 × 200 × 80 mm deep, matte blue, on a riser so that its inner floor's top is 80 mm above the table; fixed to the table | prints of `files/stl/basin.stl` and `files/stl/basin_riser.stl` |
 | Table | 1 | flat and rigid, at least 1240 × 960 mm, covering x −540 to 700 and y −480 to 480 (as in the simulation), its top level with both arms' base frames (±2 mm); matte light grey or white | lab's own |

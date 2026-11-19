@@ -106,8 +106,9 @@ On the table
     351 ± 1 mm for both. Put the spirit level on the bar while it rests on the ledges: the bubble is centred.
     Too low: put a thin shim under that post (loosen the base screw first). Too high: file the post's bottom end.
 
-(b) **Masses** (kitchen scale): bar with its screw and nut 55 ± 15 g (40–70 g); rod + ball with both bearings, glue
-    cured, 60 ± 15 g (45–75 g). Reprint with different infill if not.
+(b) **Masses** (kitchen scale): bar with its screw and nut 55 ± 5 g (50–60 g); rod + ball with both bearings, glue
+    cured, 60 ± 5 g (55–65 g). The slicer weights of section 2 give about 52–57 g and 59–62 g. If not, reprint the
+    bar or the ball with the infill changed: 10 % of infill is about 5 g on the bar and 4 g on the ball.
 
 (c) **Free swing.** Put the carrier on the ledges and hold the bar still (a 500 g weight on it, or press both ends
     down with two fingers). Hold a ruler behind the ball, pull the ball 40 mm to one side along x, and let it go
