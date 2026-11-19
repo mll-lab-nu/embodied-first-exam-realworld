@@ -16,13 +16,13 @@ a ball) hanging from a hinge under the bar's centre. At the start the pendulum h
 5. Lower the carrier slowly until the ball rests on the floor of a small open box (the dock), near its centre, with
    the pendulum settled and the bar still gripped.
 
-All five must be done within **25 s of the robot's first motion**. This is real time: the world does not wait between
+All five must be done within **30 s of the robot's first motion**. This is real time: the world does not wait between
 your calls, and a moving pendulum keeps swinging while you think. Run the whole sequence from one program, without long
 pauses between calls. A step takes at least one control period of real time, often a little more (the robot service also
-records every step), so time the 25 s with a clock, not by counting steps, and keep a margin.
+records every step), so time the 30 s with a clock, not by counting steps, and keep a margin.
 
 You get up to four attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged,
-and its 25 s start at its own first motion (the arm's or the gripper's). On `/reset` the robot moves to its start pose
+and its 30 s start at its own first motion (the arm's or the gripper's). On `/reset` the robot moves to its start pose
 with all joints together, on a straight line in joint space at half the speed limits, with no regard for obstacles, and
 the gripper opens to 40 mm on the way, so anything it holds falls; if the safe area (`## Scene`) stops that move, the
 whole trial is void. Before you call it, lower the carrier until the ball rests on the dock floor or on the table, open
@@ -73,7 +73,7 @@ The judges look for these five states, in this order, with the bar gripped in al
 | 5 | the ball rests on the dock floor: the bar's centre within 3 mm of z = {{ 15 + pendulum.ball_diameter_mm / 2 + pendulum.length_mm + 12 }} and within 35 mm of the dock's centre (horizontally); settled; for 1 s |
 
 The cameras cannot see the ball touch the dock floor, so state 5's height is judged from the robot's record. The task
-succeeds when state 5 is complete within 25 s of the first motion. What the robot does after that is not judged, but
+succeeds when state 5 is complete within 30 s of the first motion. What the robot does after that is not judged, but
 hold state 5 for at least 1 s before you call `/finish`, open the gripper or lift.
 
 - **Failure**:
@@ -84,7 +84,7 @@ hold state 5 for at least 1 s before you call `/finish`, open the gripper or lif
   - near the dock (the ball's lowest point below the rim, its centre within {{ 57 + pendulum.ball_diameter_mm / 2 }} mm in x
     and {{ 55 + pendulum.ball_diameter_mm / 2 }} mm in y of the dock's centre), the bar's centre or the ball moves faster than
     50 mm/s;
-  - a state is missing or out of order, or state 5 is not complete within 25 s of the first motion;
+  - a state is missing or out of order, or state 5 is not complete within 30 s of the first motion;
   - your motion triggers a protective stop.
 
 The judges decide from the recordings after the episode. During the episode there is no success signal.

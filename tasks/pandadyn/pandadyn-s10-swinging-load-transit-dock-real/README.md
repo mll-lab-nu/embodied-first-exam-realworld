@@ -20,13 +20,13 @@ AI must:
 5. lower it slowly (the ball below 50 mm/s near the dock) until the ball rests on the floor of a small open box (the
    dock), within 35 mm of its centre, settled, the bar still gripped;
 
-all within 25 s of the robot's first motion.
+all within 30 s of the robot's first motion.
 
 **Differences from the simulation task**
 - In the simulation the pendulum is released from 0.25 rad at the start, so it is already swinging. In the real scene
   it hangs still: a real swing would die out while the AI is still writing its program, and no fixed holder can release
   it without standing in the ball's path. The swing comes from the robot's own motion, mainly from the stop at B.
-- The real world does not pause between the AI's calls, so the simulation's 25 s horizon becomes 25 s of real time
+- The real world does not pause between the AI's calls, so the simulation's 25 s horizon becomes 30 s of real time
   from the first motion.
 - "Settled" is judged on video, in the side camera W1: the rod within ±2° of hanging straight down (the ball within
   ±5 mm) for 1 s (simulation: hinge angle below 0.07 rad and rate below 0.18 rad/s for 0.35 s or 0.5 s, about ±3–4 mm
@@ -36,7 +36,7 @@ all within 25 s of the robot's first motion.
 - The start pose is 50 mm higher, with the fingers 40 mm apart (simulation: the fingers around the bar, 32 mm apart).
   A person cannot set the carrier between the open fingers: along x, the only open way between them, its lugs and rod
   hit the ledges, and from below the bar does not fit between the ledges. So the operator slides it in under the
-  fingers from +y, and the AI first lowers the hand onto the bar (about 0.5 s of the 25 s). It must close the gripper
+  fingers from +y, and the AI first lowers the hand onto the bar (about 0.5 s of the 30 s). It must close the gripper
   with the TCP at the bar's centre (±2 mm), because the record's TCP stands for the bar's centre (the record check's
   `grip_height`).
 - State 1 asks for the carrier to be lifted off the ledges (simulation: gripped and settled).

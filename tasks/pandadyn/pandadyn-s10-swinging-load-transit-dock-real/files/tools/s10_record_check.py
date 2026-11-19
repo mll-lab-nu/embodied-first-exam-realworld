@@ -23,7 +23,7 @@ Input: a trial folder written by the robot service (robot_service/service.py):
 Times:
   first_motion    the first row where the TCP is more than 2 mm from the attempt's first row, or the gripper opening
                   differs by more than 1 mm from its value there (the TCP alone without a "gripper" column)
-  deadline        first_motion + 25 s (state 5 must be complete by then)
+  deadline        first_motion + 30 s (state 5 must be complete by then)
   t_success       state 5 complete, as far as the record shows: after the end of braked_at_B's 0.2 s hold, the first
                   interval of at least 1 s with the TCP's horizontal distance to the dock centre (70, 190) <= 35 and
                   |dz| <= 3, dz = TCP z - the resting height 15 + ball/2 + length + 12 = 199 (the ball on the dock floor;
@@ -89,7 +89,7 @@ BAR_Z, BAR_W, GRIP_SHUT_MM, GRIP_DZ = 360.0, 30.0, 1.5, 2.0   # bar centre on th
 DOCK_XY, DOCK_HALF, DOCK_RIM_Z, DOCK_FLOOR_Z = np.array([70.0, 190.0]), (57.0, 55.0), 70.0, 15.0  # outer half-sizes
 HINGE_MM = 12.0                          # hinge axis below the bar centre
 DOCK_SPEED, DOCK_R, DOCK_DZ, DOCK_HOLD_S = 50.0, 35.0, 3.0, 1.0
-MOVED_MM, GRIP_MOVED_MM, DEADLINE_S, WINDOW_S, GRID_S = 2.0, 1.0, 25.0, 0.05, 0.01
+MOVED_MM, GRIP_MOVED_MM, DEADLINE_S, WINDOW_S, GRID_S = 2.0, 1.0, 30.0, 0.05, 0.01
 EPS = 1e-6                               # s, for comparing times
 N_TCP = 7
 

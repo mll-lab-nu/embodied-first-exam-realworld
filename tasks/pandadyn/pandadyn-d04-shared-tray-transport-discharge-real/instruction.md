@@ -13,14 +13,14 @@ Working together, in this order:
 4. Move the tray to the exit point beside a basin, both forks still supporting it.
 5. Tip the ball out of the tray so that it comes to rest in the basin.
 
-All five must be done within **25 s of the robots' first motion**. This is real time: the world does not wait between
+All five must be done within **30 s of the robots' first motion**. This is real time: the world does not wait between
 your calls, and a rolling ball keeps rolling while you think. Run the whole sequence from one program, without long
 pauses between calls. A step takes at least one control period of real time, often a little more (the robot service also
-records every step), so time the 25 s with a clock, not by counting steps, and keep a margin. The ball must not leave
+records every step), so time the 30 s with a clock, not by counting steps, and keep a margin. The ball must not leave
 the tray before step 5, and the tray's centre must never go below z = 170.
 
 You get up to four attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged,
-and its 25 s start at its own first motion. On `/reset` both arms move to their start poses with all joints together, on
+and its 30 s start at its own first motion. On `/reset` both arms move to their start poses with all joints together, on
 straight lines in joint space at half the speed limits, with no regard for obstacles or for each other; if the tray is
 still on the forks it may fall, and if the safe area (`## Scene`) stops that move, the whole trial is void. Before you
 call it, bring both forks back level, near their start positions.
@@ -70,7 +70,7 @@ The judges look for these five states, in this order:
 | 4 | with shared support, the tray's centre is within 40 mm of the exit point (horizontally) |
 | 5 | the ball lies in the basin, does not touch the tray, and does not move for 1 s |
 
-The task succeeds when state 5 is complete within 25 s of the first motion. What the robots do after that is not
+The task succeeds when state 5 is complete within 30 s of the first motion. What the robots do after that is not
 judged.
 
 - **Failure**:
@@ -78,7 +78,7 @@ judged.
   - the tray falls out of a fork, or the tray's centre goes below z = 170 at any time;
   - the arms or forks touch each other; any part of a robot other than the forks touches the tray or the ball; a part
     of a robot or a fork touches the basin or the table;
-  - a state is missing or out of order, or state 5 is not complete within 25 s of the first motion;
+  - a state is missing or out of order, or state 5 is not complete within 30 s of the first motion;
   - your motion triggers a protective stop.
 
 The judges decide from the recordings after the episode. During the episode there is no success signal.

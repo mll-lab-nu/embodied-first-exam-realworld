@@ -6,7 +6,7 @@ Site: `{{ site.name }}`. This task's scene, robot, objects and success criteria.
 **The task in one paragraph.** A carrier (a short bar with a pendulum hanging under it) rests on two ledges, just under
 the open fingers of one Panda. The robot must lower its hand onto the bar, grip the bar and lift it, carry it past an
 obstacle through two points in the air, stop at the second point and cancel the swing that the stop causes, then lower
-it slowly until the pendulum's ball rests in a small box (the dock), all within 25 s of its first motion. The ball must
+it slowly until the pendulum's ball rests in a small box (the dock), all within 30 s of its first motion. The ball must
 hang still whenever the task says "settled".
 
 ## 1. Scene
@@ -119,7 +119,7 @@ centre is the TCP:
 python3 files/tools/s10_record_check.py <trial folder> --length-mm {{ pendulum.length_mm }} --ball-mm {{ pendulum.ball_diameter_mm }}
 ```
 
-It prints the robot's first motion (the arm's or the gripper's), the **deadline** (first motion + 25 s, also as a frame
+It prints the robot's first motion (the arm's or the gripper's), the **deadline** (first motion + 30 s, also as a frame
 number in each recording), the end of the judged part (`judged_until`: state 5 complete as far as the record shows, or
 the deadline), and whether each of its checks holds. It judges nothing after `judged_until`.
 
