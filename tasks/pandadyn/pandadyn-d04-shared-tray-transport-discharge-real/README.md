@@ -63,7 +63,7 @@ without it. The control rate is 100 Hz, as in the simulation.
 
 ## Site
 
-The scene's values (arm model, ball size and mass within limits, measured tray mass, camera model):
+The scene's values (arm model, ball size and mass, tray mass, camera model):
 [sites/reference.md](sites/reference.md), filled into `SOP.md` and `instruction.md`. Every lab builds the same scene.
 
 ## Operator procedure

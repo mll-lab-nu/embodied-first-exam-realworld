@@ -41,7 +41,7 @@ What the parts make:
 | Double-sided tape (strong, thin) | 1 roll | riser to table, basin to riser |
 | Masking tape | 1 roll | layout sheet to table |
 | Black permanent marker, fine | 1 | fill the engraved circle |
-| Optional: rubber or plastic ball, Ø 36, 35 ± 7 g, matte orange, not a bouncy super-ball | 1 | instead of the printed ball |
+| Optional: rubber or plastic ball, Ø and mass as in the site table (± 0.5, ± 2 g), matte orange, not a bouncy super-ball | 1 | instead of the printed ball |
 
 Tools: kitchen scale (1 g), steel rule, calipers, digital angle gauge or spirit level (1°), 3.3 mm drill bit (to clean
 holes).
