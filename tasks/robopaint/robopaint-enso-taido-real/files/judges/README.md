@@ -1,8 +1,8 @@
-# Judges' material: never on the AI host
+# Judges' material: never in the AI container
 
-Everything in this folder is for the judges and the evaluator only. **Never copy it to the AI host or into the AI
-container.** `scripts/make_task.py --out` leaves this folder out of a lab's runnable task, and the AI container is
-built from `environment/` only.
+Everything in this folder is for the judges and the evaluator only. **Never copy it into the AI container.**
+`scripts/make_task.py --out` leaves this folder out of the task a trial runs, and the AI container is built from
+`environment/` only.
 
 | File | Content |
 |---|---|

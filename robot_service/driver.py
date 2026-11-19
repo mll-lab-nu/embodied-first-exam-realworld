@@ -1,4 +1,7 @@
-"""The driver: the only code a lab writes to connect its robot to the robot service.
+"""The driver contract: the only code a lab writes to connect its robot to the robot service.
+
+A lab fills in my_robot.py (a subclass of Driver with every method to write marked TODO); fake_driver.py is a working
+example. `python3 robot_service/service.py --check` checks a driver against this contract.
 
 The robot service (service.py) does everything else: the agent API on port 8000, step counting, limits, recording, the
 operator console, messages, the trial buttons and the records. It talks to the robot only through these methods.

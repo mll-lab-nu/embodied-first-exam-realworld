@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """Make a runnable real-robot task from three layers (docs/protocol/task_template.md):
 
-  task   tasks/<b>/<task>/template/{task.md,SOP.md}   the same for every lab: goal, success, procedure
-  site   tasks/<b>/<task>/sites/<lab>.md               one lab's scene: a table of the slots of site_schema.json
-  robot  the robot service's /spec                     joints, cameras, API (automatic)
+  task    tasks/<b>/<task>/template/{task.md,SOP.md}   goal, success, procedure
+  values  tasks/<b>/<task>/sites/reference.md          the scene's numbers, checked against site_schema.json
+  robot   the robot service's /spec                    joints, cameras, API (automatic)
 
-  make_task.py TASK --new-site sites/<lab>.md                 a site form for a lab, filled with the reference values
-  make_task.py TASK --site S                                  check the site file only
-  make_task.py TASK --site S --spec SPEC|--spec-url URL --out DIR
-                                                              a Harbor task for that lab: instruction.md, SOP.md, the
-                                                              robot PC in the allowlist, the site and /spec recorded
-  make_task.py ... --out DIR --test-agent                     the same, plus the scripted test agent as solution/, for
-                                                              a dry run without a model: harbor run -p DIR -a oracle
-  make_task.py TASK --site sites/reference.md --spec testbed/spec.json --in-place | --check
-                                                              the task folder's own SOP.md and instruction.md
+Every lab runs the same task: one SOP, the same values. A lab never runs this; scripts/run_trial.py does, and the
+task's author after editing a template or the values.
 
-Templates: {{ expr }} where expr reads the site file, e.g. {{ blocks.spacing_mm / 10 }}. Standard library only.
+  make_task.py TASK --spec-url URL --out DIR [--test-agent]   a Harbor task for one robot: instruction.md from the
+                                                              robot's /spec, the robot PC in the allowlist, /spec
+                                                              recorded; --test-agent adds the scripted test agent as
+                                                              solution/ (harbor run -a oracle: a dry run without a model)
+  make_task.py TASK --spec SPEC --in-place | --check          the task folder's own SOP.md and instruction.md, from a
+                                                              reference /spec (scripts/check_repo.sh names it)
+
+Templates: {{ expr }} where expr reads the values, e.g. {{ blocks.spacing_mm / 10 }}. Standard library only.
 """
 import argparse, hashlib, json, os, re, shutil, sys, tomllib, urllib.parse, urllib.request
 
@@ -78,16 +78,8 @@ def leaves(sch, path=""):
         yield from (leaves(v, key) if v.get("type") == "object" else [(key, v)])
 
 
-def show(v):
-    if isinstance(v, list):
-        return ", ".join(show(x) for x in v)
-    if isinstance(v, float) and v == int(v):
-        v = int(v)
-    return str(v).replace("-", "−") if isinstance(v, (int, float)) else str(v)
-
-
 def read_site(path, sch):
-    """The table of sites/<lab>.md -> nested dict, values typed by the schema. Rows: | `key` | value | ... |"""
+    """The table of sites/reference.md -> nested dict, values typed by the schema. Rows: | `key` | value | ... |"""
     flat, types, errs = {}, dict(leaves(sch)), []
     for line in open(path, encoding="utf-8"):
         m = re.match(r"\s*\|\s*`([\w.]+)`\s*\|([^|]*)\|", line)
@@ -96,56 +88,29 @@ def read_site(path, sch):
         key, raw = m.group(1), m.group(2).strip()
         if raw == "":
             continue                                        # empty = not given (fine for optional slots)
-        t = types.get(key, {})
         try:
-            num = lambda x: (lambda f: int(f) if f == int(f) else f)(float(x.strip().replace("−", "-")))
-            flat[key] = ([num(x) for x in raw.split(",")] if t.get("type") == "array" else
-                         num(raw) if t.get("type") in ("number", "integer") else raw)
+            flat[key] = typed(raw, types.get(key, {}))
         except ValueError:
             errs.append(f"{key}: '{raw}' is not a number")
     site = {}
     for key, v in flat.items():
-        d = site
-        for k in key.split(".")[:-1]:
-            d = d.setdefault(k, {})
-        d[key.split(".")[-1]] = v
+        put(site, key, v)
     return site, errs
 
 
-def site_form(sch, site, name):
-    """sites/<lab>.md: one row per slot; the lab edits the value column only."""
-    rows = []
-    for key, t in leaves(sch):
-        v = ns(site)
-        for k in key.split("."):
-            v = (v or {}).get(k)
-        unit = t.get("x-unit", "")
-        sp = "" if unit in ("", "°") else " "
-        rng = (f"{show(t['minimum'])} ~ {show(t['maximum'])}{sp}{unit}" if "minimum" in t else
-               f"{t['minItems']} numbers, {unit}" if t.get("type") == "array" else
-               f"text, ≤ {t['maxLength']} characters" if "maxLength" in t else "")
-        need = "" if key.split(".")[-1] in leaf_required(sch, key) else " (may be empty)"
-        rows.append(f"| `{key}` | {'' if v is None else show(v)} | {'★ ' if t.get('x-prompt') else ''}{t.get('description', '')}{need} | {rng} |")
-    checks = "\n".join(f"- {c['message']}" for c in sch.get("x-checks", []))
-    return f"""# Site: {name}
-
-Edit only the "value" column. Slots marked ★ go into the AI's prompt. Units are in the "allowed" column; the
-coordinate frame is in section 1 of the task SOP.
-Check: `python3 scripts/make_task.py <task folder> --site <this file>`
-
-| slot | value | description | allowed |
-|---|---|---|---|
-{chr(10).join(rows)}
-
-Also required:
-{checks}
-"""
+def typed(raw, t):
+    """A table value, typed by its slot's schema; ValueError if a number is not one."""
+    num = lambda x: (lambda f: int(f) if f == int(f) else f)(float(x.strip().replace("−", "-")))
+    return ([num(x) for x in raw.split(",")] if t.get("type") == "array" else
+            num(raw) if t.get("type") in ("number", "integer") else raw)
 
 
-def leaf_required(sch, key):
+def put(site, key, v):
+    """Set a dotted slot."""
+    d = site
     for k in key.split(".")[:-1]:
-        sch = sch["properties"][k]
-    return sch.get("required", [])
+        d = d.setdefault(k, {})
+    d[key.split(".")[-1]] = v
 
 
 def render(text, site):
@@ -323,29 +288,19 @@ def with_task_settings(spec, task):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("task"); ap.add_argument("--site"); ap.add_argument("--new-site")
+    ap.add_argument("task"); ap.add_argument("--site", help=argparse.SUPPRESS)   # default: the task's sites/reference.md
     ap.add_argument("--spec"); ap.add_argument("--spec-url")
-    g = ap.add_mutually_exclusive_group(); g.add_argument("--out"); g.add_argument("--in-place", action="store_true")
-    g.add_argument("--check", action="store_true")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--out"); g.add_argument("--in-place", action="store_true"); g.add_argument("--check", action="store_true")
     ap.add_argument("--test-agent", action="store_true",
-                    help="with --out: add testbed/test_agent.py as solution/, for a dry run with `harbor run -a oracle`")
+                    help="with --out: add agent_side/test_agent.py as solution/, for a dry run with `harbor run -a oracle`")
     a = ap.parse_args()
+    a.site = a.site or os.path.join(a.task, "sites", "reference.md")
     sch = json.load(open(os.path.join(a.task, "site_schema.json")))
-    if a.new_site:
-        if os.path.exists(a.new_site):
-            sys.exit(f"{a.new_site} exists: choose another file name")
-        ref, _ = read_site(os.path.join(a.task, "sites", "reference.md"), sch)
-        name = os.path.splitext(os.path.basename(a.new_site))[0]; ref["site"]["name"] = name
-        open(a.new_site, "w", encoding="utf-8").write(site_form(sch, ref, name))
-        return print(f"wrote {a.new_site}: the reference values; change the value column, then check it with --site")
-    if not a.site:
-        sys.exit("--site or --new-site is needed")
     site_raw = open(a.site, "rb").read(); site, errs = read_site(a.site, sch)
     errs += check_site(a.task, site, sch)
     if errs:
-        sys.exit("site file rejected:\n  " + "\n  ".join(errs))
-    if not (a.out or a.in_place or a.check):
-        return print(f"{a.site}: ok")
+        sys.exit(f"{a.site} rejected:\n  " + "\n  ".join(errs))
     if not (a.spec or a.spec_url):
         sys.exit("--spec or --spec-url is needed")
     try:
@@ -364,7 +319,7 @@ def main():
         for f, t in files.items():
             open(os.path.join(a.task, f), "w").write(t)
         return print(f"wrote {', '.join(files)} in {a.task}")
-    # a deployment: the task folder for one lab, ready for `harbor run -p`
+    # a deployment: the task folder for one robot, ready for `harbor run -p`
     if os.path.exists(a.out):
         sys.exit(f"{a.out} exists: choose a new --out, or remove it")
     top = os.path.abspath(a.task)                # the task's own README.md stays out; files/README.md (sources, licences) goes in
@@ -384,7 +339,7 @@ def main():
     open(os.path.join(a.out, "task.toml"), "w").write(toml)
     if a.test_agent:                                         # Harbor's oracle agent runs solution/solve.sh
         sol = os.path.join(a.out, "solution"); os.makedirs(sol)
-        shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "testbed", "test_agent.py"), sol)
+        shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agent_side", "test_agent.py"), sol)
         open(os.path.join(sol, "solve.sh"), "w").write("#!/bin/bash\npython3 /solution/test_agent.py\n")
         os.chmod(os.path.join(sol, "solve.sh"), 0o755)
     print(f"{a.out}: site {site['site']['name']}, robot {spec['robot']}"

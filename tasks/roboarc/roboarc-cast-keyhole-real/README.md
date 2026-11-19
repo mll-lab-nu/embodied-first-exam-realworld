@@ -46,8 +46,8 @@ These settings are in `service.json`, read by the robot service at start.
 
 ## Site
 
-What a lab may change (robot, cameras, measured plate masses, tape width, ...), the allowed ranges and the reference
-values: [sites/reference.md](sites/reference.md). Everything else is the same in every lab.
+The scene's values (robot, cameras, measured plate masses, tape width, ...): [sites/reference.md](sites/reference.md),
+filled into `SOP.md` and `instruction.md`. Every lab builds the same scene.
 
 ## Operator procedure
 
@@ -62,9 +62,9 @@ values: [sites/reference.md](sites/reference.md). Everything else is the same in
 | File | Content |
 |---|---|
 | `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | site tables: `reference.md`, and one per lab |
+| `sites/` | `reference.md`: the scene's values |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with `files/spec_reference.json`); each lab generates its own with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with `files/spec_reference.json`); each trial's prompt is generated again from its robot's `/spec` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | layout drawing, the table template, 3D-print models, a reference `/spec` ([files/README.md](files/README.md): content and sources) |
@@ -73,5 +73,5 @@ The repository's `SOP.md` and `instruction.md` are generated with:
 
 ```bash
 T=tasks/roboarc/roboarc-cast-keyhole-real
-python3 scripts/make_task.py $T --site $T/sites/reference.md --spec $T/files/spec_reference.json --in-place
+python3 scripts/make_task.py $T --spec $T/files/spec_reference.json --in-place
 ```

@@ -1,8 +1,8 @@
 # Site: reference
 
-Edit only the "value" column. Slots marked ★ go into the AI's prompt. Units are in the "allowed" column; the
-coordinate frame is in section 1 of the task SOP.
-Check: `python3 scripts/make_task.py <task folder> --site <this file>`
+The task's values, the same for every lab; `scripts/make_task.py` fills them into `SOP.md` and `instruction.md` (slots
+marked ★ go into the AI's prompt). Units are in the "allowed" column; the coordinate frame is in section 1 of the task
+SOP. Only the task's author edits this file, then regenerates the task (docs/maintainers.md#tasks-and-checks).
 
 | slot | value | description | allowed |
 |---|---|---|---|

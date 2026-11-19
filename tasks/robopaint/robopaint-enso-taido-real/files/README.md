@@ -10,7 +10,7 @@
 | `print/brush_adapter_sketch.pdf` | dimensioned drawing of the brush adapter | made for this task |
 | `stl/brush_adapter_franka_hand_bore8.2mm.stl` | the brush adapter for the stock Franka Hand, 8.2 mm bore (for an 8 mm handle), in mm | made for this task |
 | `tools/make_adapter.py` | `python3 make_adapter.py OUT_DIR BORE_MM`: the adapter for another handle diameter (STL + sketch) | made for this task |
-| `judges/` | **judges only, never on the AI host**: the scan scorer, the stroke and path-rule tool, the graders' instance with the ring-section outlines, the reference solution ([judges/README.md](judges/README.md)) | the picture-scoring code is from Embodied First Exam (MIT); the rest made for this task |
+| `judges/` | **judges only, never in the AI container**: the scan scorer, the stroke and path-rule tool, the graders' instance with the ring-section outlines, the reference solution ([judges/README.md](judges/README.md)) | the picture-scoring code is from Embodied First Exam (MIT); the rest made for this task |
 | `NOTICE-exemplar.md` | the source and licence (public domain) of the exemplar | see below |
 
 The target picture (`../environment/target.png`, the same file as `judges/target.png`) is Taidō Sōtō's *Ensō*

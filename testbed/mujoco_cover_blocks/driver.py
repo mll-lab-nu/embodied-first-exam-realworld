@@ -81,6 +81,7 @@ class MujocoCoverBlocks(Driver):
         self._home_fk = self.fk(self.home)
         self._thread = threading.Thread(target=self._loop, name="mujoco-physics", daemon=True)
         self.images(["cam_head", "w_top"])          # warm up both GL contexts (first frame compiles ~0.4 s)
+        self._last_alive = time.monotonic()         # the watchdog counts from now, not from before the warm-up
         if start:
             self._thread.start()
 
