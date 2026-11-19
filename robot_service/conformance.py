@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Conformance test for a robot service (docs/protocol/robot_api.md). Run it from the AI host against a freshly started
-service (operator has pressed "reset done"), with the robot at its start pose and people out of reach:
+"""Conformance test for a robot service (docs/protocol/robot_api.md).
+
+`python3 robot_service/service.py --check` runs it by itself, against the lab's driver in the same process. Run it on
+its own against a service that is already up: a lab's own implementation of the API, or the robot PC seen from the AI
+host. The service must be freshly started (the operator has pressed "Reset done"), the robot at its start pose and
+people out of reach:
 
   python3 robot_service/conformance.py --url http://<robot-pc>:8000 [--finish]
 
@@ -42,9 +46,9 @@ class block:
         return False
 
 
-def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--url", required=True); ap.add_argument("--finish", action="store_true")
-    a = ap.parse_args(); U = a.url.rstrip("/")
+def run(url, finish=False):
+    """Every check against the service at url. Returns the exit code; R holds one bool per check."""
+    R.clear(); U = url.rstrip("/")
     post = lambda p, b: requests.post(U + p, json=b, timeout=120)
     done = lambda: js(post("/observe", {"seconds": 0})).get("episode", {}).get("done")
 
@@ -52,11 +56,11 @@ def main():
     try:
         r = post("/observe", {"seconds": 0})
     except requests.RequestException as e:
-        print(f"cannot reach the service at {U}: {e}"); sys.exit(2)
+        print(f"cannot reach the service at {U}: {e}"); return 2
     if r.status_code == 503:
-        print("press Reset done in the console first"); sys.exit(2)
+        print("press Reset done in the console first"); return 2
     if r.status_code == 409 or js(r).get("episode", {}).get("done") is True:
-        print("this trial already ended: start the service with a new trial id"); sys.exit(2)
+        print("this trial already ended: start the service with a new trial id"); return 2
 
     s = {}; D = 0; cam = None; q = None; hz = 1.0
     with block("/spec"):
@@ -75,7 +79,7 @@ def main():
         check("/spec names no object pose or success field", not any(w in text for w in ("object_pose", "success", "\"seed\"", "goal_pos")))
         cam = s["default_cameras"][0]
     if cam is None or not D:
-        print(f"\n{sum(R)}/{len(R)} checks passed (stopped: /spec is unusable)"); sys.exit(1)
+        print(f"\n{sum(R)}/{len(R)} checks passed (stopped: /spec is unusable)"); return 1
 
     steps0 = None
     with block("/observe"):
@@ -131,13 +135,19 @@ def main():
             r = post("/kinematics", {"ik": [0.0] * 7}); check("POST /kinematics with a malformed ik -> 400", r.status_code == 400, r.status_code)
             check("after a malformed /kinematics: episode.done still false", done() is False)
 
-    if a.finish:
+    if finish:
         with block("/finish"):
             r = post("/finish", {}); check("POST /finish 200", r.status_code == 200, r.status_code)
             check("after /finish, episode.done is true", done() is True)
             check("after /finish, /submit -> 409", post("/submit", {"actions": [q or [0.0] * D]}).status_code == 409)
             check("after /finish, /finish -> 409", post("/finish", {}).status_code == 409)
-    print(f"\n{sum(R)}/{len(R)} checks passed"); sys.exit(0 if all(R) else 1)
+    print(f"\n{sum(R)}/{len(R)} checks passed"); return 0 if all(R) else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--url", required=True); ap.add_argument("--finish", action="store_true")
+    a = ap.parse_args()
+    sys.exit(run(a.url, a.finish))
 
 
 if __name__ == "__main__":

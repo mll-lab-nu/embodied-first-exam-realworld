@@ -1,58 +1,97 @@
-"""A fake robot for testing the service without hardware: 3 joints + a gripper that move toward their targets at most
-at each joint's vmax, plain images. Also the shortest example of a driver."""
+"""A fake robot without hardware: the working example of a driver, laid out like my_robot.py.
+
+Two arms of 6 joints and a gripper, with the cameras of the RoboDojo tasks. Each joint moves toward its target at its
+speed limit, the hands' poses come from a toy model, and the cameras return plain images. Try it:
+
+    python3 robot_service/service.py --driver fake --check --task tasks/robodojo/robodojo-cover-blocks-real
+"""
 import threading, time
 import numpy as np
 from driver import Driver
 
+SIDES = ("left", "right")
+JOINTS = [f"{s}_{j}" for s in SIDES for j in ("joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "gripper")]
+LO = ([-3.1] * 6 + [0.0]) * 2                  # rad; grippers 0 = closed
+HI = ([3.1] * 6 + [1.0]) * 2                   # rad; grippers 1 = open
+VMAX = ([1.5] * 6 + [2.0]) * 2                 # rad/s; grippers: open to closed in 0.5 s
+HOME = ([0.0] * 6 + [1.0]) * 2
+WITNESS = ("w_top", "w_front")                 # the judges' cameras
+K = [[500.0, 0.0, 320.0], [0.0, 500.0, 240.0], [0.0, 0.0, 1.0]]   # intrinsics of every fake camera (640 x 480)
+
+
+def look_down(x, y, z, pitch_deg):
+    """world -> camera (3x4, OpenCV axes: x right, y down, z forward) of a camera at (x, y, z) m, facing +y, pitched down."""
+    s, c = np.sin(np.radians(pitch_deg)), np.cos(np.radians(pitch_deg))
+    R = np.array([[1.0, 0, 0], [0, -s, -c], [0, c, -s]])          # rows: the camera's x, y, z axes in the world
+    return np.c_[R, -R @ [x, y, z]].round(6).tolist()
+
 
 class FakeArm(Driver):
     def __init__(self, hz=25):
-        self.hz = hz; self.q = np.array([0.0, 0.5, 1.0, 1.0]); self.tgt = self.q.copy(); self.lk = threading.Lock()
-        self.vmax = np.array([1.5, 1.5, 1.5, 3.0]); self.qd = np.zeros(4)
-        self.last = time.time()
-        threading.Thread(target=self._loop, daemon=True).start()
+        self.hz, self.lock = hz, threading.Lock()
+        self.q = np.array(HOME); self.target = self.q.copy(); self.alive = time.monotonic()
+        threading.Thread(target=self._controller, daemon=True).start()
+
+    def _controller(self):
+        """The robot's own controller: moves toward the target; holds when command() and heartbeat() stop (watchdog)."""
+        vmax, t = np.array(VMAX), time.monotonic()
+        while True:
+            time.sleep(0.005); now = time.monotonic(); dt, t = now - t, now
+            with self.lock:
+                if now - self.alive > 0.5:
+                    self.target = self.q.copy()
+                self.q = self.q + np.clip(self.target - self.q, -vmax * dt, vmax * dt)
 
     def info(self):
-        names = ["yaw", "shoulder", "elbow", "gripper"]
-        K = [[300.0, 0, 160], [0, 300.0, 120], [0, 0, 1]]
-        return {"robot": "fake-arm", "control_hz": self.hz, "home": [0.0, 0.5, 1.0, 1.0],
-                "joints": [{"name": n, "lo": lo, "hi": hi, "vmax": v} for n, lo, hi, v in
-                           zip(names, [-2, -0.5, 0, 0], [2, 1.5, 2.5, 1], self.vmax.tolist())],
-                "cameras": {"top": {"resolution": [320, 240], "intrinsic_cv": K,
-                                    "mount": {"type": "static", "extrinsic_cv": [[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 1.5]]}}},
-                "witness_cameras": ["witness"],
-                "proprio": {"names": names + ["yaw_vel", "shoulder_vel", "elbow_vel", "gripper_vel"],
-                            "groups": {"joint_pos": [0, 4], "joint_vel": [4, 4]}},
-                "world": "x forward, y left, z up; robot base at the origin", "watchdog_s": 0.5}
-
-    def _loop(self):
-        t = time.time()
-        while True:
-            time.sleep(0.01); now = time.time(); dt, t = now - t, now
-            with self.lk:
-                if t - self.last > 0.5:
-                    self.tgt = self.q.copy()                      # watchdog: hold
-                step = np.clip(self.tgt - self.q, -self.vmax * dt, self.vmax * dt); self.q = self.q + step; self.qd = step / dt
+        wrist = lambda side: {"resolution": [640, 480], "intrinsic_cv": K, "mount": {
+            "type": "link", "link": f"{side}_link6", "extrinsic_cv": [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0.05]]}}
+        tcp = [f"{s}_link6_{c}" for s in SIDES for c in ("x", "y", "z", "qw", "qx", "qy", "qz")]
+        return {
+            "robot": "fake-two-arm",
+            "control_hz": self.hz,
+            "joints": [{"name": n, "lo": lo, "hi": hi, "vmax": v} for n, lo, hi, v in zip(JOINTS, LO, HI, VMAX)],
+            "action_units": "rad; grippers 0 = closed .. 1 = open",
+            "home": HOME,
+            "cameras": {"cam_head": {"resolution": [640, 480], "intrinsic_cv": K,
+                                     "mount": {"type": "static", "extrinsic_cv": look_down(0, -0.41, 0.543, 30)}},
+                        "cam_left_wrist": wrist("left"), "cam_right_wrist": wrist("right")},
+            "witness_cameras": list(WITNESS),
+            "proprio": {"names": JOINTS + tcp, "groups": {"joint_pos": [0, 14, "rad; grippers 0 = closed .. 1 = open"],
+                                                          "tcp_pose": [14, 14, "m + quaternion wxyz, world frame"]}},
+            "world": {"frame": "origin on the table top; x right (from the left arm to the right arm), "
+                               "y forward (away from the arms), z up", "units": {"length": "m"}, "quaternion_order": "wxyz"},
+            "watchdog_s": 0.5,
+        }
 
     def read(self):
-        with self.lk:
-            return {"q": self.q.tolist(), "proprio": self.q.tolist() + self.qd.tolist(), "fault": None}
+        with self.lock:
+            q = self.q.tolist()
+        return {"q": q, "proprio": q + self._pose("left_link6", q) + self._pose("right_link6", q), "fault": None}
 
-    def command(self, q):
-        with self.lk:
-            self.tgt = np.asarray(q, float); self.last = time.time()
+    def command(self, q_target):
+        with self.lock:
+            self.target = np.clip(np.asarray(q_target, float), LO, HI); self.alive = time.monotonic()
 
     def hold(self):
-        with self.lk:
-            self.tgt = self.q.copy()
+        with self.lock:
+            self.target = self.q.copy()
 
     def heartbeat(self):
-        with self.lk:
-            self.last = time.time()
+        with self.lock:
+            self.alive = time.monotonic()
 
     def images(self, names):
-        v = int(127 + 100 * np.tanh(self.q[0]))
-        return {n: np.full((240, 320, 3), (v, 80, 160) if n == "top" else (40, v, 40), np.uint8) for n in names}
+        with self.lock:
+            v = int(127 + 100 * np.tanh(self.q[0]))
+        return {n: np.full((540, 960, 3) if n in WITNESS else (480, 640, 3), (v, 80, 160), np.uint8) for n in names}
 
     def link_pose(self, link):
-        return [0, 0, 0, 1, 0, 0, 0]
+        with self.lock:
+            q = self.q.tolist()
+        return self._pose(link, q)
+
+    @staticmethod
+    def _pose(link, q):
+        """Toy kinematics: the hand moves 0.1 m per rad of joints 1, 2, 3 along x, y, z, pointing down."""
+        side = link.split("_")[0]; j = q[0:3] if side == "left" else q[7:10]
+        return [(-0.3 if side == "left" else 0.3) + 0.1 * j[0], -0.1 + 0.1 * j[1], 0.2 + 0.1 * j[2], 0.0, 1.0, 0.0, 0.0]
