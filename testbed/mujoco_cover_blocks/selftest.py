@@ -114,7 +114,7 @@ def main():
     st = drv.read()
     check("info/read JSON-serialisable", bool(json.dumps(info)) and bool(json.dumps(drv.read())))
     check("info.joints", len(info["joints"]) == 14 and [j["name"] for j in info["joints"]][6] == "left_gripper")
-    check("info.proprio", len(info["proprio"]["layout"]) == 58 == len(st["proprio"]))
+    check("info.proprio", len(info["proprio"]["names"]) == 58 == len(st["proprio"]))
     check("read.q home", np.allclose(st["q"], info["home"], atol=0.02), str(np.round(st["q"], 3).tolist()))
     K = np.array(info["cameras"]["cam_head"]["intrinsic_cv"])
     E = np.array(info["cameras"]["cam_head"]["mount"]["extrinsic_cv"])
