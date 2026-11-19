@@ -33,8 +33,8 @@ service refuses to start without it.
 
 ## Site
 
-What a lab may change (cameras, arm model, the T's material and mass, the table top, ...), the allowed ranges and the
-reference values: [sites/reference.md](sites/reference.md). Everything else is the same in every lab.
+The scene's values (cameras, arm model, the T's material and mass, the table top, ...):
+[sites/reference.md](sites/reference.md), filled into `SOP.md` and `instruction.md`. Every lab builds the same scene.
 
 ## Operator procedure
 
@@ -62,9 +62,9 @@ reference values: [sites/reference.md](sites/reference.md). Everything else is t
 | File | Content |
 |---|---|
 | `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | site tables: `reference.md`, and one per lab |
+| `sites/` | `reference.md`: the scene's values |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec`); the evaluator generates each lab's with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec`); each trial's prompt is generated again from its robot's `/spec` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | layout drawings, print files, 3D-print models, judging tools ([files/README.md](files/README.md): content and sources) |

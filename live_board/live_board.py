@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live board: a web page that shows a running trial live, and lets people talk to the AI in assisted trials.
 
-It runs on the AI host, next to Harbor, and shows on one page:
+It runs on the AI computer, next to Harbor, and shows on one page:
   - what the AI sees: the images the robot returned to its last /observe and /submit calls, and every image file the
     agent opened (Claude Code);
   - what the AI thinks and does: its reasoning, messages, commands and their output, read from Harbor's agent log;
@@ -17,7 +17,7 @@ Usage:
   The console token comes from $RW_CONSOLE_TOKEN. Open http://<this host>:8090/?token=<token>.
   --token: full access (watch and chat; default: random, printed). --view-token: watch only.
 
-Standard library only; Python 3.11+. Details: docs/live_board.md.
+Standard library only; Python 3.11+. Details: docs/maintainers.md#the-live-board.
 """
 from __future__ import annotations
 import argparse, base64, collections, glob, json, os, re, secrets, subprocess, threading, time, urllib.request

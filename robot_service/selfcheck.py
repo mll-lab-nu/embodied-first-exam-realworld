@@ -197,8 +197,8 @@ def check_robot(d, info, task, rep):
         ok, t = call(rep, "read(), 20 times", lambda: [timed(d.read) for _ in range(20)])
         if ok:
             med = float(np.median(t))
-            rep.add(True if med <= P / 4 else "warn" if med <= P else False,
-                    f"read() is fast: {1000 * med:.1f} ms (control period {1000 * P:.0f} ms)", "called every control period")
+            rep.add(med <= P / 4, f"read() is fast: {1000 * med:.1f} ms, at most a quarter of the control period "
+                    f"({1000 * P:.0f} ms)", "it is called every control period: return the latest state, do not wait")
     agent = list((task or {}).get("cameras") or info["cameras"])
     agent = [c for c in agent if c in info["cameras"]]
     W = [c for c in info.get("witness_cameras") or [] if isinstance(c, str)]
@@ -230,10 +230,9 @@ def check_robot(d, info, task, rep):
                 lat.append(timed(d.read)); time.sleep(0.002)
         threading.Thread(target=grab, daemon=True).start()
         if call(rep, "read() while images() runs", reads)[0]:
-            worst = max(lat) if lat else 0.0
-            rep.add(True if worst <= P else "warn" if float(np.median(lat or [0])) <= P else False,
-                    f"read() does not wait for images(): {1000 * worst:.1f} ms at worst while images() runs",
-                    "keep the camera frames in your own capture threads")
+            p95, worst = (float(np.percentile(lat, 95)), max(lat)) if lat else (0.0, 0.0)
+            rep.add(p95 <= P, f"read() does not wait for images(): {1000 * p95:.1f} ms (95th percentile; worst "
+                    f"{1000 * worst:.1f} ms) while images() runs, at most one control period", "keep the camera frames in your own capture threads")
     links = sorted({ci["mount"]["link"] for c, ci in info["cameras"].items()
                     if c in agent and isinstance(ci, dict) and isinstance(ci.get("mount"), dict)
                     and ci["mount"].get("type") == "link" and isinstance(ci["mount"].get("link"), str)})
@@ -295,9 +294,9 @@ def check_motion(d, info, rep):
         t.append(time.perf_counter() - t0)
         t_next += P; time.sleep(max(0.0, t_next - time.monotonic()))
     call(rep, "hold()", d.hold)
-    worst = max(t)
-    rep.add(True if worst <= P / 2 else "warn" if worst <= P else False,
-            f"command() returns at once: {1000 * worst:.1f} ms at worst", "it must not wait for the motion")
+    p95 = float(np.percentile(t, 95))
+    rep.add(p95 <= P / 2, f"command() returns at once: {1000 * p95:.1f} ms (95th percentile; worst {1000 * max(t):.1f} ms), "
+            "at most half the control period", "it must not wait for the motion")
     ok, st = call(rep, "read()", d.read)
     if ok and isinstance(st, dict) and numbers(st.get("q"), len(q0)):
         moved = float(np.max(np.abs(np.asarray(st["q"], float) - q0)))

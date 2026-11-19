@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "pandadyn-d04-shared-tray-transport-discharge-real: the site slots",
-  "description": "What a lab may set; everything else (goal, success, procedure) is the same in every lab. x-prompt = goes into the AI's prompt. Labs fill in sites/<lab>.md; scripts/make_task.py checks it against this file.",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
   "type": "object",
   "additionalProperties": false,
   "required": ["site", "robot", "tray", "ball", "cameras"],

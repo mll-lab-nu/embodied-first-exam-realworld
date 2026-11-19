@@ -11,7 +11,7 @@ for t in tasks/*/*/; do
   t=${t%/}; spec=testbed/spec.json
   [ -f "$t/files/spec_reference.json" ] && spec=$t/files/spec_reference.json
   [ -f "$t/sites/reference_spec.json" ] && spec=$t/sites/reference_spec.json
-  if python3 scripts/make_task.py "$t" --site "$t/sites/reference.md" --spec "$spec" --check; then echo "ok    $t"
+  if python3 scripts/make_task.py "$t" --spec "$spec" --check; then echo "ok    $t"
   else echo "STALE $t"; fail=1; fi
 done
 echo "== the robot service with the fake robot"

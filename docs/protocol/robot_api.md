@@ -1,6 +1,6 @@
 # Robot service API (efe-robot/1)
 
-The lab runs an HTTP service on the robot PC, port 8000. The AI container calls it directly; nothing sits in between.
+An HTTP service on the robot PC, port 8000. The AI container calls it directly; nothing sits in between.
 
 | Endpoint | Required | Purpose |
 |---|---|---|
@@ -12,12 +12,9 @@ The lab runs an HTTP service on the robot PC, port 8000. The AI container calls 
 | `GET /message`, `POST /message` | assisted trials | talk with the operator |
 | `POST /kinematics` | optional | forward and inverse kinematics |
 
-Two ways to deploy:
-- **A. The ready-made service** (the default): `robot_service/service.py`. The lab fills in one driver class,
-  `robot_service/my_robot.py`, that reads the joints, sends joint targets and grabs images (section 3). Everything else
-  in this document is already implemented, the same way in every lab.
-- **B. Your own implementation**, by agreement with the evaluator: follow this document, then run
-  `robot_service/conformance.py` (section 5); it must pass every check.
+Our `robot_service/service.py` implements all of this document; a lab writes only its robot's driver,
+`robot_service/my_robot.py` (section 3). A lab may run its own implementation instead: it must pass the same
+conformance test (section 5).
 
 Requests and responses are JSON. Images are base64-encoded JPEG. Lengths in metres, angles in radians, quaternions
 `[w, x, y, z]`.
@@ -159,42 +156,36 @@ Every successful response except `/spec` carries it:
 5. **One service start per trial.** Start the service with a new trial id for every trial; it refuses a trial id whose
    folder exists. It first waits for the operator's "Reset done"; until then the motion endpoints return 503.
 
-## 3. Deploying the ready-made service (option A)
+## 3. Our service
 
-### Install
-
-On the robot PC: Python 3.11 or newer, then `pip install -r requirements.txt` (numpy, pillow, requests).
-
-### Start it
-
-From the repository root. First check the driver, then one start per trial:
+On the robot PC, from the repository root, with Python 3.11+ and `pip install -r requirements.txt`: first check the
+driver, then one start per trial.
 
 ```bash
 python3 robot_service/service.py --check --task tasks/robodojo/robodojo-cover-blocks-real
 python3 robot_service/service.py --task tasks/robodojo/robodojo-cover-blocks-real --trial T-0001
 ```
 
-At every start the service checks the driver without moving the robot and refuses to start on a failure; then it
-prints the operator console's link, `http://<robot PC>:8080/?token=<token>`.
+Every start checks the driver without moving the robot and refuses to start on a failure; then it prints the operator
+console's link, `http://<robot PC>:8080/?token=<token>`. The token is kept in `<data>/.console_token`, so the link stays
+the same.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--check` | off | check the driver (read-only, then holding still), then run the conformance test (section 5) against this service on 127.0.0.1, and exit. With `--task`, also what the task needs |
-| `--driver` | `robot_service/my_robot.py` | the driver: a file (`path.py`, or `path.py:Class` when it has several), `fake` (`fake_driver.py`), or `module:Class` on the Python path |
+| `--check` | | check the driver (read-only, then holding still), then run the conformance test (section 5) against this service on 127.0.0.1, and exit. With `--task`, also what the task needs |
+| `--check --url URL` | | only the conformance test, against a running service |
+| `--task` | | the task folder (`tasks/<benchmark>/<task>`) or its `service.json` |
+| `--trial` | | the trial id; a new one for every trial |
+| `--driver` | `robot_service/my_robot.py` | the driver: a file (`path.py`, or `path.py:Class`), `fake` (`fake_driver.py`), or `module:Class` |
 | `--driver-args JSON` | `{}` | keyword arguments for the driver's constructor |
-| `--task` | required for a trial | the task folder (`tasks/<benchmark>/<task>`) or its `service.json` |
-| `--trial` | required for a trial | the trial id; a new one for every trial |
 | `--data` | `~/trials` | where trial folders are written |
-| `--console-token` | `$RW_CONSOLE_TOKEN`, else a new random one (printed) | the operator console's password |
-| `--port`, `--bind` | `8000`, `0.0.0.0` | the AI's API |
-| `--console-port`, `--console-bind` | `8080`, `127.0.0.1` | the operator console; `--console-bind 0.0.0.0` to open it from another computer on the LAN |
-| `--live-board URL` | `$RW_LIVE_BOARD` | the [live board](../live_board.md)'s link with its token, for the console's AI-container panel |
-| `--start` | off | press "Reset done" at start; tests only |
+
+Ports, addresses and the console's token: `--help`.
 
 ### Network
 
-The API has no password: only the AI host may reach port 8000, and only the lab's LAN may reach port 8080. For
-example, with `ufw` on the robot PC (AI host 192.168.1.30, lab LAN 192.168.1.0/24):
+The API has no password: only the AI computer may reach port 8000. The console (8080) needs its token; keep it to the
+lab's LAN. For example, with `ufw` on the robot PC (AI computer 192.168.1.30, lab LAN 192.168.1.0/24):
 
 ```bash
 sudo ufw allow from 192.168.1.30 to any port 8000 proto tcp
@@ -218,55 +209,24 @@ sudo ufw deny 8080/tcp
 
 ### The driver
 
-A Python class; [robot_service/driver.py](../../robot_service/driver.py) defines the contract,
-[robot_service/my_robot.py](../../robot_service/my_robot.py) is the lab's file to fill in (every method to write is
-marked TODO, with its units and frames) and [robot_service/fake_driver.py](../../robot_service/fake_driver.py) is a
-working example without hardware.
-
-| Method | Purpose |
-|---|---|
-| `info()` | joint names, limits, max speeds, start pose, control rate, camera intrinsics and extrinsics, judges' camera names, state layout, world frame, `watchdog_s` |
-| `read()` | measured joints and state now, and any fault the controller reports |
-| `command(q)` | joint targets for this control period, non-blocking |
-| `hold()` | stop and hold the current position |
-| `heartbeat()` | called at 10 Hz whatever happens: the service is alive |
-| `images(names)` | one frame per camera |
-| `link_pose(link)` | pose of the link a wrist camera is mounted on |
-| `fk(q)`, `ik(...)` | optional; they enable `/kinematics` and the safe-area check (`workspace` in `info()` requires `fk`) |
-| `check_scene()`, `close()` | optional: check the scene after "Reset done"; release the robot |
-
-- The driver runs its own watchdog: no `command()` and no `heartbeat()` for `watchdog_s` → stop the robot.
-- The service calls the driver from several threads (control loop, recorder, console): `read()` and `command()` must
-  never wait for `images()`.
+A Python class: [robot_service/driver.py](../../robot_service/driver.py) defines the contract;
+[robot_service/my_robot.py](../../robot_service/my_robot.py) is the lab's file to fill in, with the units and frames of
+every method; [robot_service/fake_driver.py](../../robot_service/fake_driver.py) is a working example without hardware.
+The driver runs its own watchdog (no `command()` and no `heartbeat()` for `watchdog_s`: stop the robot), and `read()`
+and `command()` never wait for `images()`: the service calls the driver from several threads.
 
 ## 4. The AI's prompt
 
-The evaluator generates the AI's `instruction.md` with `scripts/make_task.py` from three layers ([task_template.md](task_template.md)):
-- **task**: goal and success criteria, the same for every lab;
-- **site**: the lab's site table, only the slots the task declares;
-- **robot**: this service's `/spec`, which fills in the API usage, joints, cameras and limits.
-
-```bash
-T=tasks/robodojo/robodojo-cover-blocks-real; ROBOT_PC=192.168.1.20      # the task folder, the robot PC's address
-python3 scripts/make_task.py $T --site $T/sites/my-lab.md --spec-url http://$ROBOT_PC:8000/spec --out runs/my-lab/task
-```
-
-The AI container has `rw_client.py`, so a few lines of Python reach the robot; plain HTTP works too. The address
-comes from `RW_ROBOT_URL` on the machine that runs Harbor; the task's `docker-compose.yaml` passes it into the
-container as `ROBOT_URL`.
+`scripts/make_task.py` generates the AI's `instruction.md` from the task's template and values, the same for every lab,
+and this service's `/spec`, which fills in the API usage, joints, cameras and limits ([task_template.md](task_template.md));
+`scripts/run_trial.py` does it for every trial. The AI container has `rw_client.py`, so a few lines of Python reach the
+robot; plain HTTP works too. Its address, `ROBOT_URL`, comes from `RW_ROBOT_URL` on the machine that runs Harbor.
 
 ## 5. Conformance test
 
 `robot_service/conformance.py` checks every endpoint, the errors and the absence of privileged information; the only
 motion it makes is holding the robot in place. Every check must pass.
 
-- With the ready-made service, `service.py --check` runs it by itself, in the same process (section 3).
-- Against a running service (option B, or the robot PC seen from the AI host): start the service with a test trial
-  id, press "Reset done", keep people out of reach, then
-
-  ```bash
-  ROBOT_PC=192.168.1.20      # the robot PC's address
-  python3 robot_service/conformance.py --url http://$ROBOT_PC:8000 --finish
-  ```
-
-  `--finish` ends the test trial.
+- With our service, `service.py --check` runs it by itself, in the same process (section 3).
+- Against a running service, e.g. a lab's own implementation: start a test trial, press "Reset done", keep people out
+  of reach, then `python3 robot_service/service.py --check --url http://<robot PC>:8000`. It ends the test trial.

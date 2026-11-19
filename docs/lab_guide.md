@@ -1,92 +1,46 @@
-# Running a task on your robot: the lab's guide
+# Running a task on your robot
 
-We provide the tasks, their operator SOPs, the robot service and everything on the AI side. A lab has one job: **write
-the service for its robot**. In practice that is one file, `robot_service/my_robot.py`, the robot-specific part. Our
-`robot_service/service.py` runs around it: it serves the AI's API, enforces the safety limits, records the trial and
-runs the operator console. That part is the same in every lab, so results compare across labs.
+We provide the tasks, their SOPs and everything that runs the AI. You write one file, your robot's driver. Our robot
+service runs around it (the AI's API, the safety checks, the recording, the operator console), the same in every lab.
 
-**Before you start**: a robot PC with Python 3.11 or newer. Clone this repository and run
-`pip install -r requirements.txt`. Run every command from the repository root. Your task is one folder,
-`tasks/<benchmark>/<task>` (see the [list](../README.md#tasks)); the examples below use
-`tasks/robodojo/robodojo-cover-blocks-real`.
+**What you need**
+- a **robot PC** with Python 3.11+: clone this repository and run `pip install -r requirements.txt`. Run every command
+  from the repository root;
+- an **AI computer** on the same network, where we run the AI: Linux x86_64 with Docker, internet access, and a login
+  for us. It must reach the robot PC's ports 8000 (the AI's API) and 8080 (the console);
+- an **operator** at every trial, and your task's folder, `tasks/<benchmark>/<task>` ([list](../README.md#tasks)).
 
-## 1. What you write
+## 1. Write
 
-Fill in every `TODO` of [robot_service/my_robot.py](../robot_service/my_robot.py). Each method's docstring gives exact
-units and frames. [robot_service/fake_driver.py](../robot_service/fake_driver.py) is a working example laid out the same
-way.
+Fill in every `TODO` of [robot_service/my_robot.py](../robot_service/my_robot.py): read the joints, send joint
+targets, grab camera images. Each docstring gives the units and frames; [fake_driver.py](../robot_service/fake_driver.py)
+is a working example. Your controller keeps its own safety: joint limits, collision detection, a watchdog, an e-stop
+within the operator's reach.
 
-| Method | What it does | Units, frame |
-|---|---|---|
-| `info()` | describes the robot, read once: joints with their limits and speeds, start pose, control rate, the cameras the AI sees with their calibration, the judges' cameras, the state layout, the watchdog time | rad, rad/s, Hz; intrinsics in pixels; extrinsics 3×4, OpenCV axes, metres, in the task SOP's world frame |
-| `read()` | the measured joints and state now, and any fault (protective stop, e-stop) | rad (grippers 0 = closed .. 1 = open); poses `[x, y, z, qw, qx, qy, qz]`, m |
-| `command(q)` | sends joint targets and returns at once; called every control period | as `read()` |
-| `hold()` | stops and holds the current position | |
-| `heartbeat()` | called at 10 Hz: feeds your controller's watchdog, so that the robot stops if the service dies | |
-| `images(names)` | the latest frame of each camera | uint8 RGB, (height, width, 3) |
-| `link_pose(link)` | a link's measured pose, for the wrist cameras and the hands' poses | m, quaternion wxyz, world frame |
-| `fk(q)`, `ik(...)` | optional: forward and inverse kinematics for the AI, and a safe-area box | m, quaternion wxyz, world frame |
+## 2. Check
 
-- The task's `service.json` names the cameras the AI sees and any state it needs (e.g. `tcp_pose`, each hand's pose).
-  The check below tells you what is missing.
-- Your controller keeps its own safety: joint limits, collision detection (reported by `read()` as `fault`), the
-  watchdog and an e-stop within the operator's reach.
-- The service calls the methods from several threads at once: `read()` and `command()` must never wait for a camera.
-
-## 2. Check it
-
-With the robot at its start pose and people out of reach:
+With the robot at its start pose and people out of its reach:
 
 ```bash
-python3 robot_service/service.py --check --task tasks/robodojo/robodojo-cover-blocks-real
+python3 robot_service/service.py --check --task tasks/<benchmark>/<task>
 ```
 
-- It checks your driver against the contract and the task without moving anything. Then it asks you to press Enter
-  and checks `hold()` and `command()` while the robot holds still. Last, it runs the API's conformance test against
-  the service.
-- Each line is PASS, WARN or FAIL. Fix the FAIL lines and run it again.
-- To see a passing run, try the fake robot first: add `--driver fake`.
-
-Every start of a trial repeats the read-only checks, and the service refuses to start on a failure.
+It checks your driver without moving the robot, then (after you press Enter) while the robot holds still, then the
+API. Fix every FAIL line and run it again. `--driver fake` shows a passing run.
 
 ## 3. Run a trial
 
-Follow the task's operator SOP, `tasks/<benchmark>/<task>/SOP.md` (scene, robot, objects, success), and the procedure
-shared by all tasks, [protocol/sop.md](protocol/sop.md) (console buttons, what ends a trial).
-
-1. **Once**: build the scene as the SOP says. If your lab cannot match some of its numbers (another arm or camera, a
-   dimension), send us the differences before the first trial (form below). We send back your lab's own SOP,
-   `sites/<your lab>.SOP.md`.
-2. **Each trial**, with a new trial id from us:
-
-   ```bash
-   python3 robot_service/service.py --task tasks/robodojo/robodojo-cover-blocks-real --trial T-0001
-   ```
-
-   It checks the driver, then prints the operator console's link. Set the scene per the SOP, check it against the
-   reference photo, and press **Reset done** in the console.
-3. We start the AI from our AI host. Nobody touches the scene. The trial ends by itself: the AI finishes, time or steps
-   run out, or the robot reports a fault. The operator can also end it with a console button: Fail, Void or
-   End (AI stopped) ([when](protocol/sop.md#3-operator-console)).
-4. Send us the trial folder, `~/trials/<trial id>/`, and the operator's note.
-
-The first session is a rehearsal. We run a scripted test agent, which lifts one hand 5 cm and back and opens a gripper;
-then one AI. The operator practises the reset three times.
-
-**The form**: one `slot: value` line per number that differs from the reference. The slots and their allowed ranges
-are in the task's `sites/reference.md`.
-
-```
-task: robodojo-cover-blocks-real
-site.name: mylab-ur5e-1
-robot.model: UR5e
-robot.base_spacing_mm: 620
-head_camera.pitch_deg: 55
+```bash
+python3 robot_service/service.py --task tasks/<benchmark>/<task> --trial <trial id from us>
 ```
 
-**Network**: our AI host must reach the robot PC on port 8000; keep that port closed to everyone else
-([firewall example](protocol/robot_api.md#network)). The console (port 8080) is for the operator, on the robot PC
-itself; add `--console-bind 0.0.0.0` to open it to your LAN.
+It checks the driver again and refuses to start on a failure, then prints the console's link (send it to us once; it
+stays the same). Open it, set the scene per the task's `SOP.md`, and press **Reset done**. We start the AI; the trial
+ends by itself and we collect its recordings. Pause holds the robot; for any danger, the e-stop. Stop the service
+(Ctrl-C) before the next trial. Details for the operator: [protocol/sop.md](protocol/sop.md).
 
-Everything else is ours: the AI host, the AI's prompt built from your site and your robot, the dry runs, the judging
-([maintainers.md](maintainers.md)).
+---
+
+If your robot or scene cannot match something in the SOP, tell us before the first trial. Your own implementation of
+the API instead of our service is fine: it must pass `python3 robot_service/service.py --check --url http://<robot PC>:8000`
+([robot_api.md](protocol/robot_api.md)).

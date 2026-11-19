@@ -46,8 +46,8 @@ hand enters the work area between the AI's moves (SOP section 2).
 
 ## Site
 
-What a lab may change (dimensions, cameras, arm model, ...), the allowed ranges and the reference values:
-[sites/reference.md](sites/reference.md). Everything else is the same in every lab.
+The scene's values (dimensions, cameras, arm model, ...): [sites/reference.md](sites/reference.md), filled into
+`SOP.md` and `instruction.md`. Every lab builds the same scene.
 
 ## Operator procedure
 
@@ -62,9 +62,9 @@ What a lab may change (dimensions, cameras, arm model, ...), the allowed ranges 
 | File | Content |
 |---|---|
 | `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | site tables: `reference.md`, and one per lab |
+| `sites/` | `reference.md`: the scene's values |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec` and this task's `service.json`); the evaluator generates each lab's with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec` and this task's `service.json`); each trial's prompt is generated again from its robot's `/spec` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | layout drawing, print files, 3D-print models ([files/README.md](files/README.md): content and sources) |

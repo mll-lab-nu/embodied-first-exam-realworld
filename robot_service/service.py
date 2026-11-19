@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """Robot service (docs/protocol/robot_api.md, efe-robot/1): runs on the robot PC, one process per trial.
 
-  port 8000  the AI's API: /spec /observe /submit /finish (+ /reset /message /kinematics)        (--bind, default 0.0.0.0)
-  port 8080  the operator console (token): cameras, robot state, the AI's calls, chat, trial buttons, the AI container
-             view; also the data source of the live board (live_board/)                  (--console-bind, default 127.0.0.1)
+  port 8000  the AI's API: /spec /observe /submit /finish (+ /reset /message /kinematics)
+  port 8080  the operator console (with a token): cameras, the AI's calls, the trial buttons; also read by our
+             scripts/run_trial.py (waits for Reset done, collects the trial folder) and the live board
 
 The robot is reached only through a driver (driver.py): the lab's my_robot.py, the one file a lab writes. Usage:
   python3 robot_service/service.py --check [--task TASK]           check the driver: read-only checks, holding still,
                                                                     then the API's conformance test (conformance.py)
   python3 robot_service/service.py --task TASK --trial T-0001      one trial: checks the driver (read-only), prints the
                                                                     console's link, waits for the operator's Reset done
+  python3 robot_service/service.py --check --url http://<robot PC>:8000
+                                                                    the conformance test against a running service (a
+                                                                    lab's own implementation of the API)
   TASK: a task folder (tasks/<benchmark>/<task>) or its service.json.
   --driver: robot_service/my_robot.py by default; any driver file (path.py or path.py:Class), "fake" (fake_driver.py),
-            or an importable module:Class. Other options: --help.
+            or an importable module:Class. The console's token is kept in <data>/.console_token, so its link stays the same.
 """
 from __future__ import annotations
-import argparse, base64, collections, csv, importlib, importlib.util, inspect, io, json, os, secrets, socket, sys, threading, time, traceback
+import argparse, base64, collections, csv, importlib, importlib.util, inspect, io, json, os, secrets, socket, sys, tarfile, threading, time, traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 import numpy as np
@@ -329,8 +332,9 @@ class Trial:
 
     # ---------------------------------------------------------------- operator
     def operator(self, kind, text=""):
-        """A console button. reset_done / fail / void / agent_stopped / pause / resume are trial buttons (pause holds the
-        robot, the clock keeps running, and it is not an intervention); message is an intervention (assisted trials)."""
+        """A console button. reset_done / fail / void / pause / resume are the operator's (pause holds the robot, the
+        clock keeps running, and it is not an intervention); message is an intervention (assisted trials); agent_stopped
+        is scripts/run_trial.py's, when the AI's session ends without /finish."""
         text = str(text or "")[:2000]
         self.event("operator", kind=kind, text=text, step=self.steps)
         if kind == "reset_done":
@@ -343,10 +347,14 @@ class Trial:
             if opened and not self.done:
                 self.proprio_row()                      # the start state
             return {"ok": True}
-        if kind in ("fail", "void", "agent_stopped"):
+        if kind == "agent_stopped":                     # the AI's session ended without /finish (scripts/run_trial.py)
             with self.lock:
-                if kind == "agent_stopped" and (self.done or not self.started):
+                if self.done or not self.started:
                     return {"ok": False, "error": "the episode is not running"}
+            self.request_end("agent_stopped", text or None)
+            return {"ok": True}
+        if kind in ("fail", "void"):
+            with self.lock:
                 self.verdict, self.note = kind, text or None
                 if self.done:                           # after the end (e.g. a fault): the verdict still counts
                     self.event("verdict_after_end", verdict=kind, reason=self.reason)
@@ -355,7 +363,7 @@ class Trial:
                                           infra_error=self.infra_error(self.final["reason"]))
                         self.write_final()
                     return {"ok": True}
-            self.request_end({"fail": "operator_fail", "void": "void", "agent_stopped": "agent_stopped"}[kind])
+            self.request_end({"fail": "operator_fail", "void": "void"}[kind])
             return {"ok": True}
         if kind in ("pause", "resume"):
             with self.lock:
@@ -606,6 +614,7 @@ def make_api(T: Trial):
 class Recorder:
     def __init__(self, T: Trial, fps: float):
         self.T, self.fps = T, fps; self.latest = {}; self.cond = threading.Condition(); self.stop_at = None
+        self.closed = threading.Event()                     # set once the trial folder is complete
         self.cams = T.agent_cams + T.witness
         self.files = {c: open(os.path.join(T.data, "video", f"{c}.mjpeg"), "ab") for c in self.cams}
         self.index = {c: open(os.path.join(T.data, "video", f"{c}.jsonl"), "a") for c in self.cams}
@@ -619,6 +628,8 @@ class Recorder:
             if self.stop_at and t > self.stop_at:
                 for f in list(self.files.values()) + list(self.index.values()):
                     f.close()
+                self.closed.set()
+                print(f"[robot] trial {self.T.trial_id} over ({self.T.reason}); its folder is complete: {self.T.data}", flush=True)
                 return
             try:
                 imgs = self.T.d.images(self.cams)
@@ -634,7 +645,7 @@ class Recorder:
 
 
 # -------------------------------------------------------------------- operator console (port 8080)
-def make_console(T: Trial, R: Recorder, token: str, live_board: str):
+def make_console(T: Trial, R: Recorder, token: str):
     page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "console.html"), encoding="utf-8").read()
 
     class C(BaseHTTPRequestHandler):
@@ -656,7 +667,7 @@ def make_console(T: Trial, R: Recorder, token: str, live_board: str):
             if not self.ok():
                 return self.send(401, "text/plain", "token required: open /?token=...".encode())
             path = urlsplit(self.path).path
-            cfg = {"live_board": live_board, "cameras": R.cams, "agent_cameras": T.agent_cams, "assistance": T.assistance,
+            cfg = {"cameras": R.cams, "agent_cameras": T.agent_cams, "assistance": T.assistance,
                    "trial": T.trial_id, "task": T.task.get("name"), "record_fps": R.fps}
             if path == "/":
                 return self.send(200, "text/html; charset=utf-8", page.replace("__CONFIG__", json.dumps(cfg)).encode())
@@ -682,7 +693,14 @@ def make_console(T: Trial, R: Recorder, token: str, live_board: str):
                 st = T.d.read()
                 return self.js({"episode": T.episode(), "started": T.started, "waiting_reset": T.waiting_reset, "paused": T.paused,
                                 "q": [round(float(v), 3) for v in st["q"]], "names": T.names, "fault": st.get("fault"),
-                                "calls": T.calls, "final": T.final})
+                                "calls": T.calls, "final": T.final, "complete": R.closed.is_set() and T.final is not None})
+            if path == "/api/trial.tar":                   # the whole trial folder, once it is complete (run_trial.py)
+                if not (R.closed.is_set() and T.final is not None):
+                    return self.send(409, "text/plain", b"the trial is not over, or its recording goes on")
+                self.send_response(200); self.send_header("Content-Type", "application/x-tar"); self.end_headers()
+                with tarfile.open(fileobj=self.wfile, mode="w|") as tf:
+                    tf.add(T.data, arcname=T.trial_id)
+                return
             if path == "/api/log":
                 q = parse_qs(urlsplit(self.path).query); out = {}
                 for name in ("calls", "events", "messages"):
@@ -788,8 +806,13 @@ def start_heartbeat(T: Trial, driver):
 
 
 def run_check(a) -> int:
-    """service.py --check: the driver's checks, then the API's conformance test against this service, in this process."""
+    """service.py --check: the driver's checks, then the API's conformance test against this service, in this process.
+    With --url: only the conformance test, against a running service (e.g. a lab's own implementation of the API)."""
     import conformance
+    if a.url:
+        print(f"[check] the API's conformance test against {a.url}: a trial must be running there, after Reset done, "
+              "and it ends that trial")
+        return conformance.run(a.url.rstrip("/"), finish=True)
     task = load_task(a.task) if a.task else None
     print(f"[check] task settings: {a.task or 'none (add --task tasks/<benchmark>/<task> to check what a task needs)'}")
     try:
@@ -839,9 +862,27 @@ def run_check(a) -> int:
             traceback.print_exc()
 
 
+def console_token(data):
+    """The console's token, kept in <data>/.console_token: made at the first start, the same afterwards."""
+    p = os.path.join(data, ".console_token")
+    try:
+        with open(p) as f:
+            t = f.read().strip()
+        if t:
+            return t
+    except FileNotFoundError:
+        pass
+    os.makedirs(data, exist_ok=True)
+    t = secrets.token_urlsafe(9)
+    with os.fdopen(os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(t + "\n")
+    return t
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="check the driver (and, with --task, what the task needs), then exit")
+    ap.add_argument("--url", help="with --check: only the conformance test, against the running service at this URL")
     ap.add_argument("--driver", default=os.path.join(HERE, "my_robot.py"),
                     help="path.py[:Class], fake, or module:Class (default: robot_service/my_robot.py)")
     ap.add_argument("--driver-args", default="{}", help="JSON: keyword arguments of the driver's constructor")
@@ -850,12 +891,10 @@ def main():
     ap.add_argument("--data", default="~/trials", help="where trial folders are written (default ~/trials)")
     ap.add_argument("--port", type=int, default=8000); ap.add_argument("--bind", default="0.0.0.0", help="the AI's API address")
     ap.add_argument("--console-port", type=int, default=8080)
-    ap.add_argument("--console-bind", default="127.0.0.1", help="the console's address (0.0.0.0: the lab LAN)")
+    ap.add_argument("--console-bind", default="0.0.0.0", help="the console's address")
     ap.add_argument("--console-token", default=os.environ.get("RW_CONSOLE_TOKEN", ""),
-                    help="the operator console's password ($RW_CONSOLE_TOKEN; default: a new random one, printed)")
-    ap.add_argument("--live-board", default=os.environ.get("RW_LIVE_BOARD", ""),
-                    help="the live board's URL with its token, for the console's AI-container panel")
-    ap.add_argument("--start", action="store_true", help="press reset-done at start (tests only)")
+                    help="the operator console's password ($RW_CONSOLE_TOKEN; default: the one in <data>/.console_token, "
+                         "made at the first start)")
     a = ap.parse_args()
     if a.check:
         sys.exit(run_check(a))
@@ -865,7 +904,7 @@ def main():
     if os.path.exists(data):
         refuse(f"trial folder exists: use a new trial id ({data})")
     task = load_task(a.task)
-    token = a.console_token or secrets.token_urlsafe(9)
+    token = a.console_token or console_token(os.path.expanduser(a.data))
     driver = load_driver(a.driver, a.driver_args)
     rep = selfcheck.Report(quiet=True)                   # the driver's read-only checks, before anything is written
     try:
@@ -883,14 +922,12 @@ def main():
     print(f"[robot] self-check: {rep.count('PASS')} passed, {rep.count('WARN')} warnings", flush=True)
     R = Recorder(T, float(task.get("record_fps", 5)))
     start_heartbeat(T, driver)
-    if a.start:
-        T.operator("reset_done")
-    con = ThreadingHTTPServer((a.console_bind, a.console_port), make_console(T, R, token, a.live_board))
+    con = ThreadingHTTPServer((a.console_bind, a.console_port), make_console(T, R, token))
     threading.Thread(target=con.serve_forever, daemon=True).start()
     host = socket.gethostname() if a.console_bind == "0.0.0.0" else a.console_bind
     print(f"[robot] operator console: http://{host}:{a.console_port}/?token={token}", flush=True)
-    print(f"[robot] {API} trial {a.trial} on {a.bind}:{a.port}" + ("" if T.started else "; waiting for Reset done in the console")
-          + f"; records in {data}", flush=True)
+    print(f"[robot] {API} trial {a.trial} on {a.bind}:{a.port}; waiting for Reset done in the console; records in {data}",
+          flush=True)
     ThreadingHTTPServer((a.bind, a.port), make_api(T)).serve_forever()
 
 

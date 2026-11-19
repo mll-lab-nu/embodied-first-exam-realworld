@@ -118,8 +118,8 @@ Ink is permanent: cover the robot base and nearby equipment, wear gloves, keep c
 The judges' material is in this task's folder of the repository,
 [`files/judges/`](https://github.com/mll-lab-nu/embodied-first-exam-realworld/tree/main/tasks/robopaint/robopaint-enso-taido-real/files/judges):
 the scan scorer, the stroke and path-rule tool, the graders' instance with the 14 ring-section outlines and the reference solution.
-**It never goes onto the AI host**: a lab's task folder made with `make_task.py --out` leaves it out, so the judges
-take it from the repository (`pip install -r files/judges/requirements.txt`).
+**It never goes into the AI container**: the task folder a trial runs (`make_task.py --out`) leaves it out, so the
+judges take it from the repository (`pip install -r files/judges/requirements.txt`).
 
 The judges watch two recordings, made by cameras that are never shown to the AI (≥ 1920 × 1080, ≥ 25 fps), and read
 the robot's record of the trial (`proprio.csv`, `spec.json` in the trial folder):

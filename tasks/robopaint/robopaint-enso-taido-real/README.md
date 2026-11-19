@@ -49,10 +49,10 @@ without `tcp_pose`.
 
 ## Site
 
-What a lab may change (paper height, ink dish, brush, cameras, ...), the allowed ranges and the reference values:
-[sites/reference.md](sites/reference.md). Everything else, the sheet and its place included, is the same in every
-lab. `sites/reference_spec.json` is an illustrative `/spec` of the reference robot, used only to generate the
-repository's `instruction.md`.
+The scene's values (paper height, ink dish, brush, cameras, ...): [sites/reference.md](sites/reference.md), filled into
+`SOP.md` and `instruction.md`. Every lab builds the same scene, the sheet and its place included.
+`sites/reference_spec.json` is an illustrative `/spec` of the reference robot, used only to generate the repository's
+`instruction.md`.
 
 ## Operator procedure
 
@@ -67,13 +67,13 @@ repository's `instruction.md`.
 | File | Content |
 |---|---|
 | `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | site tables: `reference.md`, and one per lab; `reference_spec.json`, the reference robot's `/spec` |
+| `sites/` | `reference.md`: the scene's values; `reference_spec.json`, the reference robot's `/spec` |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with `sites/reference_spec.json`); the evaluator generates each lab's with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with `sites/reference_spec.json`); each trial's prompt is generated again from its robot's `/spec` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container (with `target.png`) reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | print files, the brush adapter, layout and simulation images ([files/README.md](files/README.md)) |
-| `files/judges/` | **judges only, never on the AI host**: the scan scorer, the stroke and path-rule tool, the ring-section outlines, the reference solution; `make_task.py --out` leaves it out |
+| `files/judges/` | **judges only, never in the AI container**: the scan scorer, the stroke and path-rule tool, the ring-section outlines, the reference solution; `make_task.py --out` leaves it out |
 
 ## Notes
 
