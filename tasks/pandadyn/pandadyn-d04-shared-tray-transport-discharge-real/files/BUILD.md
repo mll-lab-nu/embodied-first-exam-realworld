@@ -22,11 +22,12 @@ What the parts make:
 - **Support fork**: a square cradle (inside 70 × 70, floor 5 thick, walls 18 high above the floor's top and 5 thick on
   three sides, open on the fourth side), a stiff arm (16 wide, flat bottom) and a grip block (26 long × 30 wide × 36
   tall) whose centre is 120 behind the centre of the cradle floor's top surface (on the closed side) and 40 above it.
-  The two 30-apart faces of the block have 1.5-deep recesses, 20 × 18, for the Franka Hand's fingertip pads.
+  The two 30-apart faces of the block have 1.5-deep recesses, 22 long × 20 tall, for the Franka Hand's fingertip pads
+  (about 18 × 18: they seat easily, and the fork's height in the grip stays within ±1).
 - **Tray**: inside 200 (x) × 240 (y), walls 5, rim 9 above the floor's top, floor 5. On the floor: an engraved circle,
   radius 45 (line 1.5 wide, 0.6 deep), and a 6 mm cross at the centre; the judges use it to see whether the ball rests
-  within 45 of the tray's centre. A tab sticks out from the middle of each 240-long side: 48 from the inner wall face
-  (44 beyond the wall) × 60 × 8 thick, its bottom 4 below the floor's top, i.e. 1 above the floor's bottom. Each tab is
+  within 45 of the tray's centre. A tab sticks out from the middle of each 240-long side: 44 beyond the wall (49 from
+  the inner wall face) × 60 × 8 thick, its bottom 4 below the floor's top, i.e. 1 above the floor's bottom. Each tab is
   a separate print: its 4-mm lower lip goes under a 20-long stub on the body and is held by two M3 screws.
 - **Basin**: open box, inside 210 × 200 × 80 deep, walls and floor 5. **Riser**: a 75-tall frame with a cross rib;
   four 5-tall corner guides hold the basin in place. Basin inner floor top = 75 + 5 = 80 above the table, rim at 160.
@@ -40,7 +41,7 @@ What the parts make:
 | Double-sided tape (strong, thin) | 1 roll | riser to table, basin to riser |
 | Masking tape | 1 roll | layout sheet to table |
 | Black permanent marker, fine | 1 | fill the engraved circle |
-| Optional: rubber or plastic ball, Ø 36, 35 ± 7 g, matte orange, not a bouncy super-ball | 1 | instead of the printed ball |
+| Optional: rubber or plastic ball, Ø and mass as in the site table (± 0.5, ± 2 g), matte orange, not a bouncy super-ball | 1 | instead of the printed ball |
 
 Tools: kitchen scale (1 g), steel rule, calipers, digital angle gauge or spirit level (1°), 3.3 mm drill bit (to clean
 holes).
@@ -88,10 +89,12 @@ The fork is clamped once, before the trials, and stays clamped. The gripper is N
 3. Close the gripper on the block with its default grasp force (Franka Desk or the lab's usual grasp command; never
    above the hand's 70 N continuous limit). The fingertip pads must sit in the recesses: pushed by hand, the fork must
    not slide or turn in the fingers. The fingers then are about 27 apart.
-4. Check the cradle floor: level within ±1° along x and along y (angle gauge on the floor), and its top at
-   z = 220 ± 2 (measure from the table to the underside of the cradle floor: 215 ± 2; the floor is 5 thick). Seen from
-   above, the cradle centre must be over (−75, 0) for the left fork and (215, 0) for the right fork, ±3 (the fork
-   outlines on the layout sheet). If a check fails: open the gripper, seat the block again, close.
+4. Check the cradle floor: level within ±1° along x and along y (angle gauge on the floor), and its top at z = 220 ± 2
+   for the left fork and 2 ± 1 lower for the right fork (measure from the table to the underside of the cradle floor:
+   left 215 ± 2, right 2 ± 1 less than the left; the floor is 5 thick), so that the tray slopes slightly towards +x and
+   the ball stays at the +x wall. Seen from above, the cradle centre must be over (−75, 0) for the left fork and
+   (215, 0) for the right fork, ±3 (the fork outlines on the layout sheet). If a check fails: open the gripper, seat the
+   block again, close.
 5. Check that nothing of the fingers or the hand touches the cradle or the tray. By design the fingertips end about
    9 above the fork's arm, and the cradle's back wall is about 70 in front of the fingers.
 
@@ -101,8 +104,8 @@ The fork is clamped once, before the trials, and stays clamped. The gripper is N
 |---|---|---|
 | Tray mass, with both tabs, screws and nuts | 250 ± 60 g | kitchen scale. If outside, reprint the body with more (heavier) or less infill |
 | Tray tabs | tab bottoms 4 below the floor's top, i.e. 1 above the floor's bottom | stand the tray on a flat table: a 0.7 mm feeler gauge slides under each tab's outer end, a 1.3 mm one does not |
-| Ball | Ø 36 ± 0.5, mass 35 ± 7 g, round, not a bouncy super-ball | calipers in three directions; scale |
+| Ball | Ø as in the site table ± 0.5, mass as in the site table ± 2 g, round, not a bouncy super-ball | calipers in three directions; scale |
 | Basin floor | inner floor top 80 ± 2 above the table (rim 160 ± 2) | steel rule: rim height from the table, minus 80 (the inner depth, measured inside) |
 | Basin position | centre (300, 180) ± 3, sides along x and y | riser on its outline on the sheet |
-| Each fork, start pose | cradle floor top at z = 220 ± 2, level ±1°, open sides facing each other, centre over (−75, 0) / (215, 0) ± 3 | Section 4, step 4 |
+| Each fork, start pose | cradle floor top at z = 220 ± 2 (left) and 2 ± 1 lower (right), level ±1°, open sides facing each other, centre over (−75, 0) / (215, 0) ± 3 | Section 4, step 4 |
 | Each fork | at most 200 g; no crack between the arm and the cradle or the block | scale; look |

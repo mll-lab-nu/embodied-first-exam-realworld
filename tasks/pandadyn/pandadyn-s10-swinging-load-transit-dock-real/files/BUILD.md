@@ -66,8 +66,8 @@ Carrier
    flat plate), until it is flush with the rod's face. If a bearing is loose, fix it with a drop of CA on its outer
    ring only; keep glue out of the bearing.
 2. Put epoxy in the ball's square socket and push the rod's plug in until the rod's 12 × 12 end sits on the flat seat
-   inside the ball. Check: from the centre of the axle hole to the ball's far side = 172 ± 1 (= 150 to the ball's
-   centre + 22). Keep the rod straight while the glue cures.
+   inside the ball. Check: from the centre of the axle hole to the ball's far side = 171.5 ± 1 (= 150 to the ball's
+   centre + 21.5: the ball's far side has a 0.5 mm flat). Keep the rod straight while the glue cures.
 3. Trace the engraved centre groove on each long side face of the bar (the 120 × 18 faces) with the black marker, so the
    cameras can see the bar's centre.
 4. Weigh: the bar together with its screw and nut, and the rod + ball with the bearings in. See check (b).
@@ -82,9 +82,9 @@ Stand
 8. Put two M5 T-nuts into the same slot of each post (drop in, turn a quarter): one about 30 mm from the bottom end,
    one about 15 mm from the top end.
 9. Put the stand base on a flat table. Push each post down through a sleeve of the base until it stands on the table
-   (the sleeves are open at the bottom), turn it so the T-nut slot faces the sleeve's screw hole, and tighten an M5 × 10
-   through the hole into the T-nut. The screw holes face the rear (−y): the plate reaches 50 mm behind the posts
-   and only 30 mm in front of them.
+   (the sleeves are open at the bottom), turn it so the T-nut slot faces the sleeve's screw hole, and turn an M5 × 10
+   through the hole into the T-nut, only finger-tight for now (step 11 tightens it). The screw holes face the rear (−y):
+   the plate reaches 50 mm behind the posts and only 30 mm in front of them.
 10. Push a ledge head onto each post's top until the post touches the inside of the head's roof. Turn the heads so both
     ledges point forward (+y, the side opposite the base's screw holes) and are parallel. Tighten an M5 × 10 through
     each head's screw hole (at the back of the head) into the upper T-nut. Post bottom on the table + 345 post + 6 roof
@@ -92,11 +92,13 @@ Stand
 
 On the table
 11. Tape the layout sheet as the SOP says. Put carpet tape under the stand base and press it onto its outline on the
-    sheet (posts at x = −83 and 23, y = −215; the ledges point toward +y). The posts stand on the sheet.
+    sheet (posts at x = −83 and 23, y = −215; the ledges point toward +y). Then push each post down until it stands on
+    the sheet and tighten its lower M5 screw: the tape under the base must not lift the posts (ledge tops at 351).
 12. Tape the obstacle (open side down) on its outline and the dock (open side up) on its outline.
 13. Put the carrier on the ledges, bar along x: the pendulum hangs between the two ledges and swings along x; each bar
     end overhangs its ledge by 3 mm, and the bar's front face (+y) is 7 mm beyond the ledge tips. The bar's centre is
-    then at (−30, −140, 360).
+    then at (−30, −140, 360). With the robot at its start pose, bring the carrier in from +y under the open fingers (SOP
+    section 1, "Setting the scene").
 
 ## 4. Acceptance checks (before the first trial, and after anything is rebuilt)
 
@@ -113,5 +115,5 @@ On the table
     against the ruler if unsure). If it fails: the screw is too tight (back it off a quarter turn), a bearing is not
     flush or rubs, or the rod rubs a lug.
 
-(d) **Hanging position.** With the carrier on the ledges and the ball still: the ball's bottom is 176 ± 2 mm above the
+(d) **Hanging position.** With the carrier on the ledges and the ball still: the ball's bottom is 176.5 ± 2 mm above the
     table, straight under the bar's centre marks (ball centre at z = 198).

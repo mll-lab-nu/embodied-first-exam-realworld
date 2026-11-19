@@ -20,35 +20,49 @@ Input: a trial folder written by the robot service (robot_service/service.py):
                   "reset_done" once the operator pressed "Reset done") the attempt starts at the row written at that
                   press. Without a reset it starts at the first row. If a later "reset_requested" was never finished,
                   the attempt ends there (the move home that follows is not the AI's). Without the file: all rows.
-  video/<camera>.jsonl  optional: one line per recorded frame, {"t": unix s, ...}. Used to find the deadline's frame.
+                  It also holds the operator's pauses: {"t", "ev": "operator", "kind": "pause"} and the same with "resume".
+  video/<camera>.jsonl  optional: one line per recorded frame, {"t": unix s, ...}. Used to find the frames of the times.
 
 Times:
   first_motion    the first row where either TCP is more than 2 mm from the attempt's first row
-  deadline        first_motion + 25 s: the discharge (ball in the basin, at rest) is judged from the video by then. Both
-                  are given as unix time and, per camera, as the last frame at or before them: "frame" = line number in
-                  video/<camera>.jsonl = frame number in video/<camera>.mjpeg (from 0), "video_s" = its time since that
-                  camera's first frame; "after_recording_end": true when the recording stopped before that time.
+  deadline        first_motion + 25 s: the discharge (ball in the basin, at rest) is judged from the video by then.
+  judged_until    the earliest of: first_motion + S (--until-s S: the time at which the judges saw state 5, the ball at
+                  rest in the basin, complete on the video), the deadline, the attempt's last row; "why": "--until-s",
+                  "deadline" or "end of attempt". Every check looks only at times up to judged_until: what the robots do
+                  after state 5 is complete (or after the deadline) is not judged. Without --until-s the record is
+                  judged up to the deadline: run it again with --until-s once the judges have found state 5 on video.
+  first_motion, deadline and judged_until are given as unix time and, per camera, as the last frame at or before them:
+                  "frame" = line number in video/<camera>.jsonl = frame number in video/<camera>.mjpeg (from 0),
+                  "video_s" = its time since that camera's first frame; "after_recording_end": true when the recording
+                  stopped before that time.
+  pauses          each operator "pause" to the next "resume" (to the attempt's last row if there is none). "pauses":
+                  every one that overlaps the attempt, as {"from_s", "to_s"} (s since first_motion; null if neither TCP
+                  moved).
 
-Checks, each {"ok", "t_s" (s since first_motion), "value"}:
+Checks, each {"ok", "t_s" (s since first_motion), "value"}, up to judged_until (nothing later counts):
   waypoint_A     after first_motion the tray point comes within 25 of A (120, -40, 270). value: closest approach (mm);
                  t_s: first time within 25 (if never: the closest approach).
   waypoint_B     then (after waypoint_A) within 25 of B (20, 80, 270). Same value and t_s.
   exit           then (after waypoint_B) the tray point's horizontal distance to (120, 180) <= 40 (the basin edge).
                  value: closest horizontal approach after B (mm); t_s: first time within 40.
-  tray_floor     tray point z >= 170 for the whole attempt. value: the minimum z (mm); t_s: when.
+  tray_floor     tray point z >= 170 from the attempt's start to judged_until. value: the minimum z (mm); t_s: when.
   fork_spacing   a sanity flag only (the judges decide from the video whether both tabs stay seated): the distance
-                 between the two fork frames stays within 240..350 (290 at the start) for the whole attempt, and their
-                 heights differ by at most 60 until the tray point first enters the exit zone (horizontal <= 40 of
-                 (120, 180); the whole attempt if it never does). From then on the height difference is free: tilting
-                 the tray is how the ball is let out (the simulation's reference: up to ~120 mm, ~24 deg).
-                 value: {"distance_min_mm", "distance_max_mm", "dz_max_mm" (before the exit zone),
+                 between the two fork frames stays within 240..350 (290 at the start) from the attempt's start to
+                 judged_until, and their heights differ by at most 60 until the tray point first enters the exit zone
+                 (horizontal <= 40 of (120, 180); up to judged_until if it never does). From then on the height
+                 difference is free: tilting the tray is how the ball is let out (the simulation's reference: up to
+                 ~120 mm, ~24 deg). value: {"distance_min_mm", "distance_max_mm", "dz_max_mm" (before the exit zone),
                  "dz_max_after_exit_mm"}; t_s: the first time a limit is broken (null if never).
   order          A, then B, then the first time in the exit zone (horizontal <= 40, after first_motion).
                  value: {"A", "B", "exit_zone"} (their t_s); t_s: the exit-zone entry.
-  within_deadline  the exit (as in "exit") is reached no later than the deadline. value: seconds to spare (negative:
-                 late); t_s: the exit.
+  within_deadline  the exit (as in "exit") is reached no later than deadline - 1 s: state 5 needs the ball at rest in
+                 the basin for at least 1 s after it. State 5 itself is judged on the video. value: seconds to spare
+                 relative to deadline - 1 s (negative: late); t_s: the exit.
+  no_pause       no pause overlaps first_motion..judged_until. A pause holds the robots in the middle of the task while
+                 the ball keeps rolling, so it changes the task; the SOP voids such a trial. value: the pauses that
+                 overlap (a list of {"from_s", "to_s"}); t_s: the first one's start (null if none).
 
-Usage:  python3 d04_record_check.py <trial folder>
+Usage:  python3 d04_record_check.py <trial folder> [--until-s S]
 Prints JSON. Exit code 0 when every check passes ("record_ok"), 1 when one fails, 2 on unusable input.
 """
 import argparse, csv, json, os, sys
@@ -60,7 +74,8 @@ A, B, WAYPOINT_R = np.array([120.0, -40.0, 270.0]), np.array([20.0, 80.0, 270.0]
 EXIT_XY, EXIT_R = np.array([120.0, 180.0]), 40.0
 FLOOR_Z = 170.0
 SPACING_MM, DZ_MAX = (240.0, 350.0), 60.0
-MOVED_MM, DEADLINE_S = 2.0, 25.0
+MOVED_MM, DEADLINE_S, REST_S = 2.0, 25.0, 1.0   # REST_S: state 5 = the ball at rest in the basin for 1 s
+EPS = 1e-6                                       # s, for comparing times
 N_TCP = 14
 
 
@@ -82,7 +97,7 @@ def read_rows(trial, n):
     try:
         with open(os.path.join(trial, "proprio.csv"), newline="") as f:
             rows = [r for r in csv.reader(f) if r]
-    except OSError as e:
+    except (OSError, csv.Error) as e:
         bad(f"cannot read proprio.csv: {e!r}")
     c0 = 2 + g[0]
     if not rows or rows[0][:2] != ["t", "step"] or rows[0][c0:c0 + n] != names[g[0]:g[0] + n]:
@@ -135,6 +150,31 @@ def judged_attempt(trial, t):
     if req:
         info["end"] = "a reset requested at the end was never finished: cut there"
     return i0, i1, info
+
+
+def pause_intervals(trial, t_last):
+    """[(from, to)] unix s of the operator's pauses: each "pause" to the next "resume" (to t_last if there is none)."""
+    evs = []
+    try:
+        with open(os.path.join(trial, "events.jsonl")) as f:
+            for line in f:
+                try:
+                    e = json.loads(line)
+                    if e.get("ev") == "operator" and e.get("kind") in ("pause", "resume"):
+                        evs.append((float(e["t"]), e["kind"]))
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    pass
+    except OSError:
+        return []
+    out, start = [], None
+    for et, kind in sorted(evs, key=lambda x: x[0]):
+        if kind == "pause" and start is None:
+            start = et
+        elif kind == "resume" and start is not None:
+            out.append((start, et)); start = None
+    if start is not None:
+        out.append((start, max(start, t_last)))
+    return out
 
 
 def video_frames(trial, times):
@@ -200,9 +240,13 @@ def r(x, n=1):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("trial")
+    ap.add_argument("--until-s", type=float, default=None, metavar="S",
+                    help="seconds after first motion at which the judges saw state 5 complete on the video")
     a = ap.parse_args()
     if not os.path.isdir(a.trial):
         bad(f"no trial folder {a.trial}")
+    if a.until_s is not None and not 0 <= a.until_s < np.inf:
+        bad(f"--until-s must be a number of seconds >= 0, not {a.until_s}")
     t_all, V = read_rows(a.trial, N_TCP)
     i0, i1, att = judged_attempt(a.trial, t_all)
     t, V = t_all[i0:i1], V[i0:i1]
@@ -216,20 +260,30 @@ def main():
            "start": {"left_fork_mm": [r(x) for x in fl[0]], "right_fork_mm": [r(x) for x in fr[0]],
                      "tray_point_mm": [r(x) for x in tray[0]]}}
     moved = (np.linalg.norm(tcp_l - tcp_l[0], axis=1) > MOVED_MM) | (np.linalg.norm(tcp_r - tcp_r[0], axis=1) > MOVED_MM)
-    names = ("waypoint_A", "waypoint_B", "exit", "tray_floor", "fork_spacing", "order", "within_deadline")
+    pauses = [(s, e) for s, e in pause_intervals(a.trial, t[-1]) if s < t[-1] and e > t[0]]   # overlapping the attempt
+    names = ("waypoint_A", "waypoint_B", "exit", "tray_floor", "fork_spacing", "order", "within_deadline", "no_pause")
     if not moved.any():
-        out.update(first_motion=None, deadline=None,
+        out.update(first_motion=None, deadline=None, judged_until=None, pauses=None,
                    checks={k: {"ok": False, "t_s": None, "value": None, "note": "neither TCP moved"} for k in names},
                    record_ok=False)
         print(json.dumps(out, indent=1)); sys.exit(1)
     i_fm = int(np.argmax(moved)); t_fm = t[i_fm]; t_dl = t_fm + DEADLINE_S
     rel = lambda x: None if x is None else round(float(x - t_fm), 3)
-    T, P = t[i_fm:], tray[i_fm:]
-    vid = video_frames(a.trial, {"first_motion": t_fm, "deadline": t_dl})
+    ends = ([(t_fm + a.until_s, "--until-s")] if a.until_s is not None else []) + [(t_dl, "deadline"),
+                                                                                  (t[-1], "end of attempt")]
+    t_end, why = min(ends, key=lambda e: e[0])          # on a tie the first: --until-s, then the deadline
+    vid = video_frames(a.trial, {"first_motion": t_fm, "deadline": t_dl, "judged_until": t_end})
     out["first_motion"] = {"unix": round(float(t_fm), 3), "after_attempt_start_s": round(float(t_fm - t[0]), 3),
                            "video": {c: v["first_motion"] for c, v in vid.items()}}
     out["deadline"] = {"unix": round(float(t_dl), 3), "after_first_motion_s": DEADLINE_S,
                        "video": {c: v["deadline"] for c, v in vid.items()}}
+    out["judged_until"] = {"after_first_motion_s": rel(t_end), "unix": round(float(t_end), 3), "why": why,
+                           "video": {c: v["judged_until"] for c, v in vid.items()}}
+    out["pauses"] = [{"from_s": rel(s), "to_s": rel(e)} for s, e in pauses]
+    # from here on only the rows up to judged_until (the attempt's rows from its start, T and P from first_motion)
+    w = t <= t_end + EPS
+    t, tray, fl, fr = t[w], tray[w], fl[w], fr[w]
+    T, P = t[i_fm:], tray[i_fm:]
     C = {}
     dA, dB = np.linalg.norm(P - A, axis=1), np.linalg.norm(P - B, axis=1)
     hE = np.linalg.norm(P[:, :2] - EXIT_XY, axis=1)
@@ -249,10 +303,11 @@ def main():
         m = T >= tB
         C["exit"] = {"ok": t_exit is not None, "t_s": rel(t_exit if t_exit is not None else T[m][np.argmin(hE[m])]),
                      "value": r(cE)}
-    # tray floor: the whole attempt
+    # tray floor: the attempt up to judged_until
     k = int(np.argmin(tray[:, 2]))
     C["tray_floor"] = {"ok": bool(tray[k, 2] >= FLOOR_Z), "t_s": rel(t[k]), "value": r(tray[k, 2])}
-    # fork spacing (sanity flag): distance the whole attempt, height difference until the exit zone is first entered
+    # fork spacing (sanity flag): distance the attempt up to judged_until, height difference until the exit zone is first
+    # entered
     t_zone, _ = first_within(T, hE, EXIT_R, strict=False)
     dist, dz = np.linalg.norm(fl - fr, axis=1), np.abs(fl[:, 2] - fr[:, 2])
     transport = t <= (t_zone if t_zone is not None else t[-1])
@@ -265,8 +320,13 @@ def main():
     # order and deadline
     seq = {"A": rel(tA), "B": rel(tB), "exit_zone": rel(t_zone)}
     C["order"] = {"ok": None not in (tA, tB, t_zone) and tA < tB < t_zone, "t_s": rel(t_zone), "value": seq}
-    C["within_deadline"] = {"ok": t_exit is not None and t_exit <= t_dl, "t_s": rel(t_exit),
-                            "value": None if t_exit is None else round(float(t_dl - t_exit), 3)}
+    t_need = t_dl - REST_S                               # state 5 needs the ball at rest for 1 s after the exit
+    C["within_deadline"] = {"ok": t_exit is not None and t_exit <= t_need, "t_s": rel(t_exit),
+                            "value": None if t_exit is None else round(float(t_need - t_exit), 3)}
+    # operator pauses within the judged time
+    over = [(s, e) for s, e in pauses if s < t_end and e > t_fm]
+    C["no_pause"] = {"ok": not over, "t_s": rel(over[0][0]) if over else None,
+                     "value": [{"from_s": rel(s), "to_s": rel(e)} for s, e in over]}
     for c in C.values():
         c["ok"] = bool(c["ok"])
     out["checks"] = C

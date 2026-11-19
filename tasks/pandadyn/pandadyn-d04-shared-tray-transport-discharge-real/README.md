@@ -35,6 +35,14 @@ ever going below 170 mm.
 - Resets: 3, as in the simulation, but a person rebuilds the scene while the AI's clock keeps running. On `/reset` both
   arms drive straight home, so the AI is told to bring the forks back near their start positions first.
 - Speed: the joint speed limits in `/spec` are about half the Panda's maximum (the simulation's servo allows 65 %).
+- Holds: states 1, 3 and 5 each last 1 s (simulation 0.35 s, 0.4 s and 0.7 s); in state 3 the ball moves less than 5 mm
+  relative to the tray (simulation: below 0.07 m/s relative to the tray).
+- The right fork starts 2 mm lower than the left (the simulation's forks are level), so that the tray slopes slightly
+  towards +x and the ball stays at the +x wall by itself.
+- Safe area: each TCP is kept in a box, and the driver stops both arms if the TCPs come closer than 400 mm (SOP
+  section 2); the AI is told both.
+- Pauses: the operator's "Pause" holds the robots while the ball keeps rolling, so a pause inside the judged part of
+  the attempt voids the trial.
 
 ## AI settings
 
@@ -55,7 +63,7 @@ without it. The control rate is 100 Hz, as in the simulation.
 
 ## Site
 
-The scene's values (arm model, ball size and mass within limits, measured tray mass, camera model):
+The scene's values (arm model, ball size and mass, tray mass, camera model):
 [sites/reference.md](sites/reference.md), filled into `SOP.md` and `instruction.md`. Every lab builds the same scene.
 
 ## Operator procedure

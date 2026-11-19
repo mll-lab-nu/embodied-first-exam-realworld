@@ -4,15 +4,15 @@
 Site: `reference`. This task's scene, robot, objects and success criteria. The procedure shared by all tasks
 (console buttons, trial steps, judging, hand-in) is in [docs/protocol/sop.md](https://github.com/mll-lab-nu/embodied-first-exam-realworld/blob/main/docs/protocol/sop.md).
 
-**The task in one paragraph.** A carrier (a short bar with a pendulum hanging under it) rests on two ledges, between
-the open fingers of one Panda. The robot must grip the bar and lift it, carry it past an obstacle through two points in
-the air, stop at the second point and cancel the swing that the stop causes, then lower it slowly until the pendulum's
-ball rests in a small box (the dock), all within 25 s of its first motion. The ball must hang still whenever the task
-says "settled".
+**The task in one paragraph.** A carrier (a short bar with a pendulum hanging under it) rests on two ledges, just under
+the open fingers of one Panda. The robot must lower its hand onto the bar, grip the bar and lift it, carry it past an
+obstacle through two points in the air, stop at the second point and cancel the swing that the stop causes, then lower
+it slowly until the pendulum's ball rests in a small box (the dock), all within 25 s of its first motion. The ball must
+hang still whenever the task says "settled".
 
 ## 1. Scene
 
-| Layout, seen from above, with the x-y axes | The same scene in simulation (Panda Dynamic Scenes S10, at its start) |
+| Layout, seen from above, with the x-y axes | The same scene in simulation (Panda Dynamic Scenes S10, at its start; there the fingers start around the bar) |
 |---|---|
 | ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The S10 scene in simulation](files/images/scene_simulation.jpg) |
 
@@ -32,6 +32,7 @@ says "settled".
 | Panda base frame | −550 | 0 | 0 | ±2 mm, facing +x ±0.5° |
 | Ledge tops (two, under the ends of the bar) | −83 and +23 | −222 to −132 | 351 | ±1 mm, level |
 | Carrier bar centre (resting on the ledges, long side along x) | −30 | −140 | 360 | ±2 mm, ±2° |
+| Robot TCP at the start pose (between the fingertips, 50 mm above the bar's centre) | −30 | −140 | 410 | ±2 mm |
 | Ball centre (hanging straight down, still) | −30 | −140 | 198 | swing ≤ 2 mm |
 | Obstacle, a box 80 × 120 × 110 mm | 40 to 120 | −60 to +60 | 0 to 110 | ±2 mm, edges along the axes |
 | Dock, open box, inside 104 × 100 mm, centre | 70 | 190 | floor top 15, rim 70 | ±2 mm, edges along the axes |
@@ -46,14 +47,17 @@ differences listed in the task README).
 or blue objects in any camera's view.
 
 **Setting the scene before every trial** (also after a `/reset`: the robot first drives back to its start pose)
-1. Check that the robot is at its start pose (joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm) and stopped, gripper open 40 mm. After a
+1. Check that the robot is at its start pose (joints −0.152, −0.074, −0.108, −1.942, −0.008, 1.869, 0.529 rad (±0.01); gripper open 40 mm) and stopped. After a
    `/reset` the gripper opens on the way home, so a carrier still held falls: wait until the robot has stopped, then
    pick the carrier up and check it (free-swing check (c) in `files/BUILD.md`); use the spare if a part is cracked
    or bent.
 2. Check that the stand, the obstacle and the dock sit on their marks on the layout sheet and that the sheet has not
    moved.
-3. Put the carrier on the ledges, bar along x, pendulum hanging down between the ledges: the bar sits between the
-   two open fingers, its centre marks under the fingertips (the two finger gaps equal, ±2 mm). Nothing else touches it.
+3. Put the carrier on the ledges, bar along x, pendulum hanging down between the ledges. Hold the bar by its two ends,
+   bring it in from +y (the robot's left) under the open fingers (there are about 30 mm between the fingertips and the
+   bar's top), and set it down: each end overhangs its ledge by 3 mm, and the bar's +y face is 7 mm beyond the ledge
+   tips (±2 mm). Seen from the front and from the side, the bar's centre marks are straight under the gap between the
+   fingertips. Nothing else touches it.
 4. Stop the ball with one finger, let go, and wait until it hangs still (it moves less than 2 mm; about 10 s).
 5. Step back out of every camera's view; check that no tool, hand or spare part is in view. Press "Reset done".
 
@@ -66,15 +70,16 @@ as in the simulation; a Franka Research 3 qualifies.
 |---|---|---|
 | Arm | one arm, base as in section 1 | Franka Emika Panda (FER) |
 | Gripper | parallel two-finger gripper, stock fingers, stroke at least 40 mm; a target narrower than the 30 mm bar grips it with a steady force (30–70 N), and the bar does not slip | Franka Hand (parallel, 80 mm stroke) |
-| Reach | the TCP reaches the start, A, B and the dock down to z = 190 mm, gripper pointing down | |
+| Reach | the TCP reaches the start, A, B and the dock down to z = 199 mm (the bar's height with the ball on the dock floor), gripper pointing down | |
 | Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 7 joint targets and the gripper opening. The driver smooths the targets for the arm's own 1 kHz controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a reflex | |
 | State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the hand's TCP, between the fingertips, in the frame of section 1); the robot service refuses to start without it | |
-| Start pose | the same before every trial | joints −0.152, −0.051, −0.109, −2.044, −0.006, 1.994, 0.527 rad (±0.01); gripper open 40 mm |
+| Start pose | the same before every trial | joints −0.152, −0.074, −0.108, −1.942, −0.008, 1.869, 0.529 rad (±0.01); gripper open 40 mm |
 | Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 1.0 rad/s for joints 1–4, 1.3 rad/s for joints 5–7, 0.05 m/s for the gripper; the TCP kept inside x −250 to 250, y −300 to 350, z 150 to 600 mm (the driver's `workspace`: a target outside it is not run); Franka's collision reflexes on; an e-stop within the operator's reach | |
 
 **During the trial** the operator stands outside the robot's reach, next to the e-stop, and does not reach into the
 scene. Press the e-stop at once if the carrier is flung or falls towards a person, the arm moves towards anything
-outside the scene, or a part breaks; then press "Fail" (the AI's motion caused it) or "Void" (it did not).
+outside the scene, or a part breaks; then press "Fail" (the AI's motion caused it) or "Void" (it did not). Do not
+press "Pause" while an attempt is running, except for safety (see "Pauses" in section 4).
 
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, Intel RealSense D435, fixed; calibrated in the
 frame of section 1)
@@ -90,8 +95,8 @@ Build them per `files/BUILD.md`; the 3D-print files are in `files/stl/`.
 
 | Object | Quantity | Specification | How to make / buy |
 |---|---|---|---|
-| Carrier bar | 1 (+1 spare) | 120 × 30 × 18 mm, matte blue-grey, a centre line on both 120 × 18 mm side faces, hinge lugs under its centre; 55 g (as measured for the site table) | PLA/PETG print of `files/stl/carrier_bar.stl` |
-| Pendulum | 1 (+1 spare) | grey 12 × 12 mm rod, 150 mm from the axle to the ball's centre; matte orange ball, 44 mm; rod + ball 60 g (as measured for the site table); swings freely about an axle along y, only along the bar's length; passes the free-swing check in `files/BUILD.md` | prints of `files/stl/pendulum_rod.stl` and `files/stl/pendulum_ball.stl`; M3 × 25 button-head bolt as the axle, in two 683ZZ bearings |
+| Carrier bar | 1 (+1 spare) | 120 × 30 × 18 mm, matte blue-grey, a centre line on both 120 × 18 mm side faces, hinge lugs under its centre; 55 ± 15 g | PLA/PETG print of `files/stl/carrier_bar.stl` |
+| Pendulum | 1 (+1 spare) | grey 12 × 12 mm rod, 150 mm from the axle to the ball's centre; matte orange ball, 44 mm; rod + ball 60 ± 15 g; swings freely about an axle along y, only along the bar's length; passes the free-swing check in `files/BUILD.md` | prints of `files/stl/pendulum_rod.stl` and `files/stl/pendulum_ball.stl`; M3 × 25 button-head bolt as the axle, in two 683ZZ bearings |
 | Ledge stand | 1 | two ledges whose tops are level at z = 351 mm; rigid; only the two ledges reach under the bar's ends, the posts and base stay at least 30 mm from the swinging pendulum and the fingers | two 345 mm posts of 2020 aluminium extrusion, prints of `files/stl/stand_base.stl` and 2 × `files/stl/ledge_head.stl` |
 | Obstacle | 1 | box 80 × 120 × 110 mm, matte orange, fixed to the table | print of `files/stl/obstacle.stl`, or wood painted matte orange |
 | Dock | 1 | open box, inside 104 × 100 mm, inner floor top 15 mm above the table, rim 70 mm above the table, matte blue, fixed to the table | print of `files/stl/dock.stl` |
@@ -105,8 +110,8 @@ plus the AI's own two cameras:
 
 | Camera | Position (mm) | Shows |
 |---|---|---|
-| W1 side | (0, −900, 280), level, looking along +y | the swing along x, the ledges, the obstacle, the dock from the side |
-| W2 front | (900, 30, 280), level, looking along −x | the swing along y, the obstacle and the dock from the front |
+| W1 side | (0, −900, 280), level, looking along +y | the swing along x (the only way the pendulum can swing), the ledges, the obstacle; at the dock, the rod's upper part above the obstacle (the obstacle and the dock's walls hide the docked ball) |
+| W2 front | (900, 30, 280), level, looking along −x | the bar's height and path from the front, the obstacle and the dock; the pendulum end-on |
 
 They also run the record check on the trial folder; it reads the robot's own record (`proprio.csv`), where the bar's
 centre is the TCP:
@@ -115,15 +120,27 @@ centre is the TCP:
 python3 files/tools/s10_record_check.py <trial folder> --length-mm 150 --ball-mm 44
 ```
 
-It prints the robot's first motion, the **deadline** (first motion + 25 s, also as a frame number in each recording),
-and whether each of its checks holds.
+It prints the robot's first motion (the arm's or the gripper's), the **deadline** (first motion + 25 s, also as a frame
+number in each recording), the end of the judged part (`judged_until`: state 5 complete as far as the record shows, or
+the deadline), and whether each of its checks holds. It judges nothing after `judged_until`.
 
 **Definitions**
-- **Gripped**: both fingers press the bar on its centre marks (±10 mm), and the bar does not slip in the fingers.
-- **Settled**: seen in both W1 and W2, the ball stays within ±5 mm of hanging straight down from the hinge (relative to
-  the bar) for 1 s.
+- **Gripped**: both fingers press the bar on its centre marks (±10 mm), closed with the TCP at the bar's centre height,
+  z = 360 ± 2 mm (`grip_height`; the fingertips' lower ends then are level with the bar's underside), and the bar does
+  not slip in the fingers. The record check finds the height from the gripper opening; if the record has no "gripper"
+  column, the judges check it in W2.
+- **Settled**: seen in W1 (the pendulum swings only along x, so W2 sees it end-on), the rod stays within ±2° of hanging
+  straight down from the hinge, relative to the bar (the ball within ±5 mm), for 1 s. At the dock the judges look at the
+  rod's upper part, above the obstacle.
+- **On the dock floor**: no camera sees the ball touch the floor (the dock's walls hide its lower part), so the record
+  decides: the bar's centre within 3 mm of z = 199, the height at which the ball touches the floor with the rod
+  hanging straight, and within 35 mm horizontally of the dock's centre (`dock_position`).
+- **Near the dock**: the ball's lowest point below the dock's rim, and its centre within
+  79 mm in x and 77 mm in y of the dock's centre.
 - If the AI used `/reset`, only the last attempt (after the last "Reset done") is judged; the record check does the
   same.
+- **Pauses**: a pause between the judged attempt's first motion and `judged_until` holds the robot while the pendulum
+  keeps moving, so it changes the task: mark such a trial "Void" (the record check's `no_pause` fails).
 
 They look for the 5 states below, in order; each must occur after the one before it, and the bar must be gripped in
 all of them.
@@ -134,7 +151,7 @@ all of them.
 | 2 | the bar's centre has passed within 35 mm of waypoint A (`waypoint_A`) | record check |
 | 3 | the bar's centre has stopped within 35 mm of waypoint B: below 25 mm/s for 0.2 s (`braked_at_B`) | record check |
 | 4 | after state 3, settled again | video |
-| 5 | the ball rests on the dock floor (touching it, rod hanging straight), its centre within 35 mm of the dock's centre (`dock_position`), settled, for 1 s; it went into the dock slowly (`slow_dock_entry`) | video + record check |
+| 5 | for 1 s: the ball on the dock floor (`dock_position`) and settled; it went into the dock slowly (`slow_dock_entry`) | record check + video |
 
 The task succeeds at the moment state 5 is complete, if that is before the deadline. What the robot does after that is
 not judged.
@@ -144,6 +161,8 @@ not judged.
 - ⚑ the carrier or the pendulum touches the obstacle;
 - ⚑ any part of the robot touches the pendulum, the ledges or stand, the obstacle, the dock or the table (only the
   fingers may touch anything, and only the bar);
-- while the ball is below the dock's rim near the dock, the bar's centre (`slow_dock_entry`) or the ball (video) moves
-  faster than 50 mm/s, or the ball strikes the dock;
-- a state is missing or out of order, or state 5 is not complete by the deadline.
+- the fingers close on the bar with the TCP more than 2 mm above or below the bar's centre (`grip_height`): the
+  record's TCP then does not stand for the bar's centre;
+- while the ball is near the dock, the bar's centre (`slow_dock_entry`) or the ball (video, where it can be seen) moves
+  faster than 50 mm/s;
+- a state is missing or out of order, or state 5 is not complete by the deadline (`within_deadline`).
