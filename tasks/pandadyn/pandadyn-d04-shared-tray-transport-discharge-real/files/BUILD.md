@@ -102,7 +102,7 @@ The fork is clamped once, before the trials, and stays clamped. The gripper is N
 
 | Check | Target | How |
 |---|---|---|
-| Tray mass, with both tabs, screws and nuts | 250 ± 60 g | kitchen scale. If outside, reprint the body with more (heavier) or less infill |
+| Tray mass, with both tabs, screws and nuts | 250 ± 10 g | kitchen scale. If outside, reprint the body with the infill changed: 1 % of infill is about 2.5 g (e.g. 26 % instead of 30 % for 10 g less) |
 | Tray tabs | tab bottoms 4 below the floor's top, i.e. 1 above the floor's bottom | stand the tray on a flat table: a 0.7 mm feeler gauge slides under each tab's outer end, a 1.3 mm one does not |
 | Ball | Ø as in the site table ± 0.5, mass as in the site table ± 2 g, round, not a bouncy super-ball | calipers in three directions; scale |
 | Basin floor | inner floor top 80 ± 2 above the table (rim 160 ± 2) | steel rule: rim height from the table, minus 80 (the inner depth, measured inside) |
