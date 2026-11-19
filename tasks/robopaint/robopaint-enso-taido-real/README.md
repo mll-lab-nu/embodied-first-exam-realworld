@@ -69,7 +69,7 @@ repository's `instruction.md`.
 | `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
 | `sites/` | site tables: `reference.md`, and one per lab; `reference_spec.json`, the reference robot's `/spec` |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with `sites/reference_spec.json`); each lab generates its own with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with `sites/reference_spec.json`); the evaluator generates each lab's with `scripts/make_task.py` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container (with `target.png`) reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | print files, the brush adapter, layout and simulation images ([files/README.md](files/README.md)) |

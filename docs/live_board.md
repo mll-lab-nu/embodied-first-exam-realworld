@@ -90,14 +90,14 @@ separately ([sop.md](protocol/sop.md#3-operator-console)).
 
 ## Try it on the testbed
 
-With the [README quick start](../README.md#quick-start-the-whole-pipeline-without-a-robot)'s robot PC up and "Reset
-done" pressed, in a second terminal:
+With the [testbed](maintainers.md#the-testbed-the-whole-pipeline-without-a-robot)'s robot PC up and "Reset done"
+pressed, in a second terminal:
 
 ```bash
 RW_CONSOLE_TOKEN=$(cat testbed/trials/.console_token) python3 live_board/live_board.py --console http://127.0.0.1:18080 --jobs runs/testbed/jobs
 ```
 
-Open the printed link, then start `harbor run` as in the quick start. With an AI, e.g. Codex with its reasoning shown:
+Open the printed link, then start `harbor run` as in the testbed's steps. With an AI, e.g. Codex with its reasoning shown:
 
 ```bash
 RW_ROBOT_URL=http://172.17.0.1:18000 harbor run -p runs/testbed/task -a codex -m openai/gpt-6-astra --ak reasoning_summary=detailed -o runs/testbed/jobs -n 1

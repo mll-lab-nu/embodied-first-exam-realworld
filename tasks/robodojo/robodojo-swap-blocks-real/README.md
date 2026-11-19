@@ -71,7 +71,7 @@ values: [sites/reference.md](sites/reference.md). Everything else is the same in
 | `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
 | `sites/` | site tables: `reference.md`, and one per lab |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec`); each lab generates its own with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec`); the evaluator generates each lab's with `scripts/make_task.py` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | layout drawings, print file, 3D-print models, the button logger, judging tools ([files/README.md](files/README.md): content and sources) |

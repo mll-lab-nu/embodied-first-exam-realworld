@@ -64,7 +64,7 @@ What a lab may change (dimensions, cameras, arm model, ...), the allowed ranges 
 | `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
 | `sites/` | site tables: `reference.md`, and one per lab |
 | `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec` and this task's `service.json`); each lab generates its own with `scripts/make_task.py` |
+| `SOP.md`, `instruction.md` | the reference site's SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec` and this task's `service.json`); the evaluator generates each lab's with `scripts/make_task.py` |
 | `service.json` | task settings read by the robot service |
 | `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
 | `files/` | layout drawing, print files, 3D-print models, judging tool ([files/README.md](files/README.md): content and sources) |
