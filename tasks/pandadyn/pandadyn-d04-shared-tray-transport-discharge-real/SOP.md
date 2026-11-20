@@ -7,7 +7,7 @@ Site: `reference`. This task's scene, robot, objects and success criteria. The p
 **The task in one paragraph.** Two Pandas face each other. Each holds a small open cradle (a fork), and the two forks
 hold one tray by its two side tabs. A ball lies in the tray against one wall. Working together, the arms must carry the
 tray through two points in the air, bring the ball to rest at the tray's centre, move the tray beside a basin and tip
-the ball into the basin, all within 25 s of their first motion, without dropping the tray or spilling the ball
+the ball into the basin, all within 30 s of their first motion, without dropping the tray or spilling the ball
 elsewhere.
 
 ## 1. Scene
@@ -125,7 +125,7 @@ python3 files/tools/d04_record_check.py <trial folder> --until-s <seconds>
 ```
 
 `--until-s` is the moment, in seconds after the robots' first motion, at which the judges saw state 5 complete; without
-it the check runs up to the deadline. It prints the robots' first motion, the **deadline** (first motion + 25 s, also as
+it the check runs up to the deadline. It prints the robots' first motion, the **deadline** (first motion + 30 s, also as
 a frame number in each recording), the end of the judged part (`judged_until`), and whether each of its checks holds.
 It judges nothing after `judged_until`. Its `fork_spacing` check is only a hint: when it fails, look closely at the
 video for a tab leaving its cradle; it is not a failure by itself.

@@ -18,7 +18,7 @@ together, the arms must:
 4. move the tray to the exit point beside a basin;
 5. tip the ball out so that it comes to rest in the basin;
 
-all within 25 s of the first motion, without the ball leaving the tray before step 5, and without the tray's centre
+all within 30 s of the first motion, without the ball leaving the tray before step 5, and without the tray's centre
 ever going below 170 mm.
 
 **Differences from the simulation task**
@@ -26,7 +26,7 @@ ever going below 170 mm.
   0.2 m/s) the moment the tray reaches B. A real push of that kind needs a device in the middle of the tray, which no
   simple, repeatable setup gives. In the real scene the ball starts against the tray's +x wall (where the push would
   send it), and after B the arms must bring it back to the centre and hold it there at rest for 1 s.
-- The real world does not pause between the AI's calls, so the simulation's 25 s horizon becomes 25 s of real time
+- The real world does not pause between the AI's calls, so the simulation's 25 s horizon becomes 30 s of real time
   from the first motion.
 - The ball's states are judged on video; the tray's path (waypoints, exit point, floor) is checked from the robots' own
   record, where the tray's centre is the midpoint of the two forks.

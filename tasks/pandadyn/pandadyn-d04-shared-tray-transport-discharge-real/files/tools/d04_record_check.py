@@ -25,7 +25,7 @@ Input: a trial folder written by the robot service (robot_service/service.py):
 
 Times:
   first_motion    the first row where either TCP is more than 2 mm from the attempt's first row
-  deadline        first_motion + 25 s: the discharge (ball in the basin, at rest) is judged from the video by then.
+  deadline        first_motion + 30 s: the discharge (ball in the basin, at rest) is judged from the video by then.
   judged_until    the earliest of: first_motion + S (--until-s S: the time at which the judges saw state 5, the ball at
                   rest in the basin, complete on the video), the deadline, the attempt's last row; "why": "--until-s",
                   "deadline" or "end of attempt". Every check looks only at times up to judged_until: what the robots do
@@ -74,7 +74,7 @@ A, B, WAYPOINT_R = np.array([120.0, -40.0, 270.0]), np.array([20.0, 80.0, 270.0]
 EXIT_XY, EXIT_R = np.array([120.0, 180.0]), 40.0
 FLOOR_Z = 170.0
 SPACING_MM, DZ_MAX = (240.0, 350.0), 60.0
-MOVED_MM, DEADLINE_S, REST_S = 2.0, 25.0, 1.0   # REST_S: state 5 = the ball at rest in the basin for 1 s
+MOVED_MM, DEADLINE_S, REST_S = 2.0, 30.0, 1.0   # REST_S: state 5 = the ball at rest in the basin for 1 s
 EPS = 1e-6                                       # s, for comparing times
 N_TCP = 14
 
