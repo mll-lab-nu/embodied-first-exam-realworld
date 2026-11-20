@@ -13,7 +13,7 @@
 | `stl/stand_base.stl` | stand base: plate with two sleeves for the 2020 posts (x = −83 and 23, y = −215) | made for this task |
 | `stl/obstacle.stl` | obstacle, 80 × 120 × 110, hollow shell with 3 mm walls, open bottom | made for this task |
 | `stl/dock.stl` | dock: open box, inside 104 × 100, walls 5, floor top 15 and rim 70 above the table | made for this task |
-| `tools/s10_record_check.py` | judging tool: checks the robot's own record of the judged attempt (waypoints A and B, braking at B, bar floor, slow dock entry, final position, 25 s deadline) | made for this task |
+| `tools/s10_record_check.py` | judging tool: checks the robot's own record of the judged attempt (waypoints A and B, braking at B, bar floor, slow dock entry, final position, 30 s deadline) | made for this task |
 | `spec_reference.json` | an example `/spec` of a Panda driver for this task: the Panda's joint limits, speed limits about half the maker's (SOP section 2), `tcp_pose` in the state, the two cameras at the SOP's positions with the nominal intrinsics of a RealSense D435 colour stream at 640 × 480. Used only to generate the repository's `instruction.md`; a lab's own `/spec` replaces it | made for this task |
 
 Every STL is in mm and already turned the way it lies on the print bed.
