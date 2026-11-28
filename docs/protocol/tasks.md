@@ -163,9 +163,11 @@ line and then exactly these sections, in this order:
 - Network: the model's API, the package registries and the robot service.
 - Resources: the AI container's caps from `[environment]`.
 - Resets: "none. You get one episode." or the budget, and that only the last episode is judged.
-- Steps: "at most N control steps in all (one step = … s of motion or holding), then the episode ends."
+- Steps: "at most N control steps in all (one step = … s of motion or holding), then the episode ends." (with a
+  reset budget: "…in all, resets included (…), then the whole trial ends, with no reset after it.").
 - Finish: "if you never send `/finish`, the episode is graded when the step limit is reached or your session ends."
-  (with a reset budget: "the last episode is graded when your session ends").
+  (with a reset budget: "the last episode is graded when the step limit or the time limit is reached or your session
+  ends; that ends the whole trial, and no reset is possible after it.").
 
 ## `template/task.md`
 

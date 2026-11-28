@@ -145,7 +145,8 @@ MODE_LINE_RESETS = MODE_LINE.replace(": one live episode.", ".")
 ROBOT_FINISH = "`POST /finish` (client `r.finish()`): ends the episode; the scene as it is at that moment is judged."
 LIMITS = ("Time", "Tokens", "Network", "Resources", "Resets", "Steps", "Finish")   # the Limits lines, in this order
 LIMITS_FINISH = ("if you never send `/finish`, the episode is graded when the step limit is reached or your session ends.",
-                 "if you never send `/finish`, the last episode is graded when your session ends.")
+                 "if you never send `/finish`, the last episode is graded when the step limit or the time limit is "
+                 "reached or your session ends; that ends the whole trial, and no reset is possible after it.")
 
 
 def wrap(text, first="", rest="  ", width=120):
@@ -349,7 +350,8 @@ def limits_section(s, toml):
         "Resets": ("none. You get one episode." if not n else
                    f"up to {n} (`POST /reset`, client `r.reset()`). Only the last episode is judged."),
         "Steps": (f"at most {steps} control steps in all{', resets included' if n else ''} (one step = "
-                  f"{1 / s['control_hz']:g} s of motion or holding), then the episode ends."),
+                  f"{1 / s['control_hz']:g} s of motion or holding), then the "
+                  + ("whole trial ends, with no reset after it." if n else "episode ends.")),
         "Finish": LIMITS_FINISH[1 if n else 0],
     }
     return "## Limits\n" + "\n".join(wrap(f"{k}: {lines[k]}", "- ") for k in LIMITS) + "\n"
