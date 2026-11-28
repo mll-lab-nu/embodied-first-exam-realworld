@@ -1,7 +1,7 @@
 """A fake robot without hardware: the working example of a driver, laid out like my_robot.py.
 
 Two arms of 6 joints and a gripper, with the cameras of the RoboDojo tasks. Each joint moves toward its target at its
-speed limit, the hands' poses come from a toy model, and the cameras return plain images. Try it:
+speed limit, the hands' poses come from a toy model (fk() and ik() too), and the cameras return plain images. Try it:
 
     python3 robot_service/service.py --driver fake --check --task tasks/robodojo/robodojo-cover-blocks-real
 """
@@ -60,6 +60,7 @@ class FakeArm(Driver):
                                                           "tcp_pose": [14, 14, "m + quaternion wxyz, world frame"]}},
             "world": {"frame": "origin on the table top; x right (from the left arm to the right arm), "
                                "y forward (away from the arms), z up", "units": {"length": "m"}, "quaternion_order": "wxyz"},
+            "kinematics_links": ["left_link6", "right_link6"],
             "watchdog_s": 0.5,
         }
 
@@ -89,6 +90,17 @@ class FakeArm(Driver):
         with self.lock:
             q = self.q.tolist()
         return self._pose(link, q)
+
+    def fk(self, q):
+        q = list(map(float, q))
+        return {link: self._pose(link, q) for link in ("left_link6", "right_link6")}
+
+    def ik(self, link, pose, seed):
+        """The toy model inverted: joints 1, 2, 3 of that arm from the position (the orientation is always down)."""
+        side = link.split("_")[0]; i = 0 if side == "left" else 7
+        q = np.array(seed, float)
+        q[i:i + 3] = [(pose[0] - (-0.3 if side == "left" else 0.3)) / 0.1, (pose[1] + 0.1) / 0.1, (pose[2] - 0.2) / 0.1]
+        return q.tolist() if np.all(q >= np.array(LO) - 1e-9) and np.all(q <= np.array(HI) + 1e-9) else None
 
     @staticmethod
     def _pose(link, q):

@@ -56,9 +56,9 @@ function send(){const v=$('msg').value.trim();if(v){btn('message',v);$('msg').va
 function add(el,html){const d=document.createElement('div');d.innerHTML=html;el.appendChild(d);if(el.childNodes.length>800)el.removeChild(el.firstChild);el.scrollTop=1e9}
 const off={calls:0,events:0,messages:0};
 async function poll(){
-  try{const s=await (await fetch('/api/state',{headers:H})).json();const e=s.episode;
+  try{const s=await (await fetch('/api/state',{headers:H})).json();const e=s.status;
     $('status').textContent=!s.started?'waiting for Reset done':e.done?`ended: ${e.reason}${s.final&&s.final.operator_verdict?' · verdict '+s.final.operator_verdict:''}`:s.waiting_reset?'AI asked for a retry: reset the scene, then press Reset done':s.paused?'paused':'running';
-    $('clock').textContent=`${Math.round(e.time_left_s)} s left · steps ${e.steps_used}/${e.steps_used+e.steps_left} · calls ${s.calls}${s.fault?' · fault '+s.fault:''}`;
+    $('clock').textContent=`${Math.round(e.time_left_s)} s left · steps ${e.step_limit-e.steps_left}/${e.step_limit} · calls ${s.calls}${s.fault?' · fault '+s.fault:''}`;
     $('joints').textContent=s.names.map((n,i)=>`${n} ${s.q[i]}`).join('  ');
     const l=await (await fetch(`/api/log?calls=${off.calls}&events=${off.events}&messages=${off.messages}`,{headers:H})).json();
     for(const k in off)off[k]=l[k].off;

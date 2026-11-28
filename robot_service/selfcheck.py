@@ -1,7 +1,7 @@
 """The driver's self-check. `service.py --check` runs all of it; every start of a trial runs the read-only part first and
 refuses to start when a check fails.
 
-  read-only  info(), read(), images(), link_pose(), fk(home), and what the task needs (its cameras, its state groups)
+  read-only  info(), read(), images(), link_pose(), fk(home), and what the task needs (its cameras, its proprio groups)
   motion     hold() and command(the current position): the robot must not move
   (the API part, conformance.py against the service in the same process, is run by service.py)
 """
@@ -171,7 +171,7 @@ def check_info(info, task, rep):
         req = task.get("required_proprio") or []
         if req:
             miss = [g for g in req if g not in groups]
-            rep.add(not miss, f"the task's state groups {req} are in info()['proprio']['groups']",
+            rep.add(not miss, f"the task's proprio groups {req} are in info()['proprio']['groups']",
                     f"missing {miss}; the driver has {list(groups)}")
         miss = [k for k in ("time_limit_s", "step_limit") if k not in task]
         rep.add(not miss, "the task settings have time_limit_s and step_limit", f"missing {miss}")

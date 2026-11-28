@@ -215,15 +215,15 @@ $('send').onclick=send;$('msg').onkeydown=e=>{if(e.key==='Enter')send()};
 
 // ---------- header
 function header(j){
-  const s=j.state||{},e=s.episode||{},a=j.agent||{};
+  const s=j.state||{},e=s.status||{},a=j.agent||{};
   $('task').textContent=(cfg&&cfg.task)||'Live board';
   $('who-run').textContent=[cfg&&cfg.trial,a.name,a.model].filter(Boolean).join(' · ')||'';
   const running=s.started&&!e.done;
   $('onair').classList.toggle('on',!!running);
-  $('status').textContent=j.error&&!s.episode?'robot console unreachable':!s.started?'setting the scene':e.done?`ended: ${e.reason}${s.final&&s.final.operator_verdict?' · '+s.final.operator_verdict:''}`:
+  $('status').textContent=j.error&&!s.status?'robot console unreachable':!s.started?'setting the scene':e.done?`ended: ${e.reason}${s.final&&s.final.operator_verdict?' · '+s.final.operator_verdict:''}`:
     s.waiting_reset?'the operator is resetting the scene':s.paused?'paused':'running';
   if(e.time_left_s!=null){const t=Math.max(0,Math.round(e.time_left_s));$('clock').textContent=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`}
-  if(e.steps_used!=null){const tot=e.steps_used+e.steps_left;$('steps').textContent=`steps ${e.steps_used} / ${tot}`;$('stepbar').style.width=(100*e.steps_used/Math.max(1,tot))+'%'}
+  if(e.step_limit!=null){const tot=e.step_limit,used=tot-e.steps_left;$('steps').textContent=`steps ${used} / ${tot}`;$('stepbar').style.width=(100*used/Math.max(1,tot))+'%'}
   const chat=j.chat;$('msg').disabled=$('send').disabled=$('who').disabled=!chat;
   $('chat-note').textContent=chat?'Your message reaches the AI with its next robot call. Every message is logged; a trial with messages is an assisted trial, scored separately.'
     :(cfg&&cfg.assistance==='none')?'Official trial: watch only. Chat works only in assisted trials ("assistance": "chat" in service.json).'
