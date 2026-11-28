@@ -16,7 +16,8 @@ recordings.
 ## 2. The robot service
 
 `python3 robot_service/service.py --task <task> --trial <id>`: one start per trial, with a new trial id from us. It
-checks the driver and refuses to start on a failure, then prints the console's link. The API: [robot_api.md](robot_api.md).
+checks the driver and refuses to start on a failure, then prints the console's link. The API, `eai-standard/3.0`:
+[robot_api.md](robot_api.md).
 
 ## 3. Operator console
 
@@ -45,8 +46,9 @@ scores and is reported in a separate table.
 3. Do not touch the scene. If the AI asks for a reset (only in tasks that allow it), the console says so: wait for the
    robot to reach its start pose, set the scene again, press "Reset done".
 4. The trial ends, and the robot stops and holds, when the AI calls `/finish`, the time or the steps run out, the
-   controller reports a fault, the AI's session ends, or the operator presses "Fail" or "Void". The service records
-   10 s more; we collect the trial folder.
+   controller reports a fault, the AI's session ends, or the operator presses "Fail" or "Void" (the reasons:
+   [robot_api.md](robot_api.md#episode-end)). A success never ends it: only the AI decides when it is done. The
+   service records 10 s more; we collect the trial folder.
 5. Do what the task SOP asks after the end, if anything (e.g. a final photo, a note for the trial sheet), and send it
    to us with the trial id. Stop the service (Ctrl-C).
 
@@ -57,8 +59,9 @@ folder holds every camera's recording (the judges' cameras included), the joint 
 and `final.json` (why the trial ended, any "Fail" or "Void"). Judges do not know which AI ran.
 
 **How they score**: two judges who were not at the trial judge independently; a third person settles any
-disagreement. They check the task SOP's Success items in order, on the state at the end of the trial. In tasks with
-`/reset`, only the last attempt is judged: from the last "Reset done" to the end.
+disagreement. They check the task SOP's Success items in order: the states the task counts as they happen, on the
+recordings up to the end of the episode, and everything else on the state at its end. In tasks with `/reset`, only
+the last episode is judged: from the last "Reset done" to the end.
 
 | Situation | Verdict |
 |---|---|

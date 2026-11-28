@@ -26,7 +26,7 @@ python3 robot_service/service.py --check --task tasks/<benchmark>/<task>
 ```
 
 It checks your driver without moving the robot, then (after you press Enter) while the robot holds still, then the
-API. Fix every FAIL line and run it again. `--driver fake` shows a passing run.
+API (`eai-standard/3.0`, the protocol of the simulated tasks). Fix every FAIL line and run it again. `--driver fake` shows a passing run.
 
 ## 3. Run a trial
 

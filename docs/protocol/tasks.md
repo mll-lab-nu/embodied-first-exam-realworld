@@ -1,6 +1,9 @@
-# Task template
+# The task format
 
-One folder per task: `tasks/<benchmark>/<task>/`.
+One folder per task: `tasks/<benchmark>/<task>/`. A task is a Harbor task directory in the format of Embodied First
+Exam ([tasks.md](https://github.com/mll-lab-nu/embodied-first-exam/blob/main/docs/protocol/tasks.md)), with what a real
+robot needs on top: the operator's SOP, the scene's values and the robot service's settings. This document says what
+each file holds and, in the table at the end, which check enforces each rule.
 
 ## Three layers
 
@@ -8,9 +11,9 @@ The AI's prompt and the operator SOP are both built from three layers, each with
 
 | Layer | Files | Content | Written by |
 |---|---|---|---|
-| Task | `template/task.md`, `template/SOP.md` | goal, success criteria, procedure | the task's author |
+| Task | `template/task.md`, `template/SOP.md` | request, goal, scene, procedure | the task's author |
 | Values | `sites/reference.md` | the scene's numbers: dimensions, objects, camera placement, the reference robot | the task's author |
-| Robot | the robot service's `/spec` | API, joints, cameras, world frame | automatic |
+| Robot | the robot service's `/spec` | client, endpoints, joints, state, cameras, world frame, limits | automatic |
 
 The task and its values are the same for every lab: one SOP per task. Only the robot layer changes, at every trial.
 
@@ -24,56 +27,198 @@ The task and its values are the same for every lab: one SOP per task. Only the r
 After editing a template or the values, regenerate the task's `SOP.md` and `instruction.md`:
 
 ```bash
-python3 scripts/make_task.py tasks/<task> --spec testbed/spec.json --in-place   # the reference /spec: scripts/check_repo.sh
+python3 scripts/make_task.py tasks/<benchmark>/<task> --spec <reference /spec> --in-place
 ```
 
-## Folder
+The reference `/spec` is the task's `sites/reference_spec.json`, or `testbed/spec.json` when it has none.
 
-| File | Content |
-|---|---|
-| `README.md` | overview: basics, task, AI settings, SOP contents, file table (hand-written) |
-| `template/task.md` | the AI's task text template, 3 fixed sections: Task, Scene, Success |
-| `template/SOP.md` | the operator SOP template, 5 fixed sections (below) |
-| `sites/reference.md` | the task's values |
-| `site_schema.json` | the values' definition (for `make_task.py`) |
-| `SOP.md`, `instruction.md` | generated; **never edited by hand** |
-| `service.json` | task settings the robot service reads: time limit, steps, retries, the AI's cameras, whether chat is allowed |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: only the AI container, which reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | layout drawings, print files, 3D-print models, judging tools |
+## Directory layout
 
-## README.md
+```
+tasks/<benchmark>/
+  README.md                 the benchmark README (below)
+  <benchmark>-<name>-real/
+    task.toml               Harbor's task file, with the fields below
+    service.json            the robot service's settings for this task
+    instruction.md          what the AI reads; generated, never edited by hand
+    README.md               for people; never given to the AI
+    SOP.md                  the operator's procedure; generated, never edited by hand
+    template/task.md        the instruction's template
+    template/SOP.md         the SOP's template
+    sites/reference.md      the scene's values
+    sites/reference_spec.json   optional: the reference /spec, when testbed/spec.json does not fit the robot
+    site_schema.json        the values' definition
+    environment/
+      Dockerfile            the AI's image: Python, the client pins, rw_client.py; no robot code
+      docker-compose.yaml   ROBOT_URL from RW_ROBOT_URL
+      rw_client.py          a byte-identical copy of agent_side/rw_client.py
+      client-requirements.txt
+    tests/
+      Dockerfile            the verifier's image
+      test.sh               executable; marks the trial "pending judges" (reward 0, a placeholder)
+    files/
+      README.md             every file of files/, its content and its source and licence
+      ...                   layout drawings, print files, 3D-print models, judging tools
+```
 
-```markdown
-# <task name> (real robot)
+- **Name.** `<benchmark>-<name>-real`, where `<benchmark>` is the folder's name. `-real` is the mode: the robot is
+  real hardware behind the robot service. Names carry no versions or durations.
+- **Self-contained.** Everything the AI container needs is in `environment/`. Nothing in `environment/` names or
+  locates a solution.
+- **Not in a task folder:** `results/`, `solution/` (`make_task.py --out --test-agent` adds the scripted test agent
+  to a deployment only), a reference `/spec` anywhere but `sites/reference_spec.json`.
+- **Changes in place.** A change to a task keeps its name. The README describes the task as it is now.
+
+## `task.toml`
+
+| Field | Meaning | Rule |
+|---|---|---|
+| `schema_version` | Harbor's schema | `"1.3"` |
+| `artifacts` | what Harbor collects | includes `"/app/output/"`; the trial's records stay on the robot PC |
+| `[task] name` | the task's name | `"embodied-first-exam-realworld/<directory name>"` |
+| `[task] description`, `keywords` | for Harbor's listings | free text; no protocol version |
+| `[metadata] task_type` | the deliverable | `"trajectory"`: the live episode |
+| `[metadata] simulator` | | `"none"` |
+| `[metadata] robot` | the reference robot | e.g. `"arx-x5-bimanual"` |
+| `[metadata] family` | the scene and goal | a free-form slug, e.g. the upstream task's name |
+| `[metadata] dynamics` | whether something in the scene moves on its own | `"static"` or `"dynamic"` |
+| `[metadata] protocol` | the wire protocol | `"eai-standard/3.0"` |
+| `[metadata] end_judgement` | how the Goal is judged at `/finish` | `"end"`: only the end state counts; `"history"`: some steps count as they happen, the rest on the end state |
+| `[metadata] service_config` | the robot service's settings | `"service.json"` |
+| `[metadata] sim_twin` | optional: the simulated task this one follows | `"embodied-first-exam/<task>"`; never named in the README |
+| `[metadata] initial_conditions` | optional: the initial conditions | a CSV in the task folder (`files/ic_table.csv`), or a short text ("one start state (SOP section 1)") |
+| `[metadata] judging_tool`, `target_picture` | optional: a judges' tool, a picture the AI gets | files of the task folder |
+| `[metadata] opponent` | optional: who plays against the AI | a short text |
+| `[metadata] expert_time_estimate_hours` | optional | a number |
+| `[agent] timeout_sec` | the AI's time limit | a whole number of seconds, at most 14400; equals `service.json` `time_limit_s` |
+| `[agent] network_mode`, `allowed_hosts` | the AI's egress | `"allowlist"`: the model APIs, the package registries and `"<robot-pc-lan-address>"`, which `make_task.py --out` replaces with the robot PC's address |
+| `[verifier] environment_mode`, `network_mode`, `timeout_sec` | | `"separate"`, `"no-network"`, the task's choice |
+| `[[verifier.collect]]` | at the end of the AI's time | stops the AI's processes, so that no script keeps driving the robot |
+| `[environment] cpus`, `memory_mb`, `storage_mb`, `build_timeout_sec` | the AI container's caps | rendered into the instruction's Resources line |
+
+A task states each setting once. The mode is the directory suffix; the step limit, the reset budget and the cameras
+are in `service.json`. `[metadata]` `mode`, `reset_budget`, `slowdown`, `tier`, `network`, `time_limit_s`,
+`step_limit` and `resets` are refused: each copies a setting that lives elsewhere.
+
+## `service.json`
+
+What the robot service reads at every start ([robot_api.md](robot_api.md#3-our-service)). It refuses an unknown or a
+missing key.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `name` | the task's directory name | required |
+| `time_limit_s` | the AI's time limit, `/spec.budget.wall_clock_s`; equals `[agent] timeout_sec` | required |
+| `step_limit` | control steps of the whole trial, resets included; `/spec.max_control_steps` | required |
+| `resets` | the reset budget N: how many times the AI may call `/reset` | 0 |
+| `max_chunk_s` | the robot seconds one `/submit` may cover | 10 |
+| `max_frames_per_call` | images one answer may carry (cameras × frames) | 600 |
+| `cameras` | the cameras the AI may use, the first being the default | all the driver's cameras |
+| `assistance` | `"none"`; a deployment may set `"chat"` for an assisted trial | `"none"` |
+| `record_fps`, `record_after_end_s` | the recordings' frame rate (also the recorder of `/observe` `last_s`), and how long they go on after the end | 5, 10 |
+| `buffer_s` | the seconds the recorder keeps for `/observe` `last_s` | 3 |
+| `reset_timeout_s` | how long a `/reset` may wait for the operator | 1800 |
+| `required_proprio` | state groups the task needs from the driver (e.g. `tcp_pose` for a judging tool); the service refuses to start without them | `[]` |
+
+## `instruction.md`
+
+What the AI reads, generated by `make_task.py` from `template/task.md`, the values and the robot's `/spec`: in the
+task folder from the reference `/spec`, at every trial from that robot's. Never edited by hand. It has a `# ` title
+line and then exactly these sections, in this order:
+
+| Section | Source | What goes in it |
+|---|---|---|
+| `## Task` | the template | the request, in a sentence or a few |
+| `## Goal` | the template, then rendered words | the success condition, then the agent-end paragraph, then `Rules:` |
+| `## Robot Interface` | the template, then the robot's `/spec` | the scene, then the mode line, the Finish line, `### Client`, `### Endpoints`, `### Actions`, `### Observations` |
+| `## Others` | the template | optional; anything the AI needs that fits no other section; left out when empty |
+| `## Limits` | rendered | Time, Tokens, Network, Resources, Resets, Steps, Finish |
+
+**Goal.**
+- The success condition is written in terms the AI can observe: name each object by its appearance or its starting
+  place, describe axes and points physically. Keep it minimal: no grader code and few thresholds; a threshold that is
+  stated equals the judges'.
+- The template's Goal is followed by one rendered paragraph, by `[metadata] end_judgement`:
+  `end`: "When you are done, send `/finish` to end the episode and get it graded. Only the state at that point
+  counts." `history`: "... Everything else is judged on the state at that point."
+- Rules: `Rules:` and a list. The **No cheating.** rule comes first, the same text as in every Embodied First Exam
+  task. Then the template's own rules (its Goal may end with a `Rules:` list), then the rendered rules of every
+  real-robot task: one episode or the reset budget, what the AI gets, safety.
+- A real-robot instruction has no deliverable and never mentions `/tests/`.
+
+**Robot Interface.**
+- The template's text first: the robot and its scene, the directions, the objects.
+- The mode line, its own paragraph: "The robot is real hardware, run as a service you reach only through its client:
+  one live episode." (with a reset budget, without ": one live episode").
+- The Finish line, its own paragraph: "`POST /finish` (client `r.finish()`): ends the episode; it is graded right
+  away." It is Embodied First Exam's line for a task without the MCP tools.
+- Then, from `/spec`: `### Client` (the `rw_client` calls), `### Endpoints`, `### Actions` (the joints and their
+  limits), `### Observations` (state groups, cameras, the world frame). `###` sub-sections appear only here.
+
+**Limits.** Rendered, one line each, in this order:
+- Time: `[agent] timeout_sec` and what it means: everything counts, at the end the AI is stopped without warning and
+  the episode is graded as it stands. It is the only place that states the limit as a duration.
+- Tokens: no separate limit.
+- Network: the model's API, the package registries and the robot service.
+- Resources: the AI container's caps from `[environment]`.
+- Resets: "none. You get one episode." or the budget, and that only the last episode is judged.
+- Steps: "at most N control steps in all (one step = … s of motion or holding), then the episode ends."
+- Finish: "if you never send `/finish`, the episode is graded when the step limit is reached or your session ends."
+  (with a reset budget: "the last episode is graded when your session ends").
+
+## `template/task.md`
+
+The instruction's source: a `# ` title (the instruction's, and with ": operator SOP" the SOP's), then `## Task`,
+`## Goal`, `## Robot Interface` and optionally `## Others`, in this order. It has no `## Limits` and none of the
+rendered words (the No cheating rule, the agent-end paragraph, the mode line, the Finish line): `make_task.py` adds
+them.
+
+## `README.md`
+
+Every task folder has a `README.md` for people who read or review the task. It is never given to the AI. It describes
+that one task, so a reader needs no other task to understand it. It is written by hand, in exactly this layout:
+
+```
+# <the instruction's title>
 
 | | |
 |---|---|
-| Simulation task | `<EFE task name>` |
-| Reference robot | <model> |
-| Execution | wait / realtime |
-| Status | draft / pilot / final |
+| Task ID | `<directory name>` |
+| Benchmark | Name (Authors, year), upstream `owner/repo@abc1234` |
+| Robot | the reference robot, and what else qualifies (SOP §2) |
+| Mode | real |
+| Instance | `<family>`, N initial conditions (`files/ic_table.csv`)  or  `<family>`, one start state |
+| Time limit | `[agent] timeout_sec` in words: 30 min, 1 h, 1 h 30 min |
+| Reference solution | None |
 
 ## Task
-What the AI must do, step by step.
-
-## AI settings
-| time limit | step limit | retries | action | the AI's cameras | chat with the operator |
-
-## Site
-The scene's values: points to `sites/reference.md`.
-
-## Operator procedure
-The 4 sections of SOP.md, each linked.
-
-## Files
-The folder's file table.
+## Success criteria
+## Resource requirements
+## Others                     (optional)
+## License
 ```
 
-## SOP.md: 4 sections
+| Section | What goes in it |
+|---|---|
+| `## Task` | the instruction's `## Task` body, verbatim |
+| `## Success criteria` | the exact pass conditions the judges check, in plain English, thresholds allowed; the failures; which episode is judged (with resets, the last) and what ends it (`/finish`, the step limit, the time limit); what voids a trial. Never a strategy |
+| `## Resource requirements` | the caps table (`| `main` (the agent's) | CPUs | Memory | Disk | GPU |` from `[environment]`, and the verifier), then the lab's requirements: the robot (SOP §2, the driver's `required_proprio`), the AI's and the judges' cameras, the robot PC and the AI computer, the operator, the objects and prints (SOP §3) |
+| `## Others` | optional: e.g. pointers to `SOP.md`, `sites/reference.md` and `files/README.md`; left out when empty |
+| `## License` | the upstream benchmark's licence, and the licences of the assets in `files/` |
+
+A per-task README never contains: rows or sections outside this layout (no simulation twin, difficulty, status,
+baselines, "AI settings", file tables or history); the name of another task, simulated or real; a protocol version;
+how to solve the task. What every task of a benchmark shares, and the differences from the simulated tasks, go in the
+benchmark README.
+
+## `SOP.md`
+
+The operator's procedure for this task, generated by `make_task.py` from `template/SOP.md` and the values, never
+edited by hand. Its first line is the comment `<!-- Generated by scripts/make_task.py from template/SOP.md and
+sites/reference.md. Edit those, not this file. -->`, then the title `# <the instruction's title>: operator SOP`, an
+optional short introduction (the site, the link to [sop.md](sop.md)), and exactly these sections, in this order:
 
 ```markdown
-# <task name> (real robot): operator SOP
-
 ## 1. Scene
 Two pictures side by side: a top-view layout with the x-y axes, and the same scene from the simulation (or the
 source paper) for reference. Coordinate frame; every object's position and tolerance; the initial conditions (IC);
@@ -88,14 +233,52 @@ safety limits; the robot's cameras that the AI sees (name, mount, position).
 
 ## 4. Success
 The judges' cameras (position, what they show); states checked in order; failure cases.
+
+## Others        (optional)
+Anything the operator or the judges need that fits no other section; left out when empty.
 ```
 
-## instruction.md: sections
+`template/SOP.md` has the same title and sections.
 
-| Section | Source |
+## The benchmark README
+
+Facts every task of a benchmark shares go in `tasks/<benchmark>/README.md`: the upstream, the licence, the changes
+from the upstream and from the simulated tasks (robot, objects, success conditions), the interface and the judging. It
+may name task folders. Its sections, in this order:
+
+```
+## Overview
+## Upstream and license
+## Changes from upstream
+## Interface
+## Grading
+## Tasks
+## Others        (optional)
+```
+
+## Grading
+
+Two judges score each trial from its recordings ([sop.md §5](sop.md#5-judging)). The verifier (`tests/test.sh`, no
+network) writes `reward.json` `{"reward": 0}` and `verdict.txt` `pending_judges`: a placeholder Harbor needs. The
+verdict goes into the trial sheet.
+
+## Checks
+
+`scripts/check_repo.sh` runs every check below. "The task-structure check" is `scripts/check_tasks.py`: it prints one
+line per failure, `FAIL <task>: [<rule>] ...`, and its rule names are those in brackets below.
+
+| Rule | Enforced by |
 |---|---|
-| Task, Scene, Success | `template/task.md` + the values |
-| Rules | `/spec`: steps, control period, retries |
-| Robot API | `/spec`: endpoints, limits |
-| This robot | `/spec`: joints, state, cameras, world frame |
-| External material, Resources, Time limit | fixed text + the container resources in `task.toml` + the time limit |
+| One protocol id, `eai-standard/3.0`, in every tracked file | `scripts/check_repo.sh` (`git grep`), the task-structure check `[protocol]` |
+| The required files exist; `tests/test.sh` is executable; the name ends in `-real` and starts with the benchmark; no `results/`, `solution/` or misplaced reference `/spec` | the task-structure check `[layout]` |
+| `environment/rw_client.py` is byte-identical to `agent_side/rw_client.py` | the task-structure check `[client]` |
+| `task.toml`: the fields and values above; no copied settings | the task-structure check `[task.toml]` |
+| `service.json`: known keys only, the required ones; `name` is the directory; `time_limit_s` equals `[agent] timeout_sec`; `assistance` is `none` | the task-structure check `[service.json]`; the robot service refuses an unknown or missing key |
+| `instruction.md`: the sections in order; the agent-end paragraph of `end_judgement`; No cheating first; the mode line and the Finish line; `### Client`; sub-headings only in Robot Interface; the Limits lines in order, the Time and Finish lines; no `/tests/` | the task-structure check `[instruction]` |
+| `template/task.md`: its sections in order; no rendered words; the same title | the task-structure check `[template]` |
+| `instruction.md` and `SOP.md` are what `make_task.py` renders from the templates, the values and the reference `/spec` | `scripts/make_task.py --check` |
+| `README.md`: the title, the key-table rows in order and the derived ones (Task ID, Mode, Instance, Time limit, Reference solution); the sections in order; `## Task` verbatim; the `main` caps row; no other task's name, no protocol version. A Benchmark row without a pinned upstream is a warning | the task-structure check `[readme]` |
+| `SOP.md` and `template/SOP.md`: the generated-file comment, the title, the sections in order | the task-structure check `[sop]` |
+| `sites/reference_spec.json` is an `eai-standard/3.0` `/spec` | the task-structure check `[refspec]` |
+| The benchmark README's sections in order | the task-structure check `[benchmark]` |
+| The task's `service.json` fits the robot (cameras, state groups); the service passes the conformance test | `robot_service/service.py --check --task` (with `--driver fake` in `check_repo.sh`) |

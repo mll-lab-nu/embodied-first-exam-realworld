@@ -5,8 +5,8 @@ and controls the robot through an HTTP API to complete a task. The same tasks ru
 [Embodied First Exam](https://github.com/mll-lab-nu/embodied-first-exam).
 
 We provide the tasks, their SOPs and everything that runs the AI; a lab writes one file, its robot's driver. The
-interface is the robot service's HTTP API on the robot PC, four endpoints: `/spec`, `/observe`, `/submit`, `/finish`
-([docs/protocol/robot_api.md](docs/protocol/robot_api.md)).
+interface is the robot service's HTTP API on the robot PC, `eai-standard/3.0`, the wire protocol of the simulated tasks:
+`/spec`, `/status`, `/observe`, `/submit`, `/finish` ([docs/protocol/robot_api.md](docs/protocol/robot_api.md)).
 
 ## How it works
 
@@ -27,7 +27,7 @@ flowchart LR
   end
   OP(["operator"])
   JG(["judges"])
-  AC -- "efe-robot/1 over the LAN" --> SV
+  AC -- "eai-standard/3.0 over the LAN" --> SV
   RT -. "console: Reset done?<br/>trial folder" .-> SV
   LB -. "console" .-> SV
   SV -- "info, read, command, hold, images" --> DR
@@ -73,13 +73,13 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 |---|---|
 | [docs/lab_guide.md](docs/lab_guide.md) | the lab's guide, one page |
 | [docs/maintainers.md](docs/maintainers.md) | ours: a new lab, every trial, judging, the live board, checks |
-| `docs/protocol/` | [robot_api.md](docs/protocol/robot_api.md) the API; [sop.md](docs/protocol/sop.md) the procedure for every task (operator, judges); [task_template.md](docs/protocol/task_template.md) a task folder; [trial_sheet.csv](docs/protocol/trial_sheet.csv) |
+| `docs/protocol/` | [robot_api.md](docs/protocol/robot_api.md) the API; [sop.md](docs/protocol/sop.md) the procedure for every task (operator, judges); [tasks.md](docs/protocol/tasks.md) the task format and its checks; [trial_sheet.csv](docs/protocol/trial_sheet.csv) |
 | `robot_service/` | `my_robot.py` (the lab's driver, to fill in), `fake_driver.py` (a working example), `service.py` (API, safety checks, records, console; `--check`), `driver.py` (the contract), `selfcheck.py` and `conformance.py` (the checks) |
-| `scripts/` | `run_trial.py` (one trial), `make_task.py` (a task's prompt and SOP), `check_repo.sh` (the repository's checks) |
+| `scripts/` | `run_trial.py` (one trial), `make_task.py` (a task's prompt and SOP), `check_tasks.py` (the task-structure check), `check_repo.sh` (the repository's checks) |
 | `agent_side/` | the AI container's side: `rw_client.py` (the AI's client), `hooks/` (operator messages in assisted trials), `test_agent.py` (the scripted test agent) |
 | `live_board/` | a live page of a running trial, on the AI computer |
 | [testbed/](testbed/README.md) | a MuJoCo stand-in for a robot PC, to test the whole pipeline |
-| `tasks/<benchmark>/<task>/` | one folder per task: `README.md` overview, `SOP.md` operator procedure, `instruction.md` the AI's prompt |
+| `tasks/<benchmark>/<task>/` | one folder per task: `README.md` overview, `SOP.md` operator procedure, `instruction.md` the AI's prompt ([format](docs/protocol/tasks.md)) |
 
 ## Tasks
 
