@@ -12,10 +12,10 @@ hold one tray between them, with a ball in it. Working together, in this order:
 All five must be done within **30 s of the robots' first motion**.
 
 ## Goal
+The judges decide from recordings of the scene (your two cameras and two more that you never see) and from the robots'
+own record of their TCPs (the `tcp_pose` state), from which they compute the tray's centre as in Robot Interface.
 - **Shared support**: each tab rests in its fork's cradle (it may slide inside it); neither tab has left its cradle.
 - **Ball centred**: seen from above, the ball's centre is within 45 mm of the tray's centre (inside the drawn circle).
-- The tray's centre is computed from the robots' own record of their TCPs (the `tcp_pose` state), as in Robot
-  Interface.
 
 The judges look for these five states, in this order:
 

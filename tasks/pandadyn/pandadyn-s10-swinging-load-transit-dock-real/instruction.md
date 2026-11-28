@@ -16,8 +16,9 @@ a ball) hanging from a hinge under the bar's centre. At the start the pendulum h
 All five must be done within **30 s of the robot's first motion**.
 
 ## Goal
-The bar's centre is taken to be the TCP, as the robot's own record of it (the `tcp_pose` state) shows, so close the
-gripper with the TCP at the bar's centre, (−30, −140, 360).
+The judges decide from recordings of the scene (your two cameras and two more that you never see) and from the robot's
+own record of its TCP (the `tcp_pose` state). The bar's centre is taken to be the TCP, so close the gripper with the
+TCP at the bar's centre, (−30, −140, 360).
 - **Gripped**: both fingers hold the bar at its centre mark (±10 mm), closed with the TCP within 2 mm of the bar's
   centre height (z = 360), and the bar does not slip.
 - **Settled**: the rod stays within ±2° of hanging straight down from the hinge, relative to the bar (the ball within
