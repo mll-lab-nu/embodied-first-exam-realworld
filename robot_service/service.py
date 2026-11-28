@@ -563,11 +563,15 @@ def make_api(T: Trial):
         def log_message(self, *a):
             pass
 
-        def send_json(self, code, obj):
+        def send_json(self, code, obj, close=False):
+            """close: the connection is closed after the answer (a request body left unread, e.g. a 413)."""
             body = json.dumps(obj).encode()
             try:
                 self.send_response(code); self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+                self.send_header("Content-Length", str(len(body)))
+                if close:
+                    self.send_header("Connection", "close"); self.close_connection = True
+                self.end_headers(); self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError):
                 pass
             T.call_log(method=self.command, path=self.path, status=code, step=T.steps,
@@ -599,7 +603,7 @@ def make_api(T: Trial):
                 raise BadRequest("bad Content-Length") from None
             if n < 0:
                 raise BadRequest("bad Content-Length")
-            if n > 64 << 20:
+            if n > 64 << 20:                            # not read: the connection is closed after the answer
                 raise Refused(413, {"error": "request body over 64 MB"})
             try:
                 b = json.loads(self.rfile.read(n) or b"{}")
@@ -618,6 +622,8 @@ def make_api(T: Trial):
         def do_GET(self):
             path, _, q = self.path.partition("?")
             if path == "/message" and T.assistance != "none":
+                if T.done and T.reason == "finished":
+                    return self.send_json(409, {"error": "the episode is over", "reason": T.reason, "done": True})
                 try:
                     since = int((parse_qs(q).get("since") or ["0"])[0] or 0)
                 except ValueError:
@@ -640,8 +646,10 @@ def make_api(T: Trial):
             except BadRequest as e:
                 return self.bad(e)
             except Refused as e:
-                return self.send_json(e.code, e.body)
+                return self.send_json(e.code, e.body, close=e.code == 413)
             if path == "/message":
+                if T.done and T.reason == "finished":     # after /finish only GET /spec and GET /status answer
+                    return self.send_json(409, {"error": "the episode is over", "reason": T.reason, "done": True})
                 if not isinstance(b.get("text"), str) or not b["text"].strip():
                     return self.bad("text must be a non-empty string")
                 self.touch(); m = T.add_message("agent", b["text"]); T.event("agent_message", id=m["id"])
@@ -1085,8 +1093,10 @@ def run_check(a) -> int:
             api = ThreadingHTTPServer(("127.0.0.1", 0), make_api(T))
             threading.Thread(target=api.serve_forever, daemon=True).start()
             T.operator("reset_done")
-            conformance.run(f"http://127.0.0.1:{api.server_address[1]}", finish=True)
+            rc = conformance.run(f"http://127.0.0.1:{api.server_address[1]}", finish=True)
             n_api, n_api_ok = len(conformance.R), sum(conformance.R); api.shutdown()
+            if rc and not conformance.R:                # it stopped before its first check
+                print(f"FAIL  the conformance test did not run (exit code {rc})"); n_api = 1
             t0 = time.time()
             while not all(f.closed for f in rec.files.values()) and time.time() - t0 < 10:   # the recorder's last second
                 time.sleep(0.1)
