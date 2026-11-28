@@ -194,7 +194,7 @@ def check_task(t, out, all_tasks):
         if norm(M.MODE_LINE_RESETS if resets else M.MODE_LINE) not in paras:
             fail("instruction", "Robot Interface lacks the mode line" + (" (with resets)" if resets else ""))
         if norm(M.ROBOT_FINISH) not in paras:
-            fail("instruction", "Robot Interface lacks the Finish line as its own paragraph")
+            fail("instruction", f"Robot Interface lacks the Finish line as its own paragraph: {M.ROBOT_FINISH}")
         if "### Client" not in ri:
             fail("instruction", "Robot Interface lacks ### Client")
         for k, body in secs:

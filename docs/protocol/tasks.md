@@ -150,8 +150,9 @@ line and then exactly these sections, in this order:
 - The template's text first: the robot and its scene, the directions, the objects.
 - The mode line, its own paragraph: "The robot is real hardware, run as a service you reach only through its client:
   one live episode." (with a reset budget, without ": one live episode").
-- The Finish line, its own paragraph: "`POST /finish` (client `r.finish()`): ends the episode; it is graded right
-  away." It is Embodied First Exam's line for a task without the MCP tools.
+- The Finish line, its own paragraph: "`POST /finish` (client `r.finish()`): ends the episode; the scene as it is at
+  that moment is judged." It replaces Embodied First Exam's "it is graded right away", since the judges score the
+  recordings later.
 - Then, from `/spec`: `### Client` (the `rw_client` calls), `### Endpoints`, `### Actions` (the joints and their
   limits), `### Observations` (state groups, cameras, the world frame). `###` sub-sections appear only here.
 
