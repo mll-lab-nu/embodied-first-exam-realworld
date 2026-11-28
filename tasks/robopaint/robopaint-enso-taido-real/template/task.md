@@ -52,7 +52,7 @@ Directions: right = world +x (the robot's right); far = +y, away from the robot;
   surface, the mark is about 1.187 × p − 0.3 mm wide (4 mm → 4.4 mm, 8 mm → 9.2 mm, 10 mm → 11.6 mm), and no wider
   beyond p = 15 mm (about 17.5 mm). A real brush differs a little; the practice sheet is there to check it.
 - **Press limit**: the tip may not go more than 16 mm below the paper surface (the handle reaches the paper at about
-  30 mm). A row that goes deeper is refused like a row outside the safe area (`stopped`). The arm's flange must also
+  30 mm). A row that goes deeper is refused like a row outside the safe area (`meta.stopped`). The arm's flange must also
   stay at least {{ brush.tip_below_flange_mm - 40 }} mm above the board top, so keep the brush near vertical when it is low.
 - **Long strokes**: one `/submit` runs at most 10 s of motion, so the ring, about 480 mm of brush path, takes several
   calls in a row. Between them the robot holds the brush still on the paper, where the ink keeps spreading. Plan

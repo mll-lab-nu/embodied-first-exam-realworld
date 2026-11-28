@@ -85,4 +85,4 @@ z up; z = 0 at the table top). `/spec` and the state use metres.
 - **Waypoints** for the bar's centre (nothing marks them): A (−50, 40, 380) and B (0, 150, 370), each a sphere of
   radius 35 mm.
 - **Safe area**: the robot service does not run a row that would put the TCP outside x −250 to 250, y −300 to 350,
-  z 150 to 600; that row and the rest of the call are dropped (`stopped` says why).
+  z 150 to 600; that row and the rest of the call are dropped (`meta.stopped` says why).

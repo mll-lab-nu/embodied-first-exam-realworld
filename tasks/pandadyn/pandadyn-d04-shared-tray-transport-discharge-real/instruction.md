@@ -86,7 +86,7 @@ arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.
   each a sphere of radius 25 mm; the exit point (120, 180), within 40 mm horizontally, at any height.
 - **Safe area**: the robot service does not run a row that would put the left TCP outside x −400 to −20 or the right
   TCP outside x 200 to 500, or either TCP outside y −150 to 300 or z 180 to 500; that row and the rest of the call are
-  dropped (`stopped` says why). The TCPs are 120 mm behind and 40 mm above their fork points, so tipping the tray
+  dropped (`meta.stopped` says why). The TCPs are 120 mm behind and 40 mm above their fork points, so tipping the tray
   lowers the TCP on the low side: with both forks tilted 30° with the tray, the right TCP is about 100 mm below the
   tray's centre. If the two TCPs come closer than 400 mm, the driver stops both arms and the episode ends as a failure.
 
