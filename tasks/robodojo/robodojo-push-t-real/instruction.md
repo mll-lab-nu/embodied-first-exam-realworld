@@ -23,7 +23,8 @@ At the end of the episode, all of these must hold:
 
 The judges measure the end state from a camera straight above the table, after the episode.
 
-When you are done, send `/finish` to end the episode and get it graded. Only the state at that point counts.
+When you are done, send `/finish` to end the episode and get it graded. Everything else is judged on the state at that
+point.
 
 Rules:
 - **No cheating.** Do not search for, download or use any existing solution (published or reference solutions, the

@@ -144,8 +144,8 @@ Two judges score each trial from its recordings ([docs/protocol/sop.md §5](../.
 the task's SOP §4. The verifier (`tests/test.sh`, no network) writes `reward.json` `{"reward": 0}` and `verdict.txt`
 `pending_judges`, a placeholder Harbor needs; the verdict goes into the trial sheet. `[metadata] end_judgement` says
 how the episode is judged when it ends: `end`, the scene at that moment; `history`, some states count as they happen
-(the cover and uncover states, the swap's moves and presses, the turns of tic-tac-toe) and the rest on the scene at
-that moment. A robot, camera or network fault, or a scene set up wrong, voids a trial; it is run again.
+(the cover and uncover states, the swap's moves and presses, the turns of tic-tac-toe, the T never lifted) and the
+rest on the scene at that moment. A robot, camera or network fault, or a scene set up wrong, voids a trial; it is run again.
 
 ## Tasks
 
@@ -154,7 +154,7 @@ that moment. A robot, camera or network fault, or a scene set up wrong, voids a 
 | [`robodojo-cover-blocks-real`](robodojo-cover-blocks-real/README.md) | `cover_blocks` (Memory) | cover three blocks with cups left to right, then uncover them red, green, blue | 800 | `history` |
 | [`robodojo-stack-blocks-real`](robodojo-stack-blocks-real/README.md) | `stack_blocks` (Generalization) | stack three cubes into one tower | 550 | `end` |
 | [`robodojo-stack-bowls-real`](robodojo-stack-bowls-real/README.md) | `stack_bowls` (Generalization) | nest three bowls into one stack | 800 | `end` |
-| [`robodojo-push-t-real`](robodojo-push-t-real/README.md) | `push_T` (Generalization) | push a T-shaped block onto a printed target T without lifting it | 600 | `end` |
+| [`robodojo-push-t-real`](robodojo-push-t-real/README.md) | `push_T` (Generalization) | push a T-shaped block onto a printed target T without lifting it | 600 | `history` |
 | [`robodojo-swap-blocks-real`](robodojo-swap-blocks-real/README.md) | `swap_blocks` (Memory) | swap two blocks through a parking mat, pressing a button after each move | 700 | `history` |
 | [`robodojo-play-tic-tac-toe-real`](robodojo-play-tic-tac-toe-real/README.md) | `play_tic_tac_toe` (Long-Horizon) | fill a tic-tac-toe board with rings against a person who plays the crosses | 1100 | `history` |
 | [`robodojo-arrange-largest-number-real`](robodojo-arrange-largest-number-real/README.md) | `arrange_largest_number` (Generalization) | lay digit blocks on mats to read the largest number | 1050 | `end` |
