@@ -93,6 +93,17 @@ def check_task(t, out, all_tasks):
         if os.path.exists(p(f)):
             fail("layout", f"{f} must not be in a task folder"
                  + (" (the reference /spec is sites/reference_spec.json)" if f.endswith(".json") else ""))
+    for d, _, files in os.walk(t):                         # a reference /spec lives only in sites/reference_spec.json
+        for f in files:
+            fp = os.path.join(d, f); rel = os.path.relpath(fp, t)
+            if not f.endswith(".json") or rel == os.path.join("sites", "reference_spec.json"):
+                continue
+            try:
+                j = json.load(open(fp, encoding="utf-8"))
+            except (ValueError, OSError, UnicodeDecodeError):
+                continue
+            if isinstance(j, dict) and "protocol" in j and "action_types" in j:
+                fail("layout", f"{rel} is a /spec: the reference /spec is sites/reference_spec.json")
     client = os.path.join(ROOT, "agent_side", "rw_client.py")
     if os.path.isfile(p("environment/rw_client.py")) and open(p("environment/rw_client.py"), "rb").read() != open(client, "rb").read():
         fail("client", "environment/rw_client.py differs from agent_side/rw_client.py")
