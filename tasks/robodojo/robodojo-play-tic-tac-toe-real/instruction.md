@@ -36,7 +36,7 @@ Rules:
   waits. They move within about 15 s; nothing tells you that it is your turn again: watch the cameras.
 - **Start pose**: where the arms are when the episode begins. The person judges it by eye: come back to within about
   5 cm of it.
-- **Safety**: never move an arm away from its start pose while the person's hand is over the table.
+- **Hands off**: never move an arm away from its start pose while the person's hand is over the table.
 - One episode, no reset: what you knock over or drop stays where it is.
 - You get only the cameras and the robot's own sensor readings: no object poses, no success signal.
 - Safety: targets outside the joint limits are clipped; a row faster than a joint's speed limit or outside the safe area

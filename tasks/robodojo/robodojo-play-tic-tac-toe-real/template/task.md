@@ -32,7 +32,7 @@ Rules:
   waits. They move within about 15 s; nothing tells you that it is your turn again: watch the cameras.
 - **Start pose**: where the arms are when the episode begins. The person judges it by eye: come back to within about
   5 cm of it.
-- **Safety**: never move an arm away from its start pose while the person's hand is over the table.
+- **Hands off**: never move an arm away from its start pose while the person's hand is over the table.
 
 ## Robot Interface
 Directions: left/right = world −x/+x; front = +y, away from the arms.
