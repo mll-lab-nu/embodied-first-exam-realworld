@@ -349,7 +349,7 @@ def limits_section(s, toml):
         "Resets": ("none. You get one episode." if not n else
                    f"up to {n} (`POST /reset`, client `r.reset()`). Only the last episode is judged."),
         "Steps": (f"at most {steps} control steps in all{', resets included' if n else ''} (one step = "
-                  f"{1 / s['control_hz']:g} s of motion or holding), then the "
+                  f"{1 / s['control_hz']:.3g} s of motion or holding), then the "
                   + ("whole trial ends, with no reset after it." if n else "episode ends.")),
         "Finish": LIMITS_FINISH[1 if n else 0],
     }

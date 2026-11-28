@@ -148,7 +148,7 @@ top; length in m, angle in rad; quaternions wxyz.
   packages and read anything in your container.
 - Resources: 2 CPUs, 8 GiB memory, 10 GiB disk, no GPU; the robot runs on its own computer and does not count.
 - Resets: up to 2 (`POST /reset`, client `r.reset()`). Only the last episode is judged.
-- Steps: at most 16200 control steps in all, resets included (one step = 0.0333333 s of motion or holding), then the
-  whole trial ends, with no reset after it.
+- Steps: at most 16200 control steps in all, resets included (one step = 0.0333 s of motion or holding), then the whole
+  trial ends, with no reset after it.
 - Finish: if you never send `/finish`, the last episode is graded when the step limit or the time limit is reached or
   your session ends; that ends the whole trial, and no reset is possible after it.
