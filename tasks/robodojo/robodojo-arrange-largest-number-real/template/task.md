@@ -1,8 +1,7 @@
 # Arrange the largest number (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table. You control them through the robot
-service (`## Robot API`).
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
 {{ robot.notes }}
 
 Digit blocks lie on the table, and a row of mats lies across it. Place the blocks on the mats so that, read from left
@@ -12,19 +11,7 @@ to right, they form the largest possible number: the largest digit on the leftmo
 2. Put each block on its mat, lying flat and upright as read from the arms' side.
 3. Return both arms to their start pose.
 
-You get one episode.
-
-## Scene
-Directions: left/right = world −x/+x; front = +y, away from the arms.
-- **Digit blocks**: four or five {{ digits.colour }} numerals cut out of plastic, each a different digit, up to {{ digits.height_mm / 10 }} cm
-  tall, 2 to 5 cm wide and {{ digits.thickness_mm / 10 }} cm thick. They lie flat and face up on the near half of the table,
-  left and right of the mats and in front of them, each upright as read from the arms' side (the top of the numeral
-  pointing away from you), turned by less than 45°. The digits and their places change between trials.
-- **Mats**: as many round {{ mats.colour }} mats as blocks, {{ mats.diameter_mm / 10 }} cm across and {{ mats.thickness_mm }} mm thick,
-  in a left-to-right row across the middle of the table, {{ mats.spacing_mm / 10 }} cm apart, centre to centre. They are
-  fixed to the table.
-
-## Success
+## Goal
 All of these hold when the episode ends:
 - **Order**: every mat holds one block; the largest digit is on the leftmost mat, the next largest on the second, and so
   on, so that the row reads the largest possible number from left to right.
@@ -40,4 +27,14 @@ All of these hold when the episode ends:
 - **Failure**: any of the above does not hold when the episode ends, or a mat has been pulled loose or moved by more
   than 1 cm.
 
-The judges decide from the recordings after the episode. During the episode there is no success signal.
+The judges decide from the recordings after the episode.
+
+## Robot Interface
+Directions: left/right = world −x/+x; front = +y, away from the arms.
+- **Digit blocks**: four or five {{ digits.colour }} numerals cut out of plastic, each a different digit, up to {{ digits.height_mm / 10 }} cm
+  tall, 2 to 5 cm wide and {{ digits.thickness_mm / 10 }} cm thick. They lie flat and face up on the near half of the table,
+  left and right of the mats and in front of them, each upright as read from the arms' side (the top of the numeral
+  pointing away from you), turned by less than 45°. The digits and their places change between trials.
+- **Mats**: as many round {{ mats.colour }} mats as blocks, {{ mats.diameter_mm / 10 }} cm across and {{ mats.thickness_mm }} mm thick,
+  in a left-to-right row across the middle of the table, {{ mats.spacing_mm / 10 }} cm apart, centre to centre. They are
+  fixed to the table.
