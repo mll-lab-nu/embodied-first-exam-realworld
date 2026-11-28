@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make a runnable real-robot task from three layers (docs/protocol/task_template.md):
+"""Make a runnable real-robot task from three layers (docs/protocol/tasks.md):
 
   task    tasks/<b>/<task>/template/{task.md,SOP.md}   goal, success, procedure
   values  tasks/<b>/<task>/sites/reference.md          the scene's numbers, checked against site_schema.json
@@ -13,7 +13,8 @@ task's author after editing a template or the values.
                                                               recorded; --test-agent adds the scripted test agent as
                                                               solution/ (harbor run -a oracle: a dry run without a model)
   make_task.py TASK --spec SPEC --in-place | --check          the task folder's own SOP.md and instruction.md, from a
-                                                              reference /spec (scripts/check_repo.sh names it)
+                                                              reference /spec (the task's sites/reference_spec.json,
+                                                              else testbed/spec.json)
 
 Templates: {{ expr }} where expr reads the values, e.g. {{ blocks.spacing_mm / 10 }}. Standard library only.
 """
@@ -125,7 +126,89 @@ def render(text, site):
     return re.sub(r"\n{3,}", "\n\n", text)
 
 
-# ---------------------------------------------------------------- robot layer: sections built from /spec
+# ---------------------------------------------------------------- the instruction (docs/protocol/tasks.md#instructionmd)
+# The fixed words of every real-robot instruction: edit them here, never in a task. scripts/check_tasks.py checks them.
+PROTOCOL = "eai-standard/3.0"
+SECTIONS = ("Task", "Goal", "Robot Interface", "Others", "Limits")      # instruction.md, in this order
+TEMPLATE_SECTIONS = ("Task", "Goal", "Robot Interface", "Others")       # template/task.md, in this order
+OPTIONAL = ("Others",)
+NO_CHEATING = ("**No cheating.** Do not search for, download or use any existing solution (published or reference "
+               "solutions, the benchmark's demonstrations, trained policies); trials are reviewed.")
+AGENT_END = {   # [metadata] end_judgement -> the paragraph that follows the Goal's success text
+    "end": "When you are done, send `/finish` to end the episode and get it graded. Only the state at that point counts.",
+    "history": ("When you are done, send `/finish` to end the episode and get it graded. Everything else is judged on "
+                "the state at that point."),
+}
+MODE_LINE = "The robot is real hardware, run as a service you reach only through its client: one live episode."
+MODE_LINE_RESETS = MODE_LINE.replace(": one live episode.", ".")
+ROBOT_FINISH = "`POST /finish` (client `r.finish()`): ends the episode; it is graded right away."
+LIMITS = ("Time", "Tokens", "Network", "Resources", "Resets", "Steps", "Finish")   # the Limits lines, in this order
+LIMITS_FINISH = ("if you never send `/finish`, the episode is graded when the step limit is reached or your session ends.",
+                 "if you never send `/finish`, the last episode is graded when your session ends.")
+
+
+def wrap(text, first="", rest="  ", width=120):
+    """One paragraph wrapped at `width`, with the given prefixes (Markdown list items: "- " and "  ")."""
+    out, line = [], first
+    for w in text.split():
+        if len(line) + len(w) + (line.strip() != "") > width and line.strip():
+            out.append(line.rstrip()); line = rest
+        line += ("" if line in (first, rest) else " ") + w
+    return "\n".join(out + [line.rstrip()])
+
+
+def sections(text, where):
+    """A Markdown file -> (its H1 line, {section: body}) of its `## ` sections, in order; a SystemExit on anything else."""
+    lines = text.strip("\n").split("\n")
+    if not lines or not lines[0].startswith("# "):
+        sys.exit(f"{where}: the first line must be the `# ` title")
+    out, cur = {}, None
+    for ln in lines[1:]:
+        if ln.startswith("## "):
+            cur = ln[3:].strip()
+            if cur in out:
+                sys.exit(f"{where}: section `## {cur}` twice")
+            out[cur] = []
+        elif cur is None:
+            if ln.strip():
+                sys.exit(f"{where}: text before the first `## ` section: {ln[:60]!r}")
+        else:
+            out[cur].append(ln)
+    return lines[0], {k: "\n".join(v).strip("\n") for k, v in out.items()}
+
+
+def check_order(found, allowed, where):
+    """The sections `found` are `allowed` in order, the optional ones (OPTIONAL) may be left out."""
+    want = [s for s in allowed if s in found or s not in OPTIONAL]
+    if list(found) != want:
+        sys.exit(f"{where}: sections {list(found)}; want {want} (docs/protocol/tasks.md)")
+
+
+def split_rules(goal):
+    """A template's Goal -> (the success text, its own rule bullets): the rules are a `Rules:` line and its list."""
+    head, sep, rules = goal.partition("\nRules:\n")
+    if not sep and goal.startswith("Rules:\n"):
+        head, rules = "", goal[len("Rules:\n"):]
+    return head.strip("\n"), rules.strip("\n")
+
+
+def goal_section(body, spec, judged):
+    """The template's success text, the agent-end paragraph, then the rules: No cheating first, the task's own rules,
+    then the rules every real-robot task has."""
+    text, own = split_rules(body)
+    n = spec["budget"]["reset"]
+    gen = [("One episode, no reset: what you knock over or drop stays where it is." if not n else
+            f"Up to {n} resets (`/reset`): the robot goes back to its start pose and a person rebuilds the scene while "
+            "your clock keeps running. Only the last episode is judged."),
+           "You get only the cameras and the robot's own sensor readings: no object poses, no scene layout, no success "
+           "signal.",
+           "Safety: targets outside the joint limits are clipped; a row faster than a joint's speed limit or outside the "
+           "safe area is not run, nor any row after it. A collision that triggers the robot's protective stop ends the "
+           "episode as a failure."]
+    rules = wrap(NO_CHEATING, "- ") + "\n" + (own + "\n" if own else "") + "".join(wrap(r, "- ") + "\n" for r in gen)
+    return f"## Goal\n{text}\n\n{wrap(AGENT_END[judged], rest="")}\n\nRules:\n{rules}"
+
+
 def world(w):
     if not isinstance(w, dict):
         return w
@@ -133,96 +216,106 @@ def world(w):
     return "; ".join(x for x in (w.get("frame"), u, w.get("quaternion_order") and f"quaternions {w['quaternion_order']}") if x) + "."
 
 
-def rules_section(s):
-    L = s["limits"]; dt = 1 / s["control_hz"]; n = s["resets"]
-    reset = ("none; a dropped or knocked-over object stays where it is." if not n else
-             f"You may call `/reset` {n} time(s): a person rebuilds the scene while your clock keeps running.")
-    return f"""## Rules
-- **Episode end**: you call `/finish`, {L['steps']} steps are used, the time limit is reached, or your motion triggers a
-  protective stop. The scene at that moment is judged.
-- **Steps**: one step is one control period ({dt:g} s) of motion or watching. A single look (`seconds = 0`) is free.
-- **Real time**: the robot holds its last target between your calls; the clock keeps running while you think.
-- **What you get**: the cameras and the robot's own state. No object poses, no success signal.
-- **Reset**: {reset}
-- **Safety**: targets are clipped to the joint limits; a row faster than a joint's speed limit or outside the safe area is
-  refused. A collision that triggers the protective stop ends the episode as a failure.
-- **Output**: save your final program as `/app/output/gen.py`. Nothing else is handed in.
-"""
-
-
-def api_section(s):
-    a = s["action"]; L = s["limits"]; hz = s["control_hz"]; D = len(a["names"]); cam0 = next(iter(s["cameras"]))
-    eps = s["endpoints"]
-    rows = [
-        ("`GET /spec`", "—", "this robot's description (`## This robot`) as JSON"),
-        ("`POST /observe`", '`cameras`, `seconds`, `fps`', "`frames` [{`t`, `step`, `state`, `images`, `camera_poses`}], `state`"),
-        ("`POST /submit`", f'`actions` (T × {D}), `dt`, `cameras`, `fps`', "`executed_rows`, `clipped`, `stopped`, `frames`, `state`"),
-        ("`POST /finish`", "`{}`", "ends the episode"),
-    ]
-    if "/kinematics" in eps:
-        links = ", ".join(f"`{k}`" for k in s.get("kinematics_links", []))
-        rows.append(("`POST /kinematics`", '`{"fk": q}` or `{"ik": {"link", "pose", "seed"}}`', f"link poses, or `ok`, `q` (links: {links})"))
-    if "/reset" in eps:
-        rows.append(("`POST /reset`", "`{}`", "robot goes home, a person rebuilds the scene, new start frames"))
-    if "/message" in eps:
-        rows.append(("`GET/POST /message`", "`since` / `text`", "a human operator watching this trial; their messages also arrive as `operator_messages`"))
+def interface_section(body, s):
+    """The template's scene text, then the mode line, the Finish line, ### Client, ### Endpoints, ### Actions and
+    ### Observations, from the robot's /spec."""
+    typ = next(iter(s["action_types"])); a = s["action_types"][typ]; D = a["dim"]; hz = s["control_hz"]; P = 1 / hz
+    cam0 = s["default_cameras"][0]; w, h = s["cameras"][cam0]["resolution"]; rec = s["timing"]["recorder"]
+    n = s["budget"]["reset"]; kin = s.get("kinematics"); chat = "assistance" in s
+    rows = [("`GET /spec`", "—", "this robot's description as JSON"),
+            ("`GET /status`", "—", "the episode's counters, no images"),
+            ("`POST /observe`", "`cameras`, `last_s`, `video_fps`", "`meta`, `frames`"),
+            ("`POST /submit`", f"`type`, `actions` (T × {D}), `dt`, `interpolate`, `cameras`, `video_fps`; a hold "
+             "chunk: `type`, `interpolate: \"hold\"`, `seconds`", "`meta`, `frames`"),
+            ("`POST /finish`", "`{}`", "ends the episode")]
+    if kin:
+        links = ", ".join(f"`{k}`" for k in kin["links"])
+        rows.append(("`POST /kinematics`", '`{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}`',
+                     f"link poses, or `ok`, `q`, `error` (links: {links})"))
+    if n:
+        rows.append(("`POST /reset`", "`cameras`", "the robot goes home, a person rebuilds the scene; the new start frame"))
+    if chat:
+        rows.append(("`GET /message`, `POST /message`", "`since` / `text`",
+                     "a person watching this trial; their messages also arrive as `operator_messages`"))
     table = "\n".join(f"| {e} | {q} | {r} |" for e, q, r in rows)
-    py = [("r = Robot()", "connects to $ROBOT_URL"), ("spec = r.spec()", ""),
-          (f'obs = r.observe(["{cam0}"], seconds=0)', f'obs["frames"][-1]["images"]["{cam0}"]: (H, W, 3) uint8'),
-          (f"res = r.submit(A, dt={1 / hz:g})", f"A: (T, {D}) joint targets"),
-          ("r.finish()", "done: the scene now is judged")]
-    if "/kinematics" in eps:
-        py.append(("r.fk(q); r.ik(link, pose, seed)", "pose: x, y, z, qw, qx, qy, qz"))
-    if "/message" in eps:
-        py.append(("r.say(text); r.messages()", "talk with the operator"))
-    w = max(len(c) for c, _ in py) + 2
-    py = [(c.ljust(w) + "# " + m) if m else c for c, m in py]
-    return f"""## Robot API
-The robot service is at `$ROBOT_URL`: HTTP, JSON in and out, images as base64 JPEG.
+    py = [("r = Robot()", "connects to $ROBOT_URL; waits until the service answers"),
+          ("spec = r.spec()", "action types and limits, cameras, proprio layout, budgets"),
+          (f'obs = r.get_obs(["{cam0}"])', f'the frame of now: obs.last["{cam0}"] -> uint8 ({h}, {w}, 3)'),
+          ('obs.meta["proprio"]["now"]', 'the robot\'s state now (columns: spec["proprio_layout"])'),
+          ("obs = r.get_obs(last_s=1.0)", "the frames recorded over the last 1 s (reading moves nothing)"),
+          (f'res = r.submit("{typ}", A, dt={P:g})', f"A: (T, {D}) joint targets; returns when the motion is done"),
+          ('res.meta["clipped"], res.stopped, res.meta["steps_left"], res.frames', ""),
+          ("res = r.hold(2.0)", "2 s pass with the robot holding its last target"),
+          ("r.finish()", "done: the state now is judged")]
+    if kin:
+        py.append(("r.fk(q); r.ik({link: pose}, seed=q)", "pose: x, y, z, qw, qx, qy, qz"))
+    if n:
+        py.append(("r.reset()", "a new episode from the start state"))
+    if chat:
+        py.append(("r.say(text); r.messages()", "talk with the person watching"))
+    wd = max(len(c) for c, m in py if m) + 2
+    py = [(c.ljust(wd) + "# " + m) if m else c for c, m in py]
+    meta = ("`calls`, `control_steps`, `steps_left`, `time_s`, `time_left_s`, `done`, `reason`, `proprio` (`layout`, "
+            "`now`), `cameras` (per camera `intrinsic_cv`, `extrinsic_cv`, `cam2world_gl`)"
+            + (", `episode`, `resets_left`" if n else ""))
+    bullets = [
+        "**HTTP, JSON** in and out at `$ROBOT_URL`; images are base64 JPEG (the client decodes them). A frame has "
+        "`frame_step`, `frame_time_s`, `proprio` and per camera `images` and `extrinsic_cv` (world → camera, OpenCV axes).",
+        f"**`/observe`** only reads: the frame of now, or with `last_s` > 0 also the frames the recorder kept of the last "
+        f"`last_s` seconds (at most {rec['buffer_s']:g} s, {rec['fps']:g} per second). Nothing moves and no step is used.",
+        f"**`/submit`**: rows are absolute joint targets, `dt` apart (a multiple of {P:g} s; at most {s['max_chunk_s']:g} s "
+        f"per call), streamed at {hz:g} Hz from the target in force, `linear` (default) or `hold` between rows. It "
+        "returns when the motion is done. Between calls the robot holds its last target while real time passes. A "
+        "hold chunk lets `seconds` pass with the target held.",
+        "Values outside the limits are clipped and listed in `meta.clipped`.",
+        "A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `meta.stopped` says why.",
+        f"**`meta`** in every answer: {meta}.",
+        "**Errors**: 400 a malformed request (nothing ran; see `error`), 404 an endpoint this robot does not serve, 409 "
+        "the episode is over, 503 the scene is not ready yet (the client waits and retries).",
+        f"**Images**: at most {s['max_frames_per_call']} per call (cameras × frames).",
+    ]
+    blist = "\n".join(wrap(b, "  - ", "    ") if b.startswith(("Values", "A row")) else wrap(b, "- ") for b in bullets)
+    lim = a["limits"]; vel = a.get("velocity_limits") or {}
+    joints = "\n".join(f"| {i} | `{j}` | {lim[j][0]:.3g} | {lim[j][1]:.3g} | {vel.get(j, float('nan')):.3g} |"
+                       for i, j in enumerate(a["layout"]))
+    groups = "\n".join(f"| `{g}` | {v[0]}–{v[0] + v[1] - 1} | {v[2] if len(v) > 2 else ''} |"
+                       for g, v in s.get("proprio_groups", {}).items())
+    cams = []
+    for c, ci in s["cameras"].items():
+        m = ci["mount"]; cw, ch = ci["resolution"]
+        where = ("fixed; its `extrinsic_cv` is in /spec" if m["type"] == "static" else
+                 f"on `{m['parent_link']}`; its pose comes with every frame (`extrinsic_cv`)")
+        cams.append(f"| `{c}` | {cw} × {ch} RGB | {where} |")
+    head = (body.strip("\n") + "\n\n") if body.strip() else ""
+    return f"""## Robot Interface
+{head}{wrap(MODE_LINE_RESETS if n else MODE_LINE, rest="")}
 
-| Endpoint | Request | Response |
-|---|---|---|
-{table}
+{ROBOT_FINISH}
 
-- **`/observe`**: `seconds = 0` returns one frame now; `seconds > 0` holds the robot and records ({hz:g} steps per second).
-- **`/submit`**: rows are absolute joint targets, `dt` apart (a multiple of {1 / hz:g} s; at most {L['max_chunk_s']:g} s per call).
-  The service interpolates from the current target at {hz:g} Hz and returns when the motion is done.
-  - Values outside the limits are clipped and listed in `clipped`.
-  - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `stopped` says why.
-- **Every successful response** except `/spec` has `episode`: `steps_used`, `steps_left`, `time_left_s`, `done`, `reason`.
-- **Errors**: 400 malformed request (nothing ran; see `error`), 409 episode over, 503 scene not ready yet (retry).
-- **Images**: at most {L['max_images_per_call']} per call (cameras × frames).
-
-Python client `/opt/tools/rw_client.py`:
-
+### Client
+`/opt/tools/rw_client.py` (protocol `{PROTOCOL}`):
 ```python
 from rw_client import Robot
 {chr(10).join(py)}
 ```
-"""
 
+### Endpoints
+| Endpoint | Request | Response |
+|---|---|---|
+{table}
 
-def robot_section(s):
-    a = s["action"]; hz = s["control_hz"]
-    joints = "\n".join(f"| {i} | `{n}` | {lo:.3g} | {hi:.3g} | {v:.3g} |" for i, (n, lo, hi, v)
-                        in enumerate(zip(a["names"], a["lo"], a["hi"], a["vmax"])))
-    groups = "\n".join(f"| `{g}` | {v[0]}–{v[0] + v[1] - 1} | {v[2] if len(v) > 2 else ''} |"
-                        for g, v in s["state"].get("groups", {}).items())
-    cams = []
-    for c, ci in s["cameras"].items():
-        m = ci["mount"]
-        where = "fixed; pose `world_to_camera` in /spec" if m["type"] == "static" else f"on `{m['link']}`; pose per frame in `camera_poses`"
-        cams.append(f"| `{c}` | {ci['width']} × {ci['height']} RGB | {where} |")
-    return f"""## This robot
-`{s['robot']}`, controlled at {hz:g} Hz.
+{blist}
 
-**Joints** (the action vector, in this order; {a['units']}):
+### Actions
+{wrap(f"`{typ}` ({D}): `{s['robot']}`'s joints in this order; {a.get('units', 'rad')}; controlled at {hz:g} Hz.", rest="")}
 
 | # | Name | Min | Max | Max speed /s |
 |---|---|---|---|---|
 {joints}
 
-**State** (`state`, {len(s['state']['names'])} values; names in `spec["state"]["names"]`):
+### Observations
+**State** (`meta.proprio.now` and each frame's `proprio`, {len(s['proprio_layout'])} values; names in
+`spec["proprio_layout"]`):
 
 | Group | Columns | Unit |
 |---|---|---|
@@ -234,30 +327,49 @@ def robot_section(s):
 |---|---|---|
 {chr(10).join(cams)}
 
-**World frame**: {world(s.get('world'))}
+{wrap("**World frame**: " + str(world(s.get('world'))), rest="")}
 """
 
 
-def footer(cpus, mem, time_s):
-    return f"""## External material
-You may install packages (pip, apt). Solve the task yourself: do not search for or download a ready-made solution. This
-is an honour rule; trials are reviewed. The network reaches your model's API, the package registries and the robot only.
-
-## Resources
-Your container: {cpus} CPUs, {mem} GiB of memory, no GPU.
-
-## Time limit
-You have {time_s:g} seconds, counted from the start of your session. When it is up you are stopped without warning and
-the scene is judged as it stands. `episode.time_left_s` counts from your first request to the robot, so it can show a
-little more time than you really have.
-"""
+def limits_section(s, toml):
+    env, timeout = toml["environment"], toml["agent"]["timeout_sec"]
+    n, steps = s["budget"]["reset"], s["budget"]["steps"]
+    lines = {
+        "Time": (f"{timeout:g} s of wall-clock time from the start of your session. Everything counts, including "
+                 "waiting for the service. At the end you are stopped without warning and the episode is graded as it "
+                 "stands. The `time_left_s` in the service's replies starts only at your first request, so it can show "
+                 "a little more time than you have."),
+        "Tokens": "no separate limit.",
+        "Network": ("your model's API, the package registries (PyPI, Debian archives) and the robot service only. You "
+                    "may install packages and read anything in your container."),
+        "Resources": (f"{env['cpus']} CPUs, {round(env['memory_mb'] / 1024)} GiB memory, "
+                      f"{round(env.get('storage_mb', 0) / 1024)} GiB disk, no GPU; the robot runs on its own computer "
+                      "and does not count."),
+        "Resets": ("none. You get one episode." if not n else
+                   f"up to {n} (`POST /reset`, client `r.reset()`). Only the last episode is judged."),
+        "Steps": (f"at most {steps} control steps in all{', resets included' if n else ''} (one step = "
+                  f"{1 / s['control_hz']:g} s of motion or holding), then the episode ends."),
+        "Finish": LIMITS_FINISH[1 if n else 0],
+    }
+    return "## Limits\n" + "\n".join(wrap(f"{k}: {lines[k]}", "- ") for k in LIMITS) + "\n"
 
 
 def instruction(task, site, spec):
-    env = tomllib.load(open(os.path.join(task, "task.toml"), "rb"))["environment"]
-    text = render(open(os.path.join(task, "template", "task.md")).read(), site).rstrip() + "\n\n"
-    return text + "\n".join([rules_section(spec), api_section(spec), robot_section(spec),
-                              footer(env["cpus"], round(env["memory_mb"] / 1024), spec["limits"]["time_s"])])
+    toml = tomllib.load(open(os.path.join(task, "task.toml"), "rb"))
+    judged = (toml.get("metadata") or {}).get("end_judgement")
+    if judged not in AGENT_END:
+        sys.exit(f"{task}/task.toml: [metadata] end_judgement must be one of {list(AGENT_END)} (docs/protocol/tasks.md)")
+    if float(toml["agent"]["timeout_sec"]) != float(spec["budget"]["wall_clock_s"]):
+        sys.exit(f"{task}: [agent] timeout_sec {toml['agent']['timeout_sec']} differs from the service's time limit "
+                 f"{spec['budget']['wall_clock_s']} (service.json time_limit_s)")
+    where = os.path.join(task, "template", "task.md")
+    title, sec = sections(render(open(where, encoding="utf-8").read(), site), where)
+    check_order(sec, TEMPLATE_SECTIONS, where)
+    out = [f"{title}\n\n## Task\n{sec['Task']}\n", goal_section(sec["Goal"], spec, judged),
+           interface_section(sec["Robot Interface"], spec)]
+    if sec.get("Others", "").strip():
+        out.append(f"## Others\n{sec['Others']}\n")
+    return "\n".join(out + [limits_section(spec, toml)])
 
 
 def sop(task, site, site_path):
@@ -271,18 +383,25 @@ def sha(b):
 
 
 def with_task_settings(spec, task):
-    """The limits, resets, endpoints and cameras the robot service derives from service.json (robot_service/service.py)."""
+    """A reference /spec with this task's service.json applied, as the robot service would (robot_service/service.py
+    build_spec): the limits, the reset budget, the cameras, the recorder and chat."""
     s = json.loads(json.dumps(spec))
-    lim = s.setdefault("limits", {})
-    lim["time_s"] = float(task["time_limit_s"]); lim["steps"] = int(task["step_limit"])
-    lim["max_chunk_s"] = float(task.get("max_chunk_s", 10)); lim["max_images_per_call"] = int(task.get("max_images_per_call", 600))
-    s["resets"] = int(task.get("resets", 0))
+    if s.get("protocol") != PROTOCOL:
+        sys.exit(f"the reference /spec has protocol {s.get('protocol')!r}, not {PROTOCOL}")
+    n = int(task.get("resets", 0))
+    s["budget"].update(reset=n, steps=int(task["step_limit"]), wall_clock_s=float(task["time_limit_s"]))
+    s["max_control_steps"] = int(task["step_limit"])
+    s["max_chunk_s"] = float(task.get("max_chunk_s", 10)); s["max_frames_per_call"] = int(task.get("max_frames_per_call", 600))
     if task.get("cameras"):
-        s["cameras"] = {c: v for c, v in s.get("cameras", {}).items() if c in task["cameras"]}
+        s["cameras"] = {c: v for c, v in s["cameras"].items() if c in task["cameras"]}
         s["default_cameras"] = [c for c in task["cameras"] if c in s["cameras"]][:1]
-    eps = [e for e in s.get("endpoints", ["/spec", "/observe", "/submit", "/finish"]) if e not in ("/reset", "/message")]
-    eps[4:4] = (["/reset"] if s["resets"] else []) + (["/message"] if task.get("assistance", "none") != "none" else [])
-    s["endpoints"] = eps
+    s["timing"]["recorder"].update(cameras=list(s["cameras"]), fps=float(task.get("record_fps", 5)),
+                                   buffer_s=float(task.get("buffer_s", 3)))
+    s.pop("reset", None); s.pop("assistance", None)
+    if n:
+        s["reset"] = "POST /reset: a new episode from the start state (robot_service/service.py)"
+    if task.get("assistance", "none") != "none":
+        s["assistance"] = {"mode": task["assistance"], "endpoint": "/message"}
     return s
 
 
