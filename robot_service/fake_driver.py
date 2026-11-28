@@ -4,6 +4,12 @@ Two arms of 6 joints and a gripper, with the cameras of the RoboDojo tasks. Each
 speed limit, the hands' poses come from a toy model (fk() and ik() too), and the cameras return plain images. Try it:
 
     python3 robot_service/service.py --driver fake --check --task tasks/robodojo/robodojo-cover-blocks-real
+
+Its constructor's arguments (--driver-args JSON): `hz`, the control rate (default 25), and `cameras`, the names of the
+cameras the AI sees (default the RoboDojo ones), to serve another task's cameras: a name with "left_wrist" or
+"right_wrist" in it is on that hand, any other is fixed, e.g.
+
+    --driver-args '{"cameras": ["cam_top", "cam_left_wrist", "cam_right_wrist"]}'
 """
 import threading, time
 import numpy as np
@@ -27,8 +33,8 @@ def look_down(x, y, z, pitch_deg):
 
 
 class FakeArm(Driver):
-    def __init__(self, hz=25):
-        self.hz, self.lock = hz, threading.Lock()
+    def __init__(self, hz=25, cameras=("cam_head", "cam_left_wrist", "cam_right_wrist")):
+        self.hz, self.lock, self.cameras = hz, threading.Lock(), list(cameras)
         self.q = np.array(HOME); self.target = self.q.copy(); self.alive = time.monotonic()
         threading.Thread(target=self._controller, daemon=True).start()
 
@@ -52,9 +58,9 @@ class FakeArm(Driver):
             "joints": [{"name": n, "lo": lo, "hi": hi, "vmax": v} for n, lo, hi, v in zip(JOINTS, LO, HI, VMAX)],
             "action_units": "rad; grippers 0 = closed .. 1 = open",
             "home": HOME,
-            "cameras": {"cam_head": {"resolution": [640, 480], "intrinsic_cv": K,
-                                     "mount": {"type": "static", "extrinsic_cv": look_down(0, -0.41, 0.543, 30)}},
-                        "cam_left_wrist": wrist("left"), "cam_right_wrist": wrist("right")},
+            "cameras": {c: wrist("left") if "left_wrist" in c else wrist("right") if "right_wrist" in c else
+                        {"resolution": [640, 480], "intrinsic_cv": K,
+                         "mount": {"type": "static", "extrinsic_cv": look_down(0, -0.41, 0.543, 30)}} for c in self.cameras},
             "witness_cameras": list(WITNESS),
             "proprio": {"names": JOINTS + tcp, "groups": {"joint_pos": [0, 14, "rad; grippers 0 = closed .. 1 = open"],
                                                           "tcp_pose": [14, 14, "m + quaternion wxyz, world frame"]}},

@@ -4,7 +4,10 @@
 #   1. one protocol id, eai-standard/3.0, in every tracked file, and /spec.timing.deviations as robot_api.md lists them;
 #   2. every task's structure (scripts/check_tasks.py);
 #   3. every task's generated SOP.md and instruction.md are up to date (make_task.py --check, with its reference /spec);
-#   4. the robot service's self-check and conformance test pass with the fake robot, alone and for every task it fits.
+#   4. the robot service's self-check and conformance test pass with the fake robot, alone and for every task (the
+#      fake robot serves the task's cameras);
+#   5. every end of an episode, and /reset with its 503 window, with the fake robot (robot_service/test_end_paths.py),
+#      also with the service.json of every task that has a reset budget.
 # The whole pipeline with Harbor and the MuJoCo robot: testbed/run_pipeline.sh.
 set -u
 R=$(cd "$(dirname "$0")/.." && pwd); cd "$R"; fail=0
@@ -35,11 +38,17 @@ for t in tasks/*/*/; do
   if python3 scripts/make_task.py "$t" --spec "$spec" --check; then echo "ok    $t"
   else echo "STALE $t"; fail=1; fi
 done
-echo "== the robot service with the fake robot"
-for t in "" tasks/robodojo/*/; do
+echo "== the robot service with the fake robot (serving each task's cameras)"
+for t in "" tasks/*/*/; do
   t=${t%/}
-  if python3 robot_service/service.py --driver fake --check ${t:+--task "$t"} --data "$DATA" > "$DATA/log" 2>&1; then
+  cams=$([ -n "$t" ] && python3 -c 'import json, sys; c = json.load(open(sys.argv[1])).get("cameras"); print(json.dumps({"cameras": c}) if c else "{}")' "$t/service.json" || echo "{}")
+  if python3 robot_service/service.py --driver fake --driver-args "$cams" --check ${t:+--task "$t"} --data "$DATA" > "$DATA/log" 2>&1; then
     echo "ok    ${t:-(no task)}: $(grep '^\[check\] [0-9]' "$DATA/log" | cut -d';' -f1)"
   else echo "FAIL  ${t:-(no task)}"; grep -E "^(FAIL|\[check\]|\[robot\] refusing)" "$DATA/log"; fail=1; fi
 done
+echo "== the episode's ends and /reset with the fake robot (robot_service/test_end_paths.py)"
+resets=$(for t in tasks/*/*/; do python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("resets") else 1)' "$t/service.json" && echo "${t%/}"; done)
+if python3 robot_service/test_end_paths.py --data "$DATA/end_paths" --task $resets > "$DATA/log" 2>&1; then
+  echo "ok    $(tail -1 "$DATA/log" | cut -d';' -f1), with the /reset of: $(echo $resets | xargs -n1 basename | xargs)"
+else echo "FAIL  end paths"; grep -E "^(FAIL|[0-9]+/[0-9]+ checks)" "$DATA/log"; fail=1; fi
 exit $fail
