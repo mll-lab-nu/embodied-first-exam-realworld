@@ -124,7 +124,8 @@ current state is judged. After it every call but `GET /spec` and `GET /status` r
 ### `POST /reset` (tasks with a reset budget, `budget.reset > 0`)
 
 - The robot returns to its start pose, the operator rebuilds the scene and presses "Reset done", then the new
-  episode's first frame comes back (same format as `/observe`). Meanwhile every other call returns 503.
+  episode's first frame comes back (same format as `/observe`). Meanwhile every other call returns 503, until the
+  service has checked the scene and switched to the new episode (`episode` + 1, `control_steps` 0).
 - The clock keeps running while waiting. Only the last episode is judged.
 - 409 when no resets are left (`{"error": "reset budget exhausted", "budget": N}`) or after the episode has ended.
 

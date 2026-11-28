@@ -234,6 +234,7 @@ class Trial:
         self.t_first = None; self.t_start = None; self.done = False; self.reason = None; self.detail = None
         self.steps = 0; self.ep_steps = 0; self.episode_n = 1   # control steps of the trial / of the current episode
         self.end_request = None; self.started = False; self.waiting_reset = False; self.resets = 0
+        self.reset_confirmed = False             # the operator pressed Reset done; /reset has not switched over yet
         self.paused = False; self.paused_s = 0.0; self.pauses = []; self.interventions = []; self.messages = []; self.delivered = 0
         self.target = None; self.calls = 0; self.chunks = 0; self.final = None; self.verdict = None; self.note = None
         self.views = collections.deque(maxlen=60); self.n_views = 0   # the last images each answer returned to the AI
@@ -479,11 +480,14 @@ class Trial:
         self.event("operator", kind=kind, text=text, step=self.steps)
         if kind == "reset_done":
             with self.lock:
-                opened = not self.started or self.waiting_reset
+                opened = not self.started
                 if not self.started:
                     self.started = True; self.t_start = time.time(); self.target = np.asarray(self.d.read()["q"], float)
                     self.event("episode_open", step=self.steps)
-                self.waiting_reset = False
+                elif self.waiting_reset:
+                    # /reset switches the episode over itself, holding the motion lock: until it has, waiting_reset
+                    # stays true and every other call is a 503, so no call runs in the new scene as the old episode
+                    self.reset_confirmed = True
             if opened and not self.done:
                 self.proprio_row()                      # the start state
             return {"ok": True}
@@ -760,24 +764,29 @@ def make_api(T: Trial):
             T.check_end()
             T.d.hold()
             with T.lock:
-                T.waiting_reset = True
+                T.waiting_reset = True; T.reset_confirmed = False
             T.motion.release()                                         # Fail / Void / faults need the lock meanwhile
             try:
-                t0 = time.time()
-                while T.waiting_reset and not T.done:                 # the operator rebuilds the scene, presses reset done
-                    if time.time() - t0 > float(T.task.get("reset_timeout_s", 1800)):
-                        T.request_end("void", "the reset was not finished in time"); break
-                    time.sleep(0.2)
-            finally:
-                T.motion.acquire()
+                try:
+                    t0 = time.time()
+                    while not T.reset_confirmed and not T.done:       # the operator rebuilds the scene, presses reset done
+                        if time.time() - t0 > float(T.task.get("reset_timeout_s", 1800)):
+                            T.request_end("void", "the reset was not finished in time"); break
+                        time.sleep(0.2)
+                finally:
+                    T.motion.acquire()
+                # from here to the answer this call holds T.motion and waiting_reset is still true: any other call is
+                # a 503 until the scene check and the new episode's counters are in place
+                T.check_end()
+                ok, detail = T.d.check_scene()
+                if not ok:
+                    T.finish("void", "scene check failed after the reset: " + str(detail)); T.check_end()
                 with T.lock:
-                    T.waiting_reset = False
-            T.check_end()
-            ok, detail = T.d.check_scene()
-            if not ok:
-                T.finish("void", "scene check failed after the reset: " + str(detail)); T.check_end()
-            with T.lock:
-                T.episode_n += 1; T.ep_steps = 0; T.ring.clear()
+                    T.episode_n += 1; T.ep_steps = 0; T.ring.clear(); T.waiting_reset = False; T.reset_confirmed = False
+            finally:
+                with T.lock:
+                    T.waiting_reset = False; T.reset_confirmed = False
+            T.proprio_row()                                            # the new episode's start state
             T.event("reset_done", n=T.resets, step=T.steps)
             fr, _ = T.frame(cams)
             return self.answer({}, [fr])
