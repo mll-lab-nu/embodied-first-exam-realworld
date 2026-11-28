@@ -2,93 +2,75 @@
 
 | | |
 |---|---|
-| Simulation task | `pandadyn-d04-shared-tray-transport-discharge-i00-standard` (Panda Dynamic Scenes D04, `SharedTrayTransportDischarge`) |
-| Reference robot | two Franka Emika Pandas (FER), each holding a 3D-printed support fork in its Franka Hand |
-| Execution | wait (`/submit` returns when the motion is done); the ball keeps moving between calls |
-| Status | draft |
+| Task ID | `pandadyn-d04-shared-tray-transport-discharge-real` |
+| Benchmark | [Panda Dynamic Scenes](https://www.embodied-first-exam.ai/suite/pandadyn/) (Wang et al., 2026), upstream `mll-lab-nu/embodied-first-exam@b2280d8` |
+| Robot | Two Franka Emika Panda (FER) arms facing each other, each holding a 3D-printed support fork in its Franka Hand, or any two 7-joint Franka arms that meet SOP §2 (Franka Research 3 arms do not) |
+| Mode | real |
+| Instance | `d04_shared_tray_transport_discharge`, one start state |
+| Time limit | 1 h |
+| Reference solution | None |
 
 ## Task
+Two real Franka Emika Panda (FER) arms face each other across a table, each holding a support fork; the two forks hold one
+tray between them, with a ball in it. Working together, in this order:
+1. Hold the tray steadily, both forks supporting it.
+2. Carry it through waypoint A, then waypoint B, both forks supporting it.
+3. After B, bring the ball to rest near the tray's centre and hold it there.
+4. Move the tray to the exit point beside a basin, both forks still supporting it.
+5. Tip the ball out of the tray so that it comes to rest in the basin.
 
-Two Pandas face each other across the table. Each holds a small open cradle (a support fork); the two forks hold one
-tray by the tabs on its two long sides, and a ball lies in the tray against the wall nearer the right arm. Working
-together, the arms must:
-1. hold the tray steadily, both forks under it;
-2. carry it through waypoint A, then waypoint B (a turn), both forks supporting it;
-3. bring the ball to rest within 45 mm of the tray's centre;
-4. move the tray to the exit point beside a basin;
-5. tip the ball out so that it comes to rest in the basin;
+All five must be done within **30 s of the robots' first motion**.
 
-all within 30 s of the first motion, without the ball leaving the tray before step 5, and without the tray's centre
-ever going below 170 mm.
+## Success criteria
+Two judges check five states in the recordings and in the robots' own record of their TCPs, in this order. The tray's
+centre is the midpoint of the two fork points (each fixed to its hand at (0.12, 0, 0.04) m in the TCP's frame), 4 mm
+higher; `files/tools/d04_record_check.py` computes its path from the record.
 
-**Differences from the simulation task**
-- In the simulation the ball starts at the tray's centre and the environment pushes it along +x (0.007 N s, about
-  0.2 m/s) the moment the tray reaches B. A real push of that kind needs a device in the middle of the tray, which no
-  simple, repeatable setup gives. In the real scene the ball starts against the tray's +x wall (where the push would
-  send it), and after B the arms must bring it back to the centre and hold it there at rest for 1 s.
-- The real world does not pause between the AI's calls, so the simulation's 25 s horizon becomes 30 s of real time
-  from the first motion.
-- The ball's states are judged on video; the tray's path (waypoints, exit point, floor) is checked from the robots' own
-  record, where the tray's centre is the midpoint of the two forks.
-- Grippers: in the simulation each fork is fixed to its hand and the action has 16 values (two grippers included).
-  Here each Franka Hand clamps its fork for the whole trial, and the action is the 14 arm joints.
-- Resets: 3, as in the simulation, but a person rebuilds the scene while the AI's clock keeps running. On `/reset` both
-  arms drive straight home, so the AI is told to bring the forks back near their start positions first.
-- Speed: the joint speed limits in `/spec` are about half the Panda's maximum (the simulation's servo allows 65 %).
-- Holds: states 1, 3 and 5 each last 1 s (simulation 0.35 s, 0.4 s and 0.7 s); in state 3 the ball moves less than 5 mm
-  relative to the tray (simulation: below 0.07 m/s relative to the tray).
-- The right fork starts 2 mm lower than the left (the simulation's forks are level), so that the tray slopes slightly
-  towards +x and the ball stays at the +x wall by itself.
-- Safe area: each TCP is kept in a box, and the driver stops both arms if the TCPs come closer than 400 mm (SOP
-  section 2); the AI is told both.
-- Pauses: the operator's "Pause" holds the robots while the ball keeps rolling, so a pause inside the judged part of
-  the attempt voids the trial.
+1. Shared support (each tab resting in its fork's cradle) with the ball in the tray, for 1 s.
+2. With shared support, the tray's centre passes within 25 mm of waypoint A (120, −40, 270) mm, then within 25 mm of
+   waypoint B (20, 80, 270) mm.
+3. After state 2, with shared support: the ball's centre within 45 mm of the tray's centre, seen from above (inside
+   the circle drawn on the tray floor), moving less than 5 mm relative to the tray, for 1 s.
+4. With shared support, the tray's centre within 40 mm horizontally of the exit point (120, 180) mm.
+5. The ball in the basin, not touching the tray, still for 1 s.
 
-## AI settings
+The task succeeds when state 5 is complete within 30 s of the robots' first motion in the judged episode; what the
+robots do after that is not judged.
 
-| | |
-|---|---|
-| Time limit | 60 minutes |
-| Step limit | 15000 steps (1 step = 10 ms, 150 s of robot motion in total, for all attempts) |
-| Retries | 3 (`/reset`); only the last attempt is judged |
-| Action | 14 joint targets: left arm (`panda-0`) 7 joints, then right arm (`panda-1`) 7 joints; the grippers stay closed on the forks |
-| The AI's cameras | `overview`, `closeup` |
-| Chat with the operator | no (official trials) |
+Failure: the ball leaving the tray before state 4 or landing anywhere but the basin; the tray falling out of a fork, or
+its centre below z = 170 mm at any time; the arms or forks touching each other, any robot part other than the forks
+touching the tray or the ball, or a robot part or fork touching the basin or the table; a state missing or out of
+order, or state 5 not complete within the 30 s. A protective stop caused by the AI's motion fails the trial.
 
-These settings are in `service.json`, read by the robot service at start.
+With resets (up to 3), only the last episode is judged, from the operator's "Reset done" on; its 30 s start at its
+own first motion. The episode ends at the AI's `POST /finish`, at the step limit (15000 control steps in all, resets
+included) or when the time limit is up; the states are judged as they happened up to then. An operator pause between
+the judged episode's first motion and state 5 (the ball keeps rolling), a robot, camera or network fault, or a scene
+set up wrong voids the trial; it is run again with a new trial id.
 
-**Robot requirement**: the driver's state must include the group `tcp_pose` (14 values: the left then the right hand
-TCP's pose in the world frame, each x, y, z, qw, qx, qy, qz). The record check reads it; the service refuses to start
-without it. The control rate is 100 Hz, as in the simulation.
+## Resource requirements
+Caps per container.
 
-## Site
+| Container | CPUs | Memory | Disk | GPU |
+|---|---|---|---|---|
+| `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
+| verifier | no cap | no cap | no cap | no GPU |
 
-The scene's values (arm model, ball size and mass, tray mass, camera model):
-[sites/reference.md](sites/reference.md), filled into `SOP.md` and `instruction.md`. Every lab builds the same scene.
+- Robot: two 7-joint Franka arms with Franka Hands that meet SOP §2, speed limits at most half the maker's, collision
+  reflexes on; the driver reports the proprio group `tcp_pose` for both hands (the service refuses to start without
+  it), and stops both arms if the TCPs come closer than 400 mm.
+- Cameras: `overview` and `closeup` for the AI (Intel RealSense D435, 640 × 480, calibrated); the judges' two cameras
+  of SOP §4 (≥ 1920 × 1080, 30 fps).
+- Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial next
+  to the e-stop; the forks, tray, ball, basin and layout sheet of SOP §3 (3D prints, `files/BUILD.md`).
 
-## Operator procedure
+## Others
+The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
+reference `/spec` that the repository's `instruction.md` is rendered from is
+[sites/reference_spec.json](sites/reference_spec.json); the files for the operator and the judges, with their sources,
+are listed in [files/README.md](files/README.md).
 
-[SOP.md](SOP.md):
-1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, setting the scene
-2. [Robot](SOP.md#2-robot): any two 7-joint Franka arms that meet the requirements; safety limits; their cameras
-3. [Objects](SOP.md#3-objects): forks, tray, ball, basin, table, layout sheet
-4. [Success](SOP.md#4-success): the judges' cameras, the record check, 5 states in order, failures
-
-## Files
-
-| File | Content |
-|---|---|
-| `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | `reference.md`: the scene's values |
-| `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with `files/spec_reference.json`); each trial's prompt is generated again from its robot's `/spec` |
-| `service.json` | task settings read by the robot service |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | layout drawing, print file, 3D-print models, build instructions, the record check, a reference `/spec` ([files/README.md](files/README.md): content and sources) |
-
-The repository's `SOP.md` and `instruction.md` are generated with:
-
-```bash
-T=tasks/pandadyn/pandadyn-d04-shared-tray-transport-discharge-real
-python3 scripts/make_task.py $T --spec $T/files/spec_reference.json --in-place
-```
+## License
+The task follows Panda Dynamic Scenes D04, an original suite of Embodied First Exam (MIT License). Everything in this
+folder is under this repository's MIT licence; the simulation image in `files/images/` shows the Franka Panda model
+shipped with ManiSkill 3 (Apache License 2.0) ([files/README.md](files/README.md)).

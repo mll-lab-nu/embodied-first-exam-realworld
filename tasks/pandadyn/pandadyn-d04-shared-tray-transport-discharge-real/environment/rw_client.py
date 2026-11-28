@@ -1,11 +1,14 @@
-"""Client for the robot service (efe-robot/1, docs/protocol/robot_api.md). Installed in the AI container at /opt/tools/rw_client.py.
+"""Client for the robot service (eai-standard/3.0, docs/protocol/robot_api.md). Installed in the AI container at /opt/tools/rw_client.py.
 
     from rw_client import Robot
     r = Robot()                                    # $ROBOT_URL (the robot PC), waits until the service answers
-    spec = r.spec()                                # joints and limits, cameras, control rate, time and step limits
-    obs = r.observe(["cam_head"])                  # obs["frames"][-1]["images"]["cam_head"] -> uint8 (H, W, 3)
-    res = r.submit(A, dt=0.04, cameras=["cam_head"], fps=5)   # A: (T, n_joints) joint targets; frames of the motion
-    res["clipped"], res["stopped"], res["episode"]  # what was clipped, why it stopped early, steps and time left
+    spec = r.spec()                                # action types and limits, cameras, proprio layout, budgets
+    obs = r.get_obs(["cam_head"])                  # the frame of now: obs.last["cam_head"] -> uint8 (H, W, 3)
+    obs = r.get_obs(last_s=1.0)                    # what the recorder kept of the last second (reading moves nothing)
+    obs.meta["proprio"]                            # {"layout": [...], "now": [...]}
+    res = r.submit("joint_position", A, dt=0.04)   # A: (T, n_joints) joint targets; returns when the motion is done
+    res.meta["clipped"], res.stopped, res.meta["steps_left"], res.frames   # frames of the motion, at video_fps
+    res = r.hold(2.0)                              # let 2 s pass with the robot holding its last target
     r.finish()                                     # end the episode: the state now is judged
 """
 import base64, io, os, sys, time
@@ -13,13 +16,34 @@ import numpy as np
 import requests
 from PIL import Image
 
+PROTOCOL = "eai-standard/3.0"
+GONE = ("get_obs() only reads and takes no seconds: hold(seconds) lets time pass with the robot holding still "
+        "(a hold chunk: POST /submit with interpolate \"hold\", seconds and no rows)")
+
 
 class EpisodeOver(Exception):
-    """The episode has ended (finish, time or step limit, a fault, or the operator)."""
+    """The episode has ended (finish, the time or step limit, a fault, or the operator)."""
 
 
 class RobotError(RuntimeError):
     """The robot service failed (5xx) or answered something that is not JSON."""
+
+
+class Result(dict):
+    """An answer of /observe, /submit or /reset: {"meta": {...}, "frames": [...]}, images decoded to uint8 (H, W, 3).
+    .meta, .frames (one dict per frame: frame_step, frame_time_s, proprio, images, extrinsic_cv), .last ({camera: the
+    newest image}), .stopped (why the service stopped a chunk early, or None)."""
+
+    meta = property(lambda self: self["meta"])
+    frames = property(lambda self: self.get("frames") or [])
+    stopped = property(lambda self: self["meta"].get("stopped"))
+
+    @property
+    def last(self):
+        out = {}
+        for fr in self.frames:
+            out.update(fr["images"])
+        return out
 
 
 def _json(r):
@@ -41,7 +65,10 @@ class Robot:
             try:
                 r = requests.get(self.url + "/spec", timeout=10)
                 if r.ok and _json(r) is not None:
-                    self._spec = r.json(); return
+                    self._spec = r.json()
+                    if self._spec.get("protocol") != PROTOCOL:
+                        raise RuntimeError(f"not an {PROTOCOL} service: protocol {self._spec.get('protocol')!r}")
+                    return
                 last = f"{r.status_code}: {r.text[:200]}"
             except requests.RequestException as e:
                 last = e
@@ -69,7 +96,7 @@ class Robot:
     def _post(self, path, body, timeout=900):
         while True:
             r = requests.post(self.url + path, json=body, timeout=(10, timeout))
-            if r.status_code != 503:                      # 503: the operator is still setting the scene
+            if r.status_code != 503:                      # 503: the operator is setting the scene
                 break
             print(f"[rw_client] {((_json(r) or {}).get('error')) or r.text[:200]}", file=sys.stderr); time.sleep(5)
         d = self._check(r)
@@ -78,34 +105,82 @@ class Robot:
                 self._seen.add(m["id"]); print(f"[operator] {m['text']}", file=sys.stderr, flush=True)
         for fr in d.get("frames") or []:
             fr["images"] = {c: np.asarray(Image.open(io.BytesIO(base64.b64decode(b))).convert("RGB")) for c, b in fr["images"].items()}
-        return d
+        return Result(d) if "meta" in d else d
 
-    def observe(self, cameras=None, seconds=0.0, fps=10):
-        return self._post("/observe", {"cameras": cameras or self._spec["default_cameras"], "seconds": float(seconds), "fps": fps})
+    def _cams(self, cameras):
+        if isinstance(cameras, str):
+            cameras = [cameras]
+        return list(cameras) if cameras is not None else self._spec["default_cameras"]
 
-    def submit(self, actions, dt=None, cameras=None, fps=10):
+    def status(self):
+        """GET /status: the episode's counters (steps, time, done, reason), no images."""
+        return self._check(requests.get(self.url + "/status", timeout=30))
+
+    def wait_ready(self, timeout=600.0):
+        """After a connection error: wait until GET /status answers again, then return it."""
+        t0 = time.time(); last = None
+        while time.time() - t0 < timeout:
+            try:
+                return self.status()
+            except requests.RequestException as e:
+                last = e
+            time.sleep(5)
+        raise RuntimeError(f"robot service did not answer within {timeout:.0f} s: {last}")
+
+    def get_obs(self, cameras=None, last_s=0.0, video_fps=None, seconds=None):
+        """What the cameras see, at once: nothing moves. last_s=0: the frame of now; last_s=n: also the frames the
+        recorder kept of the last n seconds (at most spec()["timing"]["recorder"]["buffer_s"]), video_fps apart."""
+        if seconds:
+            raise ValueError(GONE)
+        return self._post("/observe", {"cameras": self._cams(cameras), "last_s": float(last_s),
+                                       **({} if video_fps is None else {"video_fps": video_fps})})
+
+    def submit(self, action_type, actions, dt=None, interpolate="linear", cameras=None, video_fps=None, note=""):
+        """Run a chunk of absolute joint targets (T, dim), rows dt seconds apart (default one control period), linear
+        or hold between rows; returns when the motion is done, with frames of it at video_fps."""
         A = np.asarray(actions, float)
         if A.ndim == 1:
             A = A[None]
-        return self._post("/submit", {"actions": A.tolist(), "dt": float(dt or 1.0 / self._spec["control_hz"]),
-                                      "cameras": cameras if cameras is not None else self._spec["default_cameras"], "fps": fps})
+        return self._post("/submit", {"type": action_type, "actions": A.tolist(),
+                                      "dt": float(dt or 1.0 / self._spec["control_hz"]), "interpolate": interpolate,
+                                      "cameras": self._cams(cameras), "note": note,
+                                      **({} if video_fps is None else {"video_fps": video_fps})})
+
+    def hold(self, seconds, cameras=None, video_fps=None, note=""):
+        """Let `seconds` pass with the robot holding its last target (a hold chunk); returns frames like submit."""
+        return self._post("/submit", {"type": next(iter(self._spec["action_types"])), "interpolate": "hold",
+                                      "seconds": float(seconds), "cameras": self._cams(cameras), "note": note,
+                                      **({} if video_fps is None else {"video_fps": video_fps})})
 
     def finish(self):
+        """POST /finish: end the episode now; the state it is in is judged. After it every call but spec() and status()
+        is refused (EpisodeOver). Returns the service's answer ({"ok": true, ...status fields})."""
         return self._post("/finish", {})
 
     def reset(self, cameras=None):
-        return self._post("/reset", {"cameras": cameras or self._spec["default_cameras"]}, timeout=3600)
+        """POST /reset (tasks with a reset budget): the robot goes to its start pose, a person rebuilds the scene, and
+        the new episode's first frame comes back. Your clock keeps running meanwhile."""
+        return self._post("/reset", {"cameras": self._cams(cameras)}, timeout=3600)
 
-    def fk(self, q):
-        return self._post("/kinematics", {"fk": [float(v) for v in q]})["poses"]
+    def kinematics(self, body):
+        """POST /kinematics: never moves the robot."""
+        return self._post("/kinematics", body)
 
-    def ik(self, link, pose, seed=None):
-        r = self._post("/kinematics", {"ik": {"link": link, "pose": [float(v) for v in pose],
-                                              **({} if seed is None else {"seed": [float(v) for v in seed]})}})
-        return np.asarray(r["q"]) if r["ok"] else None
+    def fk(self, q, links=None):
+        """{"ok", "frame", "poses": {link: [x, y, z, qw, qx, qy, qz]}} for joint vector q."""
+        return self.kinematics({"op": "fk", "q": [float(v) for v in np.asarray(q).reshape(-1)],
+                                **({} if links is None else {"links": list(links)})})
+
+    def ik(self, targets, seed=None):
+        """targets {link: [x, y, z, qw, qx, qy, qz]} (one link of spec()["kinematics"]["ik_targets"]) ->
+        {"ok", "q", "error": {link: {"pos_m", "rot_rad"}}}; ok is false when there is no solution."""
+        return self.kinematics({"op": "ik", "targets": {k: [float(v) for v in p] for k, p in targets.items()},
+                                **({} if seed is None else {"seed": [float(v) for v in np.asarray(seed).reshape(-1)]})})
 
     def say(self, text):
+        """Assisted trials: a message to the person watching the trial."""
         return self._post("/message", {"text": str(text)})
 
     def messages(self, since=0):
+        """Assisted trials: the person's messages with an id above since."""
         return self._check(requests.get(self.url + "/message", params={"since": since}, timeout=30)).get("messages", [])
