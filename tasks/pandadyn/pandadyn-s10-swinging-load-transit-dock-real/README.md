@@ -2,100 +2,85 @@
 
 | | |
 |---|---|
-| Simulation task | `pandadyn-s10-swinging-load-transit-dock-i00-standard` (Panda Dynamic Scenes S10, `SwingingLoadTransitDock`) |
-| Reference robot | one Franka Emika Panda (FER) with the Franka Hand |
-| Execution | wait (`/submit` returns when the motion is done); the pendulum keeps moving between calls |
-| Status | draft |
+| Task ID | `pandadyn-s10-swinging-load-transit-dock-real` |
+| Benchmark | [Panda Dynamic Scenes](https://www.embodied-first-exam.ai/suite/pandadyn/) (Wang et al., 2026), upstream `mll-lab-nu/embodied-first-exam@b2280d8` |
+| Robot | One Franka Emika Panda (FER) with the Franka Hand, or any 7-joint Franka arm that meets SOP §2 (a Franka Research 3 qualifies) |
+| Mode | real |
+| Instance | `s10_swinging_load_transit_dock`, one start state |
+| Time limit | 1 h |
+| Reference solution | None |
 
 ## Task
+One real Franka Emika Panda (FER) arm with a Franka Hand (parallel, 80 mm stroke) stands at a table.
+A carrier rests on two small ledges just under the gripper's open fingers: a short bar with a pendulum (a rod ending in
+a ball) hanging from a hinge under the bar's centre. At the start the pendulum hangs still. In this order:
+1. Lower the hand onto the bar, grip the bar at its centre with both fingers, lift it off the ledges and let the
+   pendulum settle.
+2. Carry the carrier, still gripped, past a block obstacle so that the bar's centre passes through waypoint A. Neither
+   the carrier nor the pendulum may touch the obstacle.
+3. Stop the bar's centre at waypoint B.
+4. Cancel the swing that the stop causes: let the pendulum settle again.
+5. Lower the carrier slowly until the ball rests on the floor of a small open box (the dock), near its centre, with
+   the pendulum settled and the bar still gripped.
 
-A carrier rests on two ledges just under the open fingers of the Panda: a 120 mm bar with a pendulum (a 150 mm rod
-ending in a 44 mm ball) hanging from a hinge under its centre. The pendulum can swing only along the bar's length. The
-AI must:
-1. lower the hand onto the bar, grip the bar with both fingers, lift it off the ledges and keep the pendulum settled;
-2. carry it, still gripped, past an obstacle block through waypoint A without the carrier or the pendulum touching the
-   block;
-3. stop at waypoint B (below 25 mm/s for 0.2 s);
-4. cancel the swing that the stop causes;
-5. lower it slowly (the ball below 50 mm/s near the dock) until the ball rests on the floor of a small open box (the
-   dock), within 35 mm of its centre, settled, the bar still gripped;
+All five must be done within **30 s of the robot's first motion**.
 
-all within 30 s of the robot's first motion.
+## Success criteria
+Two judges check five states in the recordings and in the robot's own record of its TCP, in this order, with the bar
+gripped in all of them. The bar's centre is the TCP; `files/tools/s10_record_check.py` checks its path.
 
-**Differences from the simulation task**
-- In the simulation the pendulum is released from 0.25 rad at the start, so it is already swinging. In the real scene
-  it hangs still: a real swing would die out while the AI is still writing its program, and no fixed holder can release
-  it without standing in the ball's path. The swing comes from the robot's own motion, mainly from the stop at B.
-- The real world does not pause between the AI's calls, so the simulation's 25 s horizon becomes 30 s of real time
-  from the first motion.
-- "Settled" is judged on video, in the side camera W1: the rod within ±2° of hanging straight down (the ball within
-  ±5 mm) for 1 s (simulation: hinge angle below 0.07 rad and rate below 0.18 rad/s for 0.35 s or 0.5 s, about ±3–4 mm
-  at the ball). States 1, 4 and 5 all hold for 1 s (simulation 0.35, 0.5 and 0.5 s). The positions and speeds of the
-  bar's centre (waypoints, braking, floor, slow dock entry) are checked from the robot's own record, where the bar's
-  centre is the TCP.
-- The start pose is 50 mm higher, with the fingers 40 mm apart (simulation: the fingers around the bar, 32 mm apart).
-  A person cannot set the carrier between the open fingers: along x, the only open way between them, its lugs and rod
-  hit the ledges, and from below the bar does not fit between the ledges. So the operator slides it in under the
-  fingers from +y, and the AI first lowers the hand onto the bar (about 0.5 s of the 30 s). It must close the gripper
-  with the TCP at the bar's centre (±2 mm), because the record's TCP stands for the bar's centre (the record check's
-  `grip_height`).
-- State 1 asks for the carrier to be lifted off the ledges (simulation: gripped and settled).
-- The ball on the dock floor: no camera can see it touch the floor (the dock's walls hide it), so the record decides:
-  the bar's centre within 3 mm of the height at which the ball touches the floor (simulation: the ball supported by
-  the floor, its height within 3 mm). The simulation's dock-entry speed rule is kept; there is no separate rule for
-  touching the dock.
-- Safe area: the TCP is kept in a box (SOP section 2); the AI is told the box, and a row outside it is not run.
-- Pauses: the operator's "Pause" holds the robot while the pendulum keeps moving, so a pause inside the judged part
-  of the attempt voids the trial.
-- Resets: 3, as in the simulation, but a person rebuilds the scene while the AI's clock keeps running. On `/reset` the
-  robot drives straight home and its gripper opens on the way, so the AI is told to put the carrier down first.
-- Speed: the joint speed limits in `/spec` are about half the Panda's maximum (the simulation's servo allows 65 %).
+- Gripped: both fingers hold the bar at its centre mark (±10 mm), closed with the TCP within 2 mm of the bar's centre
+  height (z = 360 mm), and the bar does not slip.
+- Settled: seen from the side, the rod within ±2° of hanging straight down from the hinge, relative to the bar (the
+  ball within ±5 mm), for 1 s.
 
-## AI settings
+1. The carrier off the ledges (touching neither) and settled.
+2. The bar's centre passes within 35 mm of waypoint A (−50, 40, 380) mm.
+3. The bar's centre within 35 mm of waypoint B (0, 150, 370) mm and slower than 25 mm/s, for 0.2 s.
+4. After state 3, settled again.
+5. For 1 s: the ball on the dock floor (the bar's centre within 3 mm of the height at which the ball touches the floor
+   with the rod hanging straight, and within 35 mm horizontally of the dock's centre), settled.
 
-| | |
-|---|---|
-| Time limit | 60 minutes |
-| Step limit | 15000 steps (1 step = 10 ms, 150 s of robot motion in total, for all attempts) |
-| Retries | 3 (`/reset`); only the last attempt is judged |
-| Action | 8 values: 7 joint targets + the gripper opening |
-| The AI's cameras | `overview`, `closeup` |
-| Chat with the operator | no (official trials) |
+The task succeeds when state 5 is complete within 30 s of the robot's first motion (the arm's or the gripper's) in the
+judged episode; what the robot does after that is not judged.
 
-These settings are in `service.json`, read by the robot service at start.
+Failure: the carrier slipping out of the fingers or falling, or the bar's centre below z = 160 mm at any time; the
+carrier or the pendulum touching the obstacle; any part of the robot other than the fingers on the bar touching
+anything (the pendulum, the ledges or their posts, the obstacle, the dock, the table); the fingers closing with the TCP
+more than 2 mm off the bar's centre height; the bar's centre or the ball moving faster than 50 mm/s while the ball is
+near the dock; a state missing or out of order, or state 5 not complete within the 30 s. A protective stop caused by
+the AI's motion fails the trial.
 
-**Robot requirement**: the driver's state must include the group `tcp_pose` (7 values: the hand TCP's pose in the
-world frame, x, y, z, qw, qx, qy, qz). The record check reads it; the service refuses to start without it. The control
-rate is 100 Hz, as in the simulation.
+With resets (up to 3), only the last episode is judged, from the operator's "Reset done" on; its 30 s start at its
+own first motion. The episode ends at the AI's `POST /finish`, at the step limit (15000 control steps in all, resets
+included) or when the time limit is up; the states are judged as they happened up to then. An operator pause inside
+the judged part (the pendulum keeps moving), a robot, camera or network fault, or a scene set up wrong voids the
+trial; it is run again with a new trial id.
 
-## Site
+## Resource requirements
+Caps per container.
 
-The scene's values (arm model, pendulum length, ball size, masses, camera model):
-[sites/reference.md](sites/reference.md), filled into `SOP.md` and `instruction.md`. Every lab builds the same scene.
+| Container | CPUs | Memory | Disk | GPU |
+|---|---|---|---|---|
+| `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
+| verifier | no cap | no cap | no cap | no GPU |
 
-## Operator procedure
+- Robot: a 7-joint Franka arm with a parallel two-finger gripper (stroke at least 40 mm, a steady 30–70 N grip) that
+  meets SOP §2, speed limits at most half the maker's, collision reflexes on; the driver reports the proprio group
+  `tcp_pose` (the service refuses to start without it).
+- Cameras: `overview` and `closeup` for the AI (Intel RealSense D435, 640 × 480, calibrated); the judges' two cameras
+  of SOP §4 (≥ 1920 × 1080, 30 fps).
+- Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial next
+  to the e-stop; the carrier, pendulum, ledge stand, obstacle, dock and layout sheet of SOP §3 (3D prints,
+  `files/BUILD.md`).
 
-[SOP.md](SOP.md):
-1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, setting the scene
-2. [Robot](SOP.md#2-robot): any 7-joint Franka arm that meets the requirements; safety limits; its cameras
-3. [Objects](SOP.md#3-objects): carrier, pendulum, ledge stand, obstacle, dock, table, layout sheet
-4. [Success](SOP.md#4-success): the judges' cameras, the record check, 5 states in order, failures
+## Others
+The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
+reference `/spec` that the repository's `instruction.md` is rendered from is
+[sites/reference_spec.json](sites/reference_spec.json); the files for the operator and the judges, with their sources,
+are listed in [files/README.md](files/README.md).
 
-## Files
-
-| File | Content |
-|---|---|
-| `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | `reference.md`: the scene's values |
-| `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with `files/spec_reference.json`); each trial's prompt is generated again from its robot's `/spec` |
-| `service.json` | task settings read by the robot service |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | layout drawing, print file, 3D-print models, build instructions, the record check, a reference `/spec` ([files/README.md](files/README.md): content and sources) |
-
-The repository's `SOP.md` and `instruction.md` are generated with:
-
-```bash
-T=tasks/pandadyn/pandadyn-s10-swinging-load-transit-dock-real
-python3 scripts/make_task.py $T --spec $T/files/spec_reference.json --in-place
-```
+## License
+The task follows Panda Dynamic Scenes S10, an original suite of Embodied First Exam (MIT License). Everything in this
+folder is under this repository's MIT licence; the simulation image in `files/images/` shows the Franka Panda model
+shipped with ManiSkill 3 (Apache License 2.0) ([files/README.md](files/README.md)).

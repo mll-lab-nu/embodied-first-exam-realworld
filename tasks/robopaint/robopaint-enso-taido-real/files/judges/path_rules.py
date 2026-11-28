@@ -34,17 +34,16 @@ CONTACT_MM = 0.5
 
 
 def load_tip(trial: str):
-    """(t, x, y, z) of the brush tip in mm, from proprio.csv; columns from spec.json's state groups (or brush_tip_x/y/z)."""
+    """(t, x, y, z) of the brush tip in mm, from proprio.csv; columns from spec.json's proprio_groups (or brush_tip_x/y/z)."""
     with open(os.path.join(trial, "proprio.csv"), newline="") as f:
         rows = list(csv.reader(f))
     head, body = rows[0], [r for r in rows[1:] if r]
     cols = None
     spec_path = os.path.join(trial, "spec.json")
     if os.path.exists(spec_path):
-        state = json.load(open(spec_path)).get("state", {})
-        g = state.get("groups", {}).get("tcp_pose")
+        g = (json.load(open(spec_path)).get("proprio_groups") or {}).get("tcp_pose")
         if g:
-            cols = [2 + g[0] + i for i in range(3)]          # proprio.csv = t, step, then the state names
+            cols = [2 + g[0] + i for i in range(3)]          # proprio.csv = t, step, then the proprio_layout names
     if cols is None:
         cols = [head.index(n) for n in ("brush_tip_x", "brush_tip_y", "brush_tip_z")]
     a = np.array([[float(r[0])] + [float(r[c]) for c in cols] for r in body])

@@ -13,7 +13,7 @@ y left, z up), times in seconds.
 Input: a trial folder written by the robot service (robot_service/service.py):
   spec.json       the column layout. The proprio group `tcp_pose` must hold 14 values: the left arm (panda-0) then the
                   right arm (panda-1), each x, y, z (m), qw, qx, qy, qz.
-  proprio.csv     columns t (unix s), step, then spec.json state.names. One row when the operator presses "Reset done",
+  proprio.csv     columns t (unix s), step, then spec.json proprio_layout. One row when the operator presses "Reset done",
                   one per control period of motion (or of watching), one after the episode ends. There are no rows while
                   the robots hold between the AI's calls.
   events.jsonl    optional. Picks the judged attempt, the LAST one. After an AI reset (events "reset_requested", then
@@ -87,9 +87,9 @@ def read_rows(trial, n):
     """(t unix s, tcp_pose values rows x n) of every row of proprio.csv."""
     try:
         spec = json.load(open(os.path.join(trial, "spec.json")))
-        names, groups = spec["state"]["names"], spec["state"]["groups"]
+        names, groups = spec["proprio_layout"], spec["proprio_groups"]
     except (OSError, ValueError, KeyError, TypeError) as e:
-        bad(f"cannot read the state layout from spec.json: {e!r}")
+        bad(f"cannot read the proprio layout from spec.json: {e!r}")
     g = groups.get("tcp_pose") if isinstance(groups, dict) else None
     if not isinstance(g, list) or len(g) < 2 or not all(isinstance(x, int) for x in g[:2]) or g[1] != n \
             or not 0 <= g[0] <= len(names) - n:
@@ -101,7 +101,7 @@ def read_rows(trial, n):
         bad(f"cannot read proprio.csv: {e!r}")
     c0 = 2 + g[0]
     if not rows or rows[0][:2] != ["t", "step"] or rows[0][c0:c0 + n] != names[g[0]:g[0] + n]:
-        bad("proprio.csv's header does not match spec.json (expected t, step, then state.names)")
+        bad("proprio.csv's header does not match spec.json (expected t, step, then proprio_layout)")
     body = rows[1:]
     if body and len(body[-1]) != len(rows[0]):
         body = body[:-1]                             # a last line cut short (the service was killed while writing)

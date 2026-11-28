@@ -1,10 +1,7 @@
 # Buzz wire (real robot)
 
 ## Task
-Two real I2RT YAM arms, each with a parallel two-finger gripper, stand side by side at a table. You control them
-through the robot service (`## Robot API`).
-The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so.
-
+Two real I2RT YAM arms, each with a parallel two-finger gripper, stand side by side at a table.
 A bent metal wire stands on a wooden deck. A wand with a metal ring lies on the deck, its ring around the wire's start
 end. This is the classic buzz-wire game:
 1. Pick up the wand.
@@ -12,12 +9,46 @@ end. This is the classic buzz-wire game:
    touching the wire.
 3. Lay the wand down on the deck at the finish end, its ring around the finish block, and let go of it.
 
-You get up to three attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged.
-On `/reset` the robot moves straight to its start pose, joint by joint, with no regard for obstacles. Before you call
-it, let go of the wand and lift both grippers clear of the wand and the wire. If a gripper still holds the wand when
-you call `/reset`, the operator stops the robot and the trial fails.
+## Goal
+A **touch** is any contact between the wand's metal (the ring and its stem) and the wire. An electrical circuit through
+the wire and the ring records every touch. A touch is not reported to you and does not stop the robot.
 
-## Scene
+The judges check the last episode, from its start to its end:
+
+| # | Condition |
+|---|---|
+| 1 | no touch during the episode |
+| 2 | the wand lies on the deck at the finish block: its ring around the block, the ring's centre within 5 mm of the block's centre; the handle points back towards the arms, about 11° to the left of straight back (within ±10°). The ring may lie either side up |
+| 3 | the wand is released (neither gripper holds or touches it) and does not move for at least 3 s after the end |
+
+- The wooden handle, the fingers or any other part of the robot touching the wire is not a touch. You may hold the wand
+  by its handle or by its ring.
+- **Failure**:
+  - a touch during the last episode;
+  - the wand is still held at the end;
+  - at the end, the wire is bent by more than 1 mm, or another part is damaged;
+  - a gripper still holds the wand when you call `/reset`;
+  - the episode ends during a reset, before the next episode has started;
+  - your motion triggers a protective stop.
+
+When you are done, send `/finish` to end the episode and get it graded. Everything else is judged on the state at that
+point.
+
+Rules:
+- **No cheating.** Do not search for, download or use any existing solution (published or reference solutions, the
+  benchmark's demonstrations, trained policies); trials are reviewed.
+- Resets: on `/reset` the robot moves straight to its start pose, joint by joint, with no regard for obstacles. Before
+  you call it, let go of the wand and lift both grippers clear of the wand and the wire. If a gripper still holds the
+  wand when you call `/reset`, the operator stops the robot and the trial fails.
+- Up to 2 resets (`/reset`): the robot goes back to its start pose and a person rebuilds the scene while your clock
+  keeps running. Only the last episode is judged.
+- You get only the cameras and the robot's own sensor readings: no object poses, no scene layout, no success signal.
+- Safety: targets outside the joint limits are clipped; a row faster than a joint's speed limit or outside the safe area
+  is not run, nor any row after it. A collision that triggers the robot's protective stop ends the episode as a failure.
+
+## Robot Interface
+The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so.
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Deck**: a wooden stand on four legs, 520 mm (front to back) × 369 mm, its top 142.5 mm above the
   table, in the middle of the table in front of the arms. It is fixed.
@@ -33,79 +64,58 @@ Directions: left/right = world −x/+x; front = +y, away from the arms.
   around the start block, the handle pointing forward and to the left.
 - The ring cannot come off the wire. Centred on the wire, it clears it by about 12.6 mm on every side.
 
-## Success
-A **touch** is any contact between the wand's metal (the ring and its stem) and the wire. An electrical circuit through
-the wire and the ring records every touch. A touch is not reported to you and does not stop the robot.
+The robot is real hardware, run as a service you reach only through its client.
 
-The judges check the last attempt, from its start to the end of the episode:
+`POST /finish` (client `r.finish()`): ends the episode; the scene as it is at that moment is judged.
 
-| # | Condition |
-|---|---|
-| 1 | no touch during the attempt |
-| 2 | the wand lies on the deck at the finish block: its ring around the block, the ring's centre within 5 mm of the block's centre; the handle points back towards the arms, about 11° to the left of straight back (within ±10°). The ring may lie either side up |
-| 3 | the wand is released (neither gripper holds or touches it) and does not move for at least 3 s after the end |
-
-- The wooden handle, the fingers or any other part of the robot touching the wire is not a touch. You may hold the wand
-  by its handle or by its ring.
-- **Failure**:
-  - a touch during the last attempt;
-  - the wand is still held at the end;
-  - at the end, the wire is bent by more than 1 mm, or another part is damaged;
-  - a gripper still holds the wand when you call `/reset`;
-  - the episode ends during a reset, before the next attempt has started;
-  - your motion triggers a protective stop.
-
-The judges decide from the recordings and the touch log after the episode. During the episode there is no success
-signal.
-
-## Rules
-- **Episode end**: you call `/finish`, 27000 steps are used, the time limit is reached, or your motion triggers a
-  protective stop. The scene at that moment is judged.
-- **Steps**: one step is one control period (0.0333333 s) of motion or watching. A single look (`seconds = 0`) is free.
-- **Real time**: the robot holds its last target between your calls; the clock keeps running while you think.
-- **What you get**: the cameras and the robot's own state. No object poses, no success signal.
-- **Reset**: You may call `/reset` 2 time(s): a person rebuilds the scene while your clock keeps running.
-- **Safety**: targets are clipped to the joint limits; a row faster than a joint's speed limit or outside the safe area is
-  refused. A collision that triggers the protective stop ends the episode as a failure.
-- **Output**: save your final program as `/app/output/gen.py`. Nothing else is handed in.
-
-## Robot API
-The robot service is at `$ROBOT_URL`: HTTP, JSON in and out, images as base64 JPEG.
-
-| Endpoint | Request | Response |
-|---|---|---|
-| `GET /spec` | — | this robot's description (`## This robot`) as JSON |
-| `POST /observe` | `cameras`, `seconds`, `fps` | `frames` [{`t`, `step`, `state`, `images`, `camera_poses`}], `state` |
-| `POST /submit` | `actions` (T × 14), `dt`, `cameras`, `fps` | `executed_rows`, `clipped`, `stopped`, `frames`, `state` |
-| `POST /finish` | `{}` | ends the episode |
-| `POST /kinematics` | `{"fk": q}` or `{"ik": {"link", "pose", "seed"}}` | link poses, or `ok`, `q` (links: `left_link6`, `right_link6`) |
-| `POST /reset` | `{}` | robot goes home, a person rebuilds the scene, new start frames |
-
-- **`/observe`**: `seconds = 0` returns one frame now; `seconds > 0` holds the robot and records (30 steps per second).
-- **`/submit`**: rows are absolute joint targets, `dt` apart (a multiple of 0.0333333 s; at most 10 s per call).
-  The service interpolates from the current target at 30 Hz and returns when the motion is done.
-  - Values outside the limits are clipped and listed in `clipped`.
-  - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `stopped` says why.
-- **Every successful response** except `/spec` has `episode`: `steps_used`, `steps_left`, `time_left_s`, `done`, `reason`.
-- **Errors**: 400 malformed request (nothing ran; see `error`), 409 episode over, 503 scene not ready yet (retry).
-- **Images**: at most 600 per call (cameras × frames).
-
-Python client `/opt/tools/rw_client.py`:
-
+### Client
+`/opt/tools/rw_client.py` (protocol `eai-standard/3.0`):
 ```python
 from rw_client import Robot
-r = Robot()                              # connects to $ROBOT_URL
-spec = r.spec()
-obs = r.observe(["cam_top"], seconds=0)  # obs["frames"][-1]["images"]["cam_top"]: (H, W, 3) uint8
-res = r.submit(A, dt=0.0333333)          # A: (T, 14) joint targets
-r.finish()                               # done: the scene now is judged
-r.fk(q); r.ik(link, pose, seed)          # pose: x, y, z, qw, qx, qy, qz
+r = Robot()                                        # connects to $ROBOT_URL; waits until the service answers
+spec = r.spec()                                    # action types and limits, cameras, proprio layout, budgets
+obs = r.get_obs(["cam_top"])                       # the frame of now: obs.last["cam_top"] -> uint8 (480, 640, 3)
+obs.meta["proprio"]["now"]                         # the robot's state now (columns: spec["proprio_layout"])
+obs = r.get_obs(last_s=1.0)                        # the frames recorded over the last 1 s (reading moves nothing)
+res = r.submit("joint_position", A, dt=0.0333333)  # A: (T, 14) joint targets; returns when the motion is done
+res.meta["clipped"], res.stopped, res.meta["steps_left"], res.frames
+res = r.hold(2.0)                                  # 2 s pass with the robot holding its last target
+r.finish()                                         # done: the state now is judged
+r.fk(q); r.ik({link: pose}, seed=q)                # pose: x, y, z, qw, qx, qy, qz
+r.reset()                                          # a new episode from the start state
 ```
 
-## This robot
-`i2rt-yam-bimanual`, controlled at 30 Hz.
+### Endpoints
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /spec` | — | this robot's description as JSON |
+| `GET /status` | — | the episode's counters, no images |
+| `POST /observe` | `cameras`, `last_s`, `video_fps` | `meta`, `frames` |
+| `POST /submit` | `type`, `actions` (T × 14), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
+| `POST /finish` | `{}` | ends the episode |
+| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `left_link6`, `right_link6`) |
+| `POST /reset` | `cameras` | the robot goes home, a person rebuilds the scene; the new start frame |
 
-**Joints** (the action vector, in this order; rad; grippers 0 = closed .. 1 = open):
+- **HTTP, JSON** in and out at `$ROBOT_URL`; images are base64 JPEG (the client decodes them). A frame has `frame_step`,
+  `frame_time_s`, `proprio` and per camera `images` and `extrinsic_cv` (world → camera, OpenCV axes).
+- **`/observe`** only reads: the frame of now, or with `last_s` > 0 also the frames the recorder kept of the last
+  `last_s` seconds (at most 3 s, 5 per second). Nothing moves and no step is used.
+- **`/submit`**: rows are absolute joint targets, `dt` apart (a multiple of 0.0333333 s; at most 10 s per call),
+  streamed at 30 Hz from the target in force, `linear` (default) or `hold` between rows. It returns when the motion is
+  done. Between calls the robot holds its last target while real time passes. A hold chunk lets `seconds` pass with the
+  target held.
+  - Values outside the limits are clipped and listed in `meta.clipped`.
+  - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `meta.stopped` says why.
+- **`meta`** in every answer: `calls`, `control_steps`, `steps_left`, `time_s`, `time_left_s`, `done`, `reason`,
+  `proprio` (`layout`, `now`), `cameras` (per camera `intrinsic_cv`, `extrinsic_cv`, `cam2world_gl`), `episode`,
+  `resets_left`.
+- **Errors**: 400 a malformed request (nothing ran; see `error`), 404 an endpoint this robot does not serve, 409 the
+  episode is over, 503 the scene is not ready yet (the client waits and retries).
+- **Images**: at most 600 per call (cameras × frames).
+
+### Actions
+`joint_position` (14): `i2rt-yam-bimanual`'s joints in this order; rad; grippers 0 = closed .. 1 = open; controlled at
+30 Hz.
 
 | # | Name | Min | Max | Max speed /s |
 |---|---|---|---|---|
@@ -124,7 +134,9 @@ r.fk(q); r.ik(link, pose, seed)          # pose: x, y, z, qw, qx, qy, qz
 | 12 | `right_joint6` | -2.09 | 2.09 | 3 |
 | 13 | `right_gripper` | 0 | 1 | 2 |
 
-**State** (`state`, 28 values; names in `spec["state"]["names"]`):
+### Observations
+**State** (`meta.proprio.now` and each frame's `proprio`, 28 values; names in
+`spec["proprio_layout"]`):
 
 | Group | Columns | Unit |
 |---|---|---|
@@ -135,20 +147,22 @@ r.fk(q); r.ik(link, pose, seed)          # pose: x, y, z, qw, qx, qy, qz
 
 | Name | Image | Mount |
 |---|---|---|
-| `cam_top` | 640 × 480 RGB | fixed; pose `world_to_camera` in /spec |
-| `cam_left_wrist` | 640 × 480 RGB | on `left_link6`; pose per frame in `camera_poses` |
-| `cam_right_wrist` | 640 × 480 RGB | on `right_link6`; pose per frame in `camera_poses` |
+| `cam_top` | 640 × 480 RGB | fixed; its `extrinsic_cv` is in /spec |
+| `cam_left_wrist` | 640 × 480 RGB | on `left_link6`; its pose comes with every frame (`extrinsic_cv`) |
+| `cam_right_wrist` | 640 × 480 RGB | on `right_link6`; its pose comes with every frame (`extrinsic_cv`) |
 
-**World frame**: x right (from the left arm to the right arm), y forward (away from the arms), z up; z = 0 at the table top; length in m, angle in rad; quaternions wxyz.
+**World frame**: x right (from the left arm to the right arm), y forward (away from the arms), z up; z = 0 at the table
+top; length in m, angle in rad; quaternions wxyz.
 
-## External material
-You may install packages (pip, apt). Solve the task yourself: do not search for or download a ready-made solution. This
-is an honour rule; trials are reviewed. The network reaches your model's API, the package registries and the robot only.
-
-## Resources
-Your container: 2 CPUs, 8 GiB of memory, no GPU.
-
-## Time limit
-You have 3600 seconds, counted from the start of your session. When it is up you are stopped without warning and
-the scene is judged as it stands. `episode.time_left_s` counts from your first request to the robot, so it can show a
-little more time than you really have.
+## Limits
+- Time: 3600 s of wall-clock time from the start of your session. Everything counts, including waiting for the service.
+  At the end you are stopped without warning and the episode is graded as it stands. The `time_left_s` in the service's
+  replies starts only at your first request, so it can show a little more time than you have.
+- Tokens: no separate limit.
+- Network: your model's API, the package registries (PyPI, Debian archives) and the robot service only. You may install
+  packages and read anything in your container.
+- Resources: 2 CPUs, 8 GiB memory, 10 GiB disk, no GPU; the robot runs on its own computer and does not count.
+- Resets: up to 2 (`POST /reset`, client `r.reset()`). Only the last episode is judged.
+- Steps: at most 27000 control steps in all, resets included (one step = 0.0333333 s of motion or holding), then the
+  episode ends.
+- Finish: if you never send `/finish`, the last episode is graded when your session ends.

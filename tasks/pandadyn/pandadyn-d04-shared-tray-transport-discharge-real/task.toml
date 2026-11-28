@@ -3,7 +3,7 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 
 [task]
 name = "embodied-first-exam-realworld/pandadyn-d04-shared-tray-transport-discharge-real"
-description = "REAL ROBOT (efe-robot/1): Panda Dynamic Scenes D04 shared tray transport and discharge on two Franka Pandas. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings and the robots' record."
+description = "REAL ROBOT: Panda Dynamic Scenes D04 shared tray transport and discharge on two Franka Pandas. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings and the robots' record."
 keywords = ["robotics", "pandadyn", "real-robot", "bimanual", "franka-panda", "dynamic-manipulation", "standard-mode"]
 
 [metadata]
@@ -12,8 +12,9 @@ simulator = "none"
 robot = "franka-panda-bimanual"
 family = "d04_shared_tray_transport_discharge"
 dynamics = "dynamic"
-protocol = "efe-robot/1"
-sim_twin = "embodied-first-exam/pandadyn-d04-shared-tray-transport-discharge-i00-standard"   # differences in README.md
+protocol = "eai-standard/3.0"
+end_judgement = "history"   # the five states count as they happen (SOP section 4)
+sim_twin = "embodied-first-exam/pandadyn-d04-shared-tray-transport-discharge-i00-standard"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "one start state (SOP section 1)"
 judging_tool = "files/tools/d04_record_check.py"
