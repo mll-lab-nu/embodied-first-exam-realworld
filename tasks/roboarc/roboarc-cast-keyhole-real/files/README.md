@@ -14,11 +14,9 @@ drawn and labelled in the same frame.
 
 **Sources and licences**
 - Files marked "made for this task" are under this repository's MIT licence.
-- RoboARC is one of the Embodied First Exam's own simulation suites. Its simulator and models ship in the public
-  container image `ghcr.io/mll-lab-nu/efe:roboarc-<version>`; their source files are not public, and no licence
-  statement of their own was found for them. The files whose source is RoboARC were exported from those models (in
-  mm) or rendered from them. They are offered under this repository's MIT licence on the understanding that the
-  RoboARC models belong to the same project; this has not been confirmed separately.
+- RoboARC ([mll-lab-nu/RoboARC](https://github.com/mll-lab-nu/RoboARC) @ `153eb8c`) is released under the MIT
+  License (Copyright (c) 2026 The RoboARC authors). The files whose source is RoboARC were exported from its models
+  (in mm) or rendered from them, and are offered under the same MIT License.
 - The puzzle is named after Hanayama's Cast Keyhole (two interlocked keyhole-shaped pieces, gold and silver; design by
   Vesa Timonen). Whether these plates copy that commercial design closely has not been checked; until it is, print
   them only for this task.

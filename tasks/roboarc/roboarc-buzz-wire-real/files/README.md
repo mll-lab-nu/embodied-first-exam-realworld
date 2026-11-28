@@ -23,11 +23,9 @@ bending template, `wire_centerline_mm.csv` and the SOP.
 
 **Sources and licences**
 - Files marked "made for this task" are under this repository's MIT licence.
-- RoboARC is one of the Embodied First Exam's own simulation suites. Its simulator and models ship in the public
-  container image `ghcr.io/mll-lab-nu/efe:roboarc-<version>`; their source files are not public, and no licence
-  statement of their own was found for them. The files whose source is RoboARC were exported from those models (in
-  mm) or rendered from them. They are offered under this repository's MIT licence on the understanding that the
-  RoboARC models belong to the same project; this has not been confirmed separately.
+- RoboARC ([mll-lab-nu/RoboARC](https://github.com/mll-lab-nu/RoboARC) @ `153eb8c`) is released under the MIT
+  License (Copyright (c) 2026 The RoboARC authors). The files whose source is RoboARC were exported from its models
+  (in mm) or rendered from them, and are offered under the same MIT License.
 - The renders show two YAM arms, from the I2RT YAM model. The MuJoCo Menagerie version of that model (`i2rt_yam`) is
   under the MIT licence, copyright 2025 i2rt robotics; which version of the model the renders used is not recorded.
 - The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
