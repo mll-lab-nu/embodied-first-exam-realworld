@@ -11,7 +11,6 @@ drawn and labelled in the same frame.
 | `print/table_template_A3.pdf`, `_A4.pdf` | 1:1 table template: the green square, the blue separator, both plate outlines with their locating dots | made for this task |
 | `stl/keyhole_gold.stl` | the gold plate, 209.3 × 90.0 × 9.0 mm, in mm, oriented for printing, watertight | from the RoboARC model (see below) |
 | `stl/keyhole_silver.stl` | the silver plate, 207.0 × 78.0 × 9.0 mm | from the RoboARC model (see below) |
-| `spec_reference.json` | an example `/spec` of a two-arm YAM driver for this task (joint ranges of the I2RT YAM, conservative speed limits, the simulated cameras' calibration); used only to generate the repository's `instruction.md`, a lab's own `/spec` replaces it | made for this task |
 
 **Sources and licences**
 - Files marked "made for this task" are under this repository's MIT licence.
@@ -27,4 +26,4 @@ drawn and labelled in the same frame.
   under the MIT licence, copyright 2025 i2rt robotics; which version of the model the renders used is not recorded.
 - The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
   the public simulation task (`roboarc-cast-keyhole-01-i01-standard`) uses two ALOHA 2 arms. The differences are
-  listed in the task's [README](../README.md).
+  listed in the benchmark's [README](../../README.md), "Changes from upstream".

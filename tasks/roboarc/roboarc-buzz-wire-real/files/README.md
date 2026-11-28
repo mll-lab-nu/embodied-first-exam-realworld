@@ -16,7 +16,6 @@ drawn and labelled in the same frame.
 | `stl/deck.stl` | the deck, 520.1 × 368.9 × 142.5 mm (only for a large printer; usually built from wood) | from the RoboARC model (see below) |
 | `stl/stop_0.stl`, `stl/stop_1.stl` | the start and finish blocks, 8 × 8 × 12 mm (solid: drill the 3 mm hole after printing) | from the RoboARC model (see below) |
 | `stl/wand_handle.stl` | the wand's handle, 45 × 16 × 9.8 mm, with the socket for the stem | from the RoboARC model (see below) |
-| `spec_reference.json` | an example `/spec` of a two-arm YAM driver for this task (joint ranges of the I2RT YAM, conservative speed limits, the simulated cameras' calibration); used only to generate the repository's `instruction.md`, a lab's own `/spec` replaces it | made for this task |
 | `tools/touch_log_check.py` | judging tool: no touch of the ring on the wire during the last attempt (condition 1), and the detector's test touches before the last attempt and after the end | made for this task |
 
 The wire and the ring are not printed (a printed wire is too weak and does not conduct); their shapes are in the
@@ -33,4 +32,4 @@ bending template, `wire_centerline_mm.csv` and the SOP.
   under the MIT licence, copyright 2025 i2rt robotics; which version of the model the renders used is not recorded.
 - The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
   the public simulation task (`roboarc-buzz-wire-3d-01-i01-standard`) uses a Franka Panda arm. The differences are
-  listed in the task's [README](../README.md).
+  listed in the benchmark's [README](../../README.md), "Changes from upstream".

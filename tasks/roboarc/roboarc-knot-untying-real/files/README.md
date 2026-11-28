@@ -10,7 +10,6 @@ drawn and labelled in the same frame.
 | `images/scene_simulation.jpg`, `images/scene_topdown.jpg` | the start state in simulation, from `cam_top` and from straight above (the reference photos until real ones exist) | rendered from RoboARC `knot_untying` (very easy) on two YAM arms (see below) |
 | `print/table_template_A3.pdf`, `_A4.pdf` | 1:1 table template: the rope as a band of its true width, a dot every 50 mm from END A, the crossing drawn with the right strand on top | made for this task |
 | `rope_centerline_mm.csv` | the rope's start shape: 100 points from END A to END B with the arc length, in the task frame | from the RoboARC simulation (see below) |
-| `spec_reference.json` | an example `/spec` of a two-arm YAM driver for this task (joint ranges of the I2RT YAM, conservative speed limits, the simulated cameras' calibration); used only to generate the repository's `instruction.md`, a lab's own `/spec` replaces it | made for this task |
 
 **Sources and licences**
 - Files marked "made for this task" are under this repository's MIT licence.
@@ -23,4 +22,4 @@ drawn and labelled in the same frame.
   under the MIT licence, copyright 2025 i2rt robotics; which version of the model the renders used is not recorded.
 - The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
   the public simulation task (`roboarc-knot-untying-01-i01-standard`) uses two ALOHA 2 arms. The differences are
-  listed in the task's [README](../README.md).
+  listed in the benchmark's [README](../../README.md), "Changes from upstream".

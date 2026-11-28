@@ -2,76 +2,64 @@
 
 | | |
 |---|---|
-| Simulation task | `roboarc-cast-keyhole-01-i01-standard` (RoboARC `cast_keyhole`, very easy, seed 0) |
-| Reference robot | two I2RT YAM arms |
-| Execution | wait (`/submit` returns when the motion is done) |
-| Status | draft |
+| Task ID | `roboarc-cast-keyhole-real` |
+| Benchmark | [RoboARC](https://github.com/mll-lab-nu/RoboARC) (The RoboARC authors, 2026), upstream `mll-lab-nu/RoboARC@153eb8c` |
+| Robot | Two I2RT YAM arms (6 joints each, parallel two-finger grippers) side by side at a table, or any two-arm robot that meets SOP §2 (one arm is not enough) |
+| Mode | real |
+| Instance | `cast_keyhole`, one start state |
+| Time limit | 1 h |
+| Reference solution | None |
 
 ## Task
+Two real I2RT YAM arms, each with a parallel two-finger gripper, stand side by side at a table.
+Two flat keyhole-shaped plates, one gold and one silver, lie on the table interlocked: each passes through the other's
+slot. There are two goals, and both must hold at the end:
+1. **Silver in the green square**: take the silver plate out of the gold one and lay it entirely inside the green
+   square taped on the table.
+2. **Gold right of the blue line**: the whole gold plate must lie to the right of the blue line taped on the table.
+   At the start the gold plate lies across the blue line by about 15 mm, so you must move it to the right as well.
+3. Let go of both plates.
 
-Two 9 mm keyhole-shaped plates, gold and silver, lie on the table interlocked through each other's slots. The AI must:
-1. take the silver plate out of the gold one (stand it on edge, turn it a quarter turn like a key, slide it out along
-   the slot channel, while the other hand holds the gold plate still);
-2. lay the silver plate entirely inside a green taped square;
-3. leave the whole gold plate right of a blue taped line: the gold plate starts about 15 mm across it, so it must be
-   moved too;
-4. let go of both plates.
+## Success criteria
+Two judges check the end of the last episode, seen from straight above (the judges' top camera and the final photo):
+1. the silver plate lies entirely inside the green square: it covers no part of the green tape; touching the tape's
+   inner edge is allowed;
+2. the gold plate lies entirely right of the blue line: it neither touches nor covers the blue tape, overhanging parts
+   included;
+3. both plates are released (neither gripper holds them) and at rest: no visible sliding, rocking or settling for at
+   least 3 s in the 10 s recorded after the end.
 
-The AI's task text states both goals and that the gold plate starts across the blue line. Only the last attempt is
-judged.
+A condition that cannot be seen in the photo or the recording is not met. Failure: a plate still held at the end; a
+plate off the table (more than 100 mm below the table top) at the end of the last episode; a plate cracked or broken
+by the robot; the episode ending during a reset; a protective stop caused by the AI's motion. A plate that falls in an
+earlier episode is put back by the reset.
 
-**Differences from the simulation task**
-- Robot: two I2RT YAM arms; the simulation task uses two ALOHA 2 (ViperX) arms. The scene drawings, positions and
-  renders in this folder come from the same RoboARC task placed in front of two YAM arms; that YAM version is not part
-  of the public release, so the robot-relative positions differ from the public task's.
-- Grasping: physical; the simulation task grasps the plates with an assisted grasp.
-- The separator: in the simulation it is an invisible plane, 5 mm beyond the gold piece's start position, so the gold
-  piece need not move. Here it is a blue tape 30 mm from the square (the simulation's minimum distance) that crosses
-  the gold plate by about 15 mm, so the gold plate must be moved too, and the AI is told so.
-- Release: required here (both plates released and at rest); the simulation allows the silver piece to be held.
-- Attempts: up to three (`/reset`), only the last one judged; the simulation task has one episode.
+With resets (up to 2), only the last episode is judged, from the operator's "Reset done" on. It ends at the AI's
+`POST /finish`, at the step limit (10800 control steps in all, resets included) or when the time limit is up; only the
+state at that point counts. A robot, camera or network fault, or a scene set up wrong, voids the trial; it is run
+again with a new trial id.
 
-## AI settings
+## Resource requirements
+Caps per container.
 
-| | |
-|---|---|
-| Time limit | 60 minutes |
-| Step limit | 10800 steps (1 step = 1/30 s, 6 minutes of robot motion in total) |
-| Retries | 2 (`/reset`: up to three attempts; the clock keeps running during a reset) |
-| Action | 14 joint targets: left arm 6 joints + left gripper + right arm 6 joints + right gripper |
-| The AI's cameras | `cam_top`, `cam_left_wrist`, `cam_right_wrist` |
-| Chat with the operator | no (official trials) |
+| Container | CPUs | Memory | Disk | GPU |
+|---|---|---|---|---|
+| `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
+| verifier | no cap | no cap | no cap | no GPU |
 
-These settings are in `service.json`, read by the robot service at start.
+- Robot: two arms with parallel grippers (about 95 mm stroke) that meet SOP §2.
+- Cameras: `cam_top`, `cam_left_wrist`, `cam_right_wrist` for the AI (640 × 480, calibrated); the judges' top camera
+  of SOP §4 (≥ 1920 × 1080, ≥ 25 fps) and a camera for the final photo.
+- Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial; the
+  two printed plates, the green and blue tapes, the table template and a steel ruler of SOP §3.
 
-## Site
+## Others
+The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
+reference `/spec` that the repository's `instruction.md` is rendered from is
+[sites/reference_spec.json](sites/reference_spec.json); the files for the operator and the judges, with their sources,
+are listed in [files/README.md](files/README.md).
 
-The scene's values (robot, cameras, measured plate masses, tape width, ...): [sites/reference.md](sites/reference.md),
-filled into `SOP.md` and `instruction.md`. Every lab builds the same scene.
-
-## Operator procedure
-
-[SOP.md](SOP.md):
-1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, first setup, setting the scene
-2. [Robot](SOP.md#2-robot): any two-arm robot that meets the requirements; its cameras
-3. [Objects](SOP.md#3-objects): plates, tapes, table, template
-4. [Success](SOP.md#4-success): the judges' camera, 3 conditions on the last attempt, the final photo, failures
-
-## Files
-
-| File | Content |
-|---|---|
-| `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | `reference.md`: the scene's values |
-| `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with `files/spec_reference.json`); each trial's prompt is generated again from its robot's `/spec` |
-| `service.json` | task settings read by the robot service |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | layout drawing, the table template, 3D-print models, a reference `/spec` ([files/README.md](files/README.md): content and sources) |
-
-The repository's `SOP.md` and `instruction.md` are generated with:
-
-```bash
-T=tasks/roboarc/roboarc-cast-keyhole-real
-python3 scripts/make_task.py $T --spec $T/files/spec_reference.json --in-place
-```
+## License
+The task follows RoboARC's `cast_keyhole` (MIT License). Everything in this folder is under this repository's MIT
+licence; the renders in `files/images/` show the I2RT YAM model (MuJoCo Menagerie `i2rt_yam`, MIT). The puzzle is
+named after Hanayama's Cast Keyhole; print the plates only for this task ([files/README.md](files/README.md)).
