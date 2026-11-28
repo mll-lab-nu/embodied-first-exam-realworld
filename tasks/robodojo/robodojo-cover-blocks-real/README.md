@@ -33,8 +33,8 @@ table. In every state all three cups are mouth down, tilted less than 10°. **Ar
 record (`files/tools/arms_back_check.py`); the grippers may be open or closed. Each state must be
 seen on its own.
 
-Failure: a block ever more than 50 mm from where it started, a cup tipped over or left mouth up, the blocks uncovered
-in the wrong order, or the episode ending before state 6.
+Failure: a block ever more than 50 mm from where it started, a cup tipped over or left mouth up and not recovered,
+the blocks uncovered in the wrong order, or the episode ending before state 6.
 
 Graded is the one live episode (no reset), at most 800 control steps. It ends at the AI's `POST /finish`, at the step
 limit, when the time limit is up, or at a protective stop caused by the AI's motion (a failure); the six states count as
