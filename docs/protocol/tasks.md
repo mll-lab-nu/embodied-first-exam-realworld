@@ -285,3 +285,4 @@ line per failure, `FAIL <task>: [<rule>] ...`, and its rule names are those in b
 | `sites/reference_spec.json` is an `eai-standard/3.0` `/spec` | the task-structure check `[refspec]` |
 | The benchmark README's sections in order | the task-structure check `[benchmark]` |
 | The task's `service.json` fits the robot (cameras, state groups); the service passes the conformance test | `robot_service/service.py --check --task` (with `--driver fake` in `check_repo.sh`) |
+| A task with a reset budget: `/reset`, its 503 window and the switch to the new episode work with its `service.json` | `robot_service/test_end_paths.py --task` (in `check_repo.sh`) |
