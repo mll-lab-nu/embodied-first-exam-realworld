@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The service's episode paths with the fake robot, in this process, on 127.0.0.1 (scripts/check_repo.sh runs it):
-/reset with its 503 window and the switch to the new episode. No hardware, no network; about half a minute.
+/reset with its 503 window and the switch to the new episode, and a robot slower than the task's record_fps. No hardware, no network; about half a minute.
 
   python3 robot_service/test_end_paths.py [--data DIR]
 
@@ -122,6 +122,18 @@ def test_reset(data):
     t.close()
 
 
+def test_slow_robot(data):
+    print("\n-- a robot whose control_hz (10) is below the task's record_fps (30)")
+    t = Run(data, driver=FakeArm(hz=10), record_fps=30)
+    check("/spec max_video_fps is 10", t.T.spec["max_video_fps"] == 10, t.T.spec["max_video_fps"])
+    code, d = t.post("/observe")
+    check("a plain /observe (no video_fps) 200", code == 200, (code, d.get("error")))
+    code, d = t.post("/observe", {"last_s": 1.0})
+    check("/observe last_s = 1 (no video_fps) 200", code == 200, (code, d.get("error")))
+    check("/observe video_fps 30 -> 400", t.post("/observe", {"video_fps": 30})[0] == 400)
+    t.post("/finish"); t.close()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", help="where the test trials are written (default: a temporary folder)")
@@ -129,6 +141,7 @@ def main():
     data = a.data or tempfile.mkdtemp(prefix="end-paths-")
     os.makedirs(data, exist_ok=True)
     test_reset(data)
+    test_slow_robot(data)
     print(f"\n{sum(R)}/{len(R)} checks passed; the test trials: {data}")
     sys.exit(0 if all(R) else 1)
 

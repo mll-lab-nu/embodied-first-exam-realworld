@@ -675,7 +675,8 @@ def make_api(T: Trial):
             if b.get("seconds") not in (None, 0, 0.0) or isinstance(b.get("seconds"), bool):
                 raise BadRequest("/observe only reads: seconds > 0 is not allowed; to let time pass, send a hold chunk "
                                  '(/submit {"type": "joint_position", "interpolate": "hold", "seconds": n}; client r.hold(n))')
-            cams, fps = self.cams_fps(b, T.record_fps)
+            # the default: the recorder's rate, but never above max_video_fps (a robot may run below record_fps)
+            cams, fps = self.cams_fps(b, min(T.record_fps, T.spec["max_video_fps"]))
             last_s = num(b, "last_s", 0, 0, 1e9)
             frames = []
             if last_s > 0 and cams:

@@ -175,6 +175,10 @@ def check_info(info, task, rep):
                     f"missing {miss}; the driver has {list(groups)}")
         miss = [k for k in ("time_limit_s", "step_limit") if k not in task]
         rep.add(not miss, "the task settings have time_limit_s and step_limit", f"missing {miss}")
+        fps = task.get("record_fps", 5)
+        if hz_ok and is_num(fps) and fps > hz:
+            rep.add("warn", f"the task's record_fps {fps:g} is above control_hz {hz:g}",
+                    f"/observe defaults to {max(1, int(hz))} frames per second here, not {fps:g}")
     return hz_ok
 
 

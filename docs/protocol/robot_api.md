@@ -90,7 +90,7 @@ response  {"meta": {...}, "frames": [{"frame_step": 40, "frame_time_s": 12.3, "p
 - It only reads: nothing moves and no step is used.
 - `last_s = 0` (the default): one frame, now. `last_s = n`: also the frames the recorder kept of the last n seconds
   (at most `timing.recorder.buffer_s`), `video_fps` apart; the frame of now comes last. `meta.last_s` says what they
-  cover.
+  cover. `video_fps` defaults to the recorder's rate (`timing.recorder.fps`), at most `max_video_fps`.
 - `seconds > 0` is a 400 that names the hold chunk.
 
 ### `POST /submit`
