@@ -4,7 +4,7 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 [task]
 name = "embodied-first-exam-realworld/robodojo-stack-bowls-real"
 description = "REAL ROBOT: RoboDojo stack_bowls on two arms (nest three bowls into one stack, then both arms back). The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
-keywords = ["robotics", "robodojo", "real-robot", "bimanual", "arx-x5", "standard-mode"]
+keywords = ["robotics", "robodojo", "real-robot", "bimanual", "arx-x5"]
 
 [metadata]
 task_type = "trajectory"

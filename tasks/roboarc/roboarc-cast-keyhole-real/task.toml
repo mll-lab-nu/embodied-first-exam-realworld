@@ -4,7 +4,7 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 [task]
 name = "embodied-first-exam-realworld/roboarc-cast-keyhole-real"
 description = "REAL ROBOT: RoboARC cast keyhole (very easy) on two I2RT YAM arms. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
-keywords = ["robotics", "roboarc", "real-robot", "bimanual", "i2rt-yam", "standard-mode"]
+keywords = ["robotics", "roboarc", "real-robot", "bimanual", "i2rt-yam"]
 
 [metadata]
 task_type = "trajectory"

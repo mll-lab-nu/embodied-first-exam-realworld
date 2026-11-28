@@ -4,7 +4,7 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 [task]
 name = "embodied-first-exam-realworld/pandadyn-s10-swinging-load-transit-dock-real"
 description = "REAL ROBOT: Panda Dynamic Scenes S10 swinging load transit and dock on one Franka Panda. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings and the robot's record."
-keywords = ["robotics", "pandadyn", "real-robot", "single-arm", "franka-panda", "dynamic-manipulation", "standard-mode"]
+keywords = ["robotics", "pandadyn", "real-robot", "single-arm", "franka-panda", "dynamic-manipulation"]
 
 [metadata]
 task_type = "trajectory"

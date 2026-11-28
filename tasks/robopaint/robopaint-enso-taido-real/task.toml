@@ -4,7 +4,7 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 [task]
 name = "embodied-first-exam-realworld/robopaint-enso-taido-real"
 description = "REAL ROBOT: RoboPaint one-stroke Zen brush circle (ensō, after Taidō Sōtō) in a single brush contact, on one Franka arm holding a Chinese brush. The AI talks to the robot service on the robot PC directly; the main sheet is scanned and scored, two blind judges check the stroke."
-keywords = ["robotics", "robopaint", "real-robot", "calligraphy", "enso", "brush", "franka", "standard-mode"]
+keywords = ["robotics", "robopaint", "real-robot", "calligraphy", "enso", "brush", "franka"]
 
 [metadata]
 task_type = "trajectory"

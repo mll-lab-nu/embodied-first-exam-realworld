@@ -39,8 +39,8 @@ The IC cards show the board as the operator sees it from the far side.
 **Initial conditions (IC)**: the start scene is the same in every trial; the IC sets the opponent's moves. For each of
 its four crosses the operator counts the empty cells in number order and plays on the k-th one. This is RoboDojo's
 own opponent: it picks among the empty cells with the random generator re-seeded by the layout number before every
-pick, so the pick depends only on how many cells are empty. 10 ICs (`files/ic_table.csv`); IC-01 is the simulation
-twin's opponent, IC-02 to IC-10 are those of RoboDojo's evaluation layouts 1 to 9 (the same scene). The operator uses
+pick, so the pick depends only on how many cells are empty. 10 ICs (`files/ic_table.csv`); IC-01 is the opponent of
+the simulation's seed 0, IC-02 to IC-10 are those of RoboDojo's evaluation layouts 1 to 9 (the same scene). The operator uses
 the cards in `files/print/ic_cards_operator.pdf`; a card must never appear in any camera view.
 
 | IC | k for crosses 1-2-3-4 | IC | k for crosses 1-2-3-4 |
