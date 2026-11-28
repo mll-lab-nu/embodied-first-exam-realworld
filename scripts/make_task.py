@@ -202,8 +202,7 @@ def goal_section(body, spec, judged):
     gen = [("One episode, no reset: what you knock over or drop stays where it is." if not n else
             f"Up to {n} resets (`/reset`): the robot goes back to its start pose and a person rebuilds the scene while "
             "your clock keeps running. Only the last episode is judged."),
-           "You get only the cameras and the robot's own sensor readings: no object poses, no scene layout, no success "
-           "signal.",
+           "You get only the cameras and the robot's own sensor readings: no object poses, no success signal.",
            "Safety: targets outside the joint limits are clipped; a row faster than a joint's speed limit or outside the "
            "safe area is not run, nor any row after it. A collision that triggers the robot's protective stop ends the "
            "episode as a failure."]

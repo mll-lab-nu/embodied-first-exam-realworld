@@ -135,7 +135,7 @@ The AI reaches the robot service on the robot PC through `/opt/tools/rw_client.p
   clipped; a row faster than a joint's speed limit or outside the safe area is not run, nor any row after it.
 - Observations: cameras `cam_head` (fixed), `cam_left_wrist` and `cam_right_wrist` (640 × 480 RGB, calibrated); the
   proprioception the driver reports (joints, grippers, and `tcp_pose` where a task's judging tool needs it).
-- Not given: object poses, the scene layout, the checks, any success signal.
+- Not given: object poses, the checks, any success signal.
 - Each instruction gives the world frame (axes, the arm bases, the table top) and the scene's objects with their sizes.
 
 ## Grading
