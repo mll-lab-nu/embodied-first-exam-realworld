@@ -40,7 +40,7 @@ Goal points in the air (nothing marks them; listed so the operator knows where t
 waypoint A (−50, 40, 380) and waypoint B (0, 150, 370), each a sphere of radius 35 mm for the bar's centre.
 
 **Initial conditions (IC)**: one, the same for every trial (the simulation's frozen instance, seed 0, with the
-differences listed in the task README).
+differences listed in tasks/pandadyn/README.md, "Changes from upstream").
 
 **Lighting and background**: diffuse light, 500–900 lux at the table, 5000–6500 K. No people, screens or other orange
 or blue objects in any camera's view.

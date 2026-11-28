@@ -14,7 +14,7 @@ family = "robopaint_enso_taido"
 dynamics = "static"
 protocol = "eai-standard/3.0"
 end_judgement = "history"   # strokes and path rules count as they happen; the ink on the main sheet as the episode leaves it (SOP section 4)
-# sim_twin: none released (the ensō was solved in the RoboPaint simulation but is not a published task; README.md)
+# sim_twin: none released (the ensō was solved in the RoboPaint simulation but is not a published task)
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 target_picture = "environment/target.png"   # copied into the AI container as /app/task/target.png
 
