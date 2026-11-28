@@ -82,8 +82,10 @@ class Robot:
         """The JSON body of a response, or the matching exception."""
         d = _json(r)
         err = (d or {}).get("error") or r.text[:300]
-        if r.status_code == 409:
+        if r.status_code == 409 and (d or {}).get("done") is True:
             raise EpisodeOver((d or {}).get("reason") or err)
+        if r.status_code == 409:                                 # e.g. "reset budget exhausted": the episode goes on
+            raise ValueError(f"409: {err}")
         if r.status_code >= 500:
             raise RobotError(f"robot service error {r.status_code} on {r.request.path_url}: {err}"
                              + (f" ({d['detail']})" if d and d.get("detail") else ""))
@@ -159,7 +161,8 @@ class Robot:
 
     def reset(self, cameras=None):
         """POST /reset (tasks with a reset budget): the robot goes to its start pose, a person rebuilds the scene, and
-        the new episode's first frame comes back. Your clock keeps running meanwhile."""
+        the new episode's first frame comes back. Your clock keeps running meanwhile. No resets left: a ValueError,
+        and the episode goes on."""
         return self._post("/reset", {"cameras": self._cams(cameras)}, timeout=3600)
 
     def kinematics(self, body):
