@@ -1,25 +1,14 @@
 # Stack bowls (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table. You control them through the robot
-service (`## Robot API`).
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
 {{ robot.notes }}
 
 1. Stack the three bowls into one stack, nested in each other, anywhere on the table. Any bowl may be at the bottom,
    in the middle or on top.
 2. Return both arms to their start pose.
 
-You get one episode.
-
-## Scene
-Directions: left/right = world −x/+x; front = +y, away from the arms.
-- **Bowls**: three identical {{ bowls.colour }} bowls, {{ bowls.diameter_mm / 10 }} cm across the rim and
-  {{ bowls.height_mm / 10 }} cm tall, standing upright (opening up) and apart on the table in front of the arms,
-  their centres somewhere between x = −45 and +45 cm and between y = −25 and +7 cm. The places change between trials.
-- **Table**: covered with brown printed sheets with a faint 5 cm grid; a black-and-white square tag in a white square
-  marks the world origin.
-
-## Success
+## Goal
 The judges look at the scene at the end of the episode, once the robot has stopped. All must hold:
 
 | Condition | Meaning |
@@ -34,4 +23,12 @@ The judges look at the scene at the end of the episode, once the robot has stopp
 - A bowl that falls onto the table, even upside down, may be picked up again. **Failure**: a bowl falls off the
   table, or the conditions do not all hold at the end.
 
-The judges decide from the recordings after the episode. During the episode there is no success signal.
+The judges decide from the recordings after the episode.
+
+## Robot Interface
+Directions: left/right = world −x/+x; front = +y, away from the arms.
+- **Bowls**: three identical {{ bowls.colour }} bowls, {{ bowls.diameter_mm / 10 }} cm across the rim and
+  {{ bowls.height_mm / 10 }} cm tall, standing upright (opening up) and apart on the table in front of the arms,
+  their centres somewhere between x = −45 and +45 cm and between y = −25 and +7 cm. The places change between trials.
+- **Table**: covered with brown printed sheets with a faint 5 cm grid; a black-and-white square tag in a white square
+  marks the world origin.

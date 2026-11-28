@@ -4,7 +4,7 @@
   "step_limit": 1050,
   "resets": 0,
   "max_chunk_s": 10,
-  "max_images_per_call": 600,
+  "max_frames_per_call": 600,
   "cameras": [
     "cam_head",
     "cam_left_wrist",

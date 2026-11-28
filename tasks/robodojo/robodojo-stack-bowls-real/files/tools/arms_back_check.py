@@ -40,14 +40,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("trial"); a = ap.parse_args()
     spec = json.load(open(os.path.join(a.trial, "spec.json")))
-    g = spec["state"]["groups"].get("tcp_pose")
+    g = (spec.get("proprio_groups") or {}).get("tcp_pose")          # /spec proprio_groups: [first column, count, unit]
     if not g or g[1] != 14:
         sys.exit("spec.json has no 14-value proprio group `tcp_pose`: this task needs it (see the task README)")
     rows = list(csv.reader(open(os.path.join(a.trial, "proprio.csv"))))
     head, body = rows[0], rows[1:]
     if len(body) < 2:
         sys.exit("proprio.csv needs a start row and an end row")
-    c0 = head.index(spec["state"]["names"][g[0]])                 # first tcp_pose column (after t, step)
+    c0 = head.index(spec["proprio_layout"][g[0]])                 # first tcp_pose column (after t, step)
     res = check([float(v) for v in body[0][c0:c0 + 14]], [float(v) for v in body[-1][c0:c0 + 14]])
     print(json.dumps(res, indent=1))
     sys.exit(0 if res["arms_back"] else 1)
