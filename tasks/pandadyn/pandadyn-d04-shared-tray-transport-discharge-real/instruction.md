@@ -1,8 +1,8 @@
 # Shared tray transport and discharge (real robot)
 
 ## Task
-Two real Franka Emika Panda (FER) arms face each other across a table, each holding a support fork; the two forks hold one
-tray between them, with a ball in it. Working together, in this order:
+Two real Franka Emika Panda (FER) arms face each other across a table, each holding a support fork; the two forks
+hold one tray between them, with a ball in it. Working together, in this order:
 1. Hold the tray steadily, both forks supporting it.
 2. Carry it through waypoint A, then waypoint B, both forks supporting it.
 3. After B, bring the ball to rest near the tray's centre and hold it there.
@@ -48,11 +48,10 @@ Rules:
   whole sequence from one program, without long pauses between calls. A step takes at least one control period of real
   time, often a little more (the robot service also records every step), so time the 30 s with a clock, not by counting
   steps, and keep a margin.
-- Attempts: you get up to four; each `/reset` starts a new one from the same start state. Only the last attempt is
-  judged, and its 30 s start at its own first motion. On `/reset` both arms move to their start poses with all joints
-  together, on straight lines in joint space at half the speed limits, with no regard for obstacles or for each other;
-  if the tray is still on the forks it may fall, and if the safe area stops that move, the whole trial is void. Before
-  you call it, bring both forks back level, near their start positions.
+- Resets: each episode's 30 s start at its own first motion. On `/reset` both arms move to their start poses with all
+  joints together, on straight lines in joint space at half the speed limits, with no regard for obstacles or for each
+  other; if the tray is still on the forks it may fall, and if the safe area stops that move, the whole trial is void.
+  Before you call it, bring both forks back level, near their start positions.
 - Up to 3 resets (`/reset`): the robot goes back to its start pose and a person rebuilds the scene while your clock
   keeps running. Only the last episode is judged.
 - You get only the cameras and the robot's own sensor readings: no object poses, no scene layout, no success signal.
@@ -60,8 +59,8 @@ Rules:
   is not run, nor any row after it. A collision that triggers the robot's protective stop ends the episode as a failure.
 
 ## Robot Interface
-Each hand (Franka Hand, closed on the fork's grip block) holds a support fork, a small open cradle. The grippers stay closed on the forks for
-the whole trial and are not part of your action.
+Each hand (Franka Hand, closed on the fork's grip block) holds a support fork, a small open cradle. The grippers stay
+closed on the forks for the whole trial and are not part of your action.
 
 Positions are in mm, in the world frame (`### Observations`: x from the left arm towards the right arm; y to the left
 arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.

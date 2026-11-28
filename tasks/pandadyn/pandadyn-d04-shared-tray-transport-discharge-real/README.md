@@ -11,8 +11,8 @@
 | Reference solution | None |
 
 ## Task
-Two real Franka Emika Panda (FER) arms face each other across a table, each holding a support fork; the two forks hold one
-tray between them, with a ball in it. Working together, in this order:
+Two real Franka Emika Panda (FER) arms face each other across a table, each holding a support fork; the two forks
+hold one tray between them, with a ball in it. Working together, in this order:
 1. Hold the tray steadily, both forks supporting it.
 2. Carry it through waypoint A, then waypoint B, both forks supporting it.
 3. After B, bring the ball to rest near the tray's centre and hold it there.
