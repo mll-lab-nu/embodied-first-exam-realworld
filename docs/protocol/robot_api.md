@@ -288,7 +288,7 @@ motion it makes is holding the robot in place. Every check must pass.
 
 ## 6. Where it differs from eai-standard/3.0
 
-The same differences are in every `/spec` as `timing.deviations`.
+The same differences, all of them, are in every `/spec` as `timing.deviations`.
 
 | eai-standard/3.0 | Here | Why |
 |---|---|---|
@@ -299,4 +299,5 @@ The same differences are in every `/spec` as `timing.deviations`.
 | The agent's clock starts at its first request | at its first request after "Reset done"; before it, motion calls get 503 | the operator sets the scene while the service is already up |
 | The service runs every row it is sent | a row over a speed limit or outside the safe area stops the chunk (`stopped`); a protective stop ends the episode (`fault`) | safety |
 | The service judges the live episode | two judges score the recordings afterwards; Harbor's reward is a placeholder (`pending_judges`) | no simulator to read the scene from |
-| The MCP server `efe-robot` | the client and plain HTTP only | not provided yet |
+| The MCP server `efe-robot` | no MCP server: the client (`rw_client.py`) and plain HTTP only | the AI reaches a real robot only through its client, over the lab's network |
+| `ended_by` is `finish`, `step_limit`, `session_end`, `failed` (the task's failure rule) or `error` | also `time_limit` (reason `timeout`: the service's own clock reached `wall_clock_s`) and `void` (reason `void`: the operator's "Void", or a reset that could not be completed); `failed` is a protective stop (reason `fault`) or the operator's "Fail" (reason `operator_fail`) ([Episode end](#episode-end)) | a real trial has its own clock, an operator, and a controller that can stop the robot |

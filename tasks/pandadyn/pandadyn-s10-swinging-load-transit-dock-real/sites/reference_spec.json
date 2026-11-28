@@ -322,6 +322,21 @@
     "rule": "the service runs everything it is sent",
     "here": "a row faster than a joint's speed limit or outside the safe area is not run, nor any row after it (meta.stopped); a protective stop ends the episode (reason fault)",
     "why": "safety"
+   },
+   {
+    "rule": "the service judges the live episode",
+    "here": "two judges score the recordings afterwards; Harbor's reward is a placeholder (verdict pending_judges)",
+    "why": "no simulator to read the scene from"
+   },
+   {
+    "rule": "the MCP server efe-robot",
+    "here": "no MCP server: the client (rw_client.py) and plain HTTP only",
+    "why": "the AI reaches a real robot only through its client, over the lab's network"
+   },
+   {
+    "rule": "ended_by is finish, step_limit, session_end, failed (the task's failure rule) or error",
+    "here": "also time_limit (reason timeout: the service's own clock reached wall_clock_s) and void (reason void: the operator's Void, or a reset that could not be completed); failed is a protective stop (reason fault) or the operator's Fail (reason operator_fail)",
+    "why": "a real trial has its own clock, an operator, and a controller that can stop the robot"
    }
   ]
  },
