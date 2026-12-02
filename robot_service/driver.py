@@ -39,8 +39,9 @@ class Driver:
           "witness_cameras": ["w_top", "w_front"],             # recorded for the judges and the console, never the agent
           "proprio": {"names": [...], "groups": {"joint_pos": [0, 14, "rad"], "tcp_pose": [14, 14, "m + wxyz"], ...}},
                     # what read()["proprio"] holds: one name per value; each group is [first column, number of columns(,
-                    # unit)]. /spec serves it as "state"; it is recorded in proprio.csv. A task's service.json may list
-                    # "required_proprio": ["tcp_pose", ...]: the service refuses to start if a named group is missing.
+                    # unit)]. /spec serves it as proprio_layout and proprio_groups; it is recorded in proprio.csv.
+                    # A task's service.json may list "required_proprio": ["tcp_pose", ...]: the service refuses
+                    # to start if a named group is missing.
           "world": {"frame": "...", "units": {"length": "m"}, "quaternion_order": "wxyz"},
           "kinematics_links": ["left_link6", "right_link6"],   # optional: links fk()/ik() handle
           "workspace": {"left_link6": {"x": [lo, hi], "y": [lo, hi], "z": [lo, hi]}, ...},   # optional, checked with fk()
@@ -53,7 +54,7 @@ class Driver:
         """Measured state now: {"q": [...joint values, same order as joints...], "proprio": [...per info()['proprio']...],
         "fault": None or "text"}. Fast and non-blocking: called every control period and polled between motions.
         `fault` is None while the robot can move. Any other value (protective stop, controller error, e-stop) ends the
-        episode as "fault: <text>", during a motion or between requests; start the text with who caused it if the
+        episode (reason "fault", the text as its detail), during a motion or between requests; start the text with who caused it if the
         controller knows: "collision: ..." (the agent's motion) or "hardware: ..." (infrastructure: recorded as an
         infra error)."""
         raise NotImplementedError

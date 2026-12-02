@@ -2,85 +2,78 @@
 
 | | |
 |---|---|
-| Simulation task | none released: the ensō was set up and solved in the RoboPaint simulation of Embodied First Exam (same scene, brush and scorer as `robopaint-kaishu-yongzibafa-i00-standard`), but it is not a published task |
-| Reference robot | one Franka Emika Panda (FER), stock Franka Hand clamping a printed brush adapter |
-| Execution | wait (`/submit` returns when the motion is done) |
-| Status | draft |
+| Task ID | `robopaint-enso-taido-real` |
+| Benchmark | [RoboPaint](https://www.embodied-first-exam.ai/suite/robopaint/) (Wang et al., 2026), upstream `mll-lab-nu/embodied-first-exam@b2280d8` |
+| Robot | One Franka Emika Panda (FER) whose stock Franka Hand clamps a printed brush adapter, or any 7-joint arm that meets SOP §2 |
+| Mode | real |
+| Instance | `robopaint_enso_taido`, one start state |
+| Time limit | 1 h |
+| Reference solution | None |
 
 ## Task
+A real Franka Emika Panda (FER) arm holds a Chinese writing brush (stock Franka Hand, closed on a printed brush adapter) above a writing board.
+Copy the target picture `/app/task/target.png` onto the main sheet with the brush and ink: a Zen brush circle (ensō),
+**in one single stroke**.
 
-A Chinese brush is held by the arm above a writing board with a main sheet, a practice sheet and an ink dish. The AI
-gets the target picture, a Zen brush circle (ensō) after Taidō Sōtō (19th century, public domain): a ring about
-165 mm across, 14.3 mm wide at the heavy start and tapering to a 1.3 mm hairline at the end. It must:
-1. dip the brush in ink;
-2. write the whole ring on the main sheet in **one single stroke**, about 480 mm of brush path in one contact,
-   pressing deeper where the ring is wider (the reference presses up to 15 mm, where the mark stops widening);
-3. call `/finish`. Ink is permanent; the practice sheet may be used freely.
+1. Dip the brush in the ink dish.
+2. Put the brush down on the main sheet and write the whole ring as one continuous contact, pressing deeper where the
+   ring is wider, then lift. Lifting and putting the brush down again makes a second stroke.
+3. Call `/finish`.
 
-**Harder than 永** ([robopaint-kaishu-yong-real](../robopaint-kaishu-yong-real/README.md)), same scene, brush, adapter
-and scorer:
-- one contact only: lifting, pausing to re-dip or adding a stroke fails;
-- the press must change continuously around the ring, from about 15 mm down to a 1 mm taper;
-- stricter picture rule: overlap ≥ 0.92 (永: 0.80), each of 14 ring sections ≥ 85 % covered. In simulation, writing
-  along the ring's centre line with the press set from the width scores 0.79, and the same corrected for the hairs'
-  trailing 0.90: both fail.
+The practice sheet is yours to try the brush on, with as many dips as you like. Ink is permanent: nothing on the main
+sheet can be removed.
 
-The main sheet is scanned and scored against the target (overlap, edges, every section covered, no stray ink); two
-judges check the single stroke from the recordings.
+## Success criteria
+The main sheet is dried, scanned at 600 dpi and scored against the target picture (`files/judges/score_scan.py`);
+the ink may shift as a whole by up to 5 mm, without rotation. The strokes and the path rules come from the robot's
+record of the brush tip (`files/judges/path_rules.py`), checked by two judges on the recordings. All of these must
+hold:
 
-## AI settings
-
-| | |
+| Check | Success needs |
 |---|---|
-| Time limit | 60 minutes |
-| Step limit | 72000 steps (1 step = 50 ms): the whole hour, so in practice only the time limit binds |
-| Retries | 0 (no `/reset`) |
-| Action | 8 values: 7 joint targets + the gripper, which is not executed (it stays closed on the brush) |
-| The AI's cameras | `canvas_cam`, `scene_cam`, `side_cam`, `practice_cam` |
-| Chat with the operator | no (official trials) |
+| Strokes | exactly 1 on the main sheet: a contact = the tip over the main sheet and at least 0.5 mm below its surface; two contacts are one stroke when the tip stays below the surface between them and moves less than 5 mm; a stroke over 2410 mm of path counts once per started 2410 mm; the practice sheet does not count |
+| Overlap (IoU) | ≥ 0.92 |
+| Edges (boundary F-score, 1 mm) | ≥ 0.75 |
+| Every section | the ring in 14 sections; the worst-covered one ≥ 0.85 |
+| Stray ink | ink more than 1 mm from the target, at most 4 % of the target's ink (about 185 mm²); drips and drags count |
+| Writing | the ring written along its length in one go, the press setting the width; no filling, zigzag or back-and-forth (the judges, from the recordings) |
+| Path rules | no colouring in (more than 1450 mm of tip path on the main sheet with marks under 2.9 mm wide on average) and no scrubbing (strokes longer than 12 × their bounding-box diagonal holding more than 10 % of the path) |
 
-These settings are in `service.json`, read by the robot service at start. The AI also gets the target picture, at
-`/app/task/target.png` in its container (`environment/target.png`).
+Failure: more than 1 stroke or any check above not met; colouring in or scrubbing; the handle touching the paper, a
+protective stop caused by the AI's motion, or the ink dish knocked over.
 
-**Robot requirement**: the driver's state must include the group `tcp_pose` (7 values: the brush tip's pose in the
-world frame), and its `fk()` must serve the link `brush_tip` and the flange (both are in the safe area). The judges'
-stroke and path-rule tool (`files/judges/path_rules.py`) reads the tip from `proprio.csv`; the service refuses to start
-without `tcp_pose`.
+Graded is the one live episode (no reset). It ends at the AI's `POST /finish`, at the step limit (72000 control
+steps) or when the time limit is up; the strokes are judged as they happened, the ink as the episode leaves it. A
+robot, camera or network fault, or a scene set up wrong, voids the trial; it is run again with a new trial id.
 
-## Site
+## Resource requirements
+Caps per container.
 
-The scene's values (paper height, ink dish, brush, cameras, ...): [sites/reference.md](sites/reference.md), filled into
-`SOP.md` and `instruction.md`. Every lab builds the same scene, the sheet and its place included.
-`sites/reference_spec.json` is an illustrative `/spec` of the reference robot, used only to generate the repository's
-`instruction.md`.
+| Container | CPUs | Memory | Disk | GPU |
+|---|---|---|---|---|
+| `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
+| verifier | no cap | no cap | no cap | no GPU |
 
-## Operator procedure
+- Robot: one 7-joint arm that meets SOP §2, holding the brush vertical in a printed adapter (stock Franka Hand on the
+  reference robot), calibrated per brush (TCP, width curve, ink load); the driver reports the proprio group `tcp_pose`
+  (the brush tip; the service refuses to start without it) and serves `fk()`/`ik()` for `brush_tip` and the flange.
+- Cameras: `canvas_cam`, `scene_cam`, `side_cam`, `practice_cam` for the AI (fixed, calibrated); the judges' two
+  cameras of SOP §4 (≥ 1920 × 1080, ≥ 25 fps).
+- Judging: an A3 flatbed scanner (600 dpi) and the scorer in `files/judges/` (Python, `files/judges/requirements.txt`),
+  run by the judges outside the AI container.
+- Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial; the
+  writing board, printed main and practice sheets, corner jig, ink dish, bottled calligraphy ink and numbered brushes
+  of SOP §3.
 
-[SOP.md](SOP.md):
-1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame (origin sheet with an AprilTag), positions, setting the scene
-2. [Robot](SOP.md#2-robot): any 7-joint arm that meets the requirements; brush calibration; its cameras
-3. [Objects](SOP.md#3-objects): board, printed sheets, ink dish, brushes and adapters
-4. [Success](SOP.md#4-success): the judges' cameras, strokes and path rules from the robot's record, scan and scorer, writing, failures
+## Others
+The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
+reference `/spec` that the repository's `instruction.md` is rendered from is
+[sites/reference_spec.json](sites/reference_spec.json); the files for the operator and the judges, with their sources,
+are listed in [files/README.md](files/README.md). `files/judges/` never goes into the AI container. The AI gets the
+target picture at `/app/task/target.png` (`environment/target.png`).
 
-## Files
-
-| File | Content |
-|---|---|
-| `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | `reference.md`: the scene's values; `reference_spec.json`, the reference robot's `/spec` |
-| `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with `sites/reference_spec.json`); each trial's prompt is generated again from its robot's `/spec` |
-| `service.json` | task settings read by the robot service |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container (with `target.png`) reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | print files, the brush adapter, layout and simulation images ([files/README.md](files/README.md)) |
-| `files/judges/` | **judges only, never in the AI container**: the scan scorer, the stroke and path-rule tool, the ring-section outlines, the reference solution; `make_task.py --out` leaves it out |
-
-## Notes
-
-- The simulated brush never runs dry, re-points its tuft on every dip and has no paper physics (no bleeding); a real
-  brush and paper differ. Avoid raw xuan paper (生宣): the ink spreads beyond the simulated mark.
-- One dip must carry ink for the whole ring: check it in the brush calibration (SOP section 2).
-- The ring takes about 48 s on the paper, so at least 5 `/submit` calls (at most 10 s each); between calls the brush
-  rests on the paper and the ink spreads, which the simulation does not model. The AI's prompt says so.
-- The reference solution writes at 10 mm/s and presses up to 15.0 mm; it has never run on a real arm.
-- The scorer has been checked on simulated print-and-scan images only, not yet on a real scan.
+## License
+The task follows the RoboPaint suite of Embodied First Exam (MIT License): its scene, brush model and picture
+scorer. The target picture is Taidō Sōtō's *Ensō* (19th century, Minneapolis Institute of Art 2001.267.2, public
+domain), thresholded and divided into regions by the RoboPaint benchmark (`files/NOTICE-exemplar.md`). Everything else
+in this folder is under this repository's MIT licence ([files/README.md](files/README.md)).

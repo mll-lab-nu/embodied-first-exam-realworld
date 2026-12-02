@@ -2,57 +2,65 @@
 
 | | |
 |---|---|
-| Simulation task | `robodojo-cover-blocks-i00-standard` (RoboDojo `cover_blocks`) |
-| Reference robot | two ARX X5 arms |
-| Execution | wait (`/submit` returns when the motion is done) |
-| Status | draft |
+| Task ID | `robodojo-cover-blocks-real` |
+| Benchmark | [RoboDojo](https://github.com/RoboDojo-Benchmark/RoboDojo) (Chen et al., 2026), upstream `RoboDojo-Benchmark/RoboDojo@cb2a37d` |
+| Robot | Two ARX X5 arms (6 joints each, parallel two-finger grippers) at a table, or any two-arm robot that meets SOP §2 |
+| Mode | real |
+| Instance | `cover_blocks`, 10 initial conditions (`files/ic_table.csv`) |
+| Time limit | 1 h |
+| Reference solution | None |
 
 ## Task
+Two real ARX X5 arms, each with a parallel two-finger gripper, stand at a table.
 
-Red, green and blue blocks stand in a row on the table, each with an upside-down cup in front of it. The AI must:
-1. cover the three blocks with the cups, left to right;
-2. remember the colour under each cup (it is hidden once covered);
-3. uncover them one at a time in the order red, green, blue;
-4. return both arms to their start pose.
+1. Cover the three blocks with the three cups, one at a time: left block first, then middle, then right.
+2. Remember which colour is under which cup. Once covered, the colours are hidden.
+3. Uncover the blocks one at a time, in the order red, green, blue.
+4. Return both arms to their start pose.
 
-## AI settings
+## Success criteria
+Two judges check six states in the recordings, in this order, each after the one before it:
+1. the left block covered, the middle and right ones not;
+2. the left and middle blocks covered, the right one not;
+3. all three covered;
+4. red uncovered, green and blue still covered;
+5. red and green uncovered, blue still covered;
+6. all three uncovered, and both arms back.
 
-| | |
-|---|---|
-| Time limit | 60 minutes |
-| Step limit | 800 steps (1 step = 40 ms, 32 s of robot motion in total) |
-| Retries | 0 (no `/reset`) |
-| Action | 14 joint targets: left arm 6 joints + left gripper + right arm 6 joints + right gripper |
-| The AI's cameras | `cam_head`, `cam_left_wrist`, `cam_right_wrist` |
-| Chat with the operator | no (official trials) |
+A block is covered when, seen from above, it lies entirely inside a cup's rim and the rim is less than 30 mm above the
+table. In every state all three cups are mouth down, tilted less than 10°. **Arms back**: each arm's end-effector within
+0.15 m of its start position on each of x, y and z, and within 20° of its start orientation, judged from the robot's
+record (`files/tools/arms_back_check.py`); the grippers may be open or closed. Each state must be
+seen on its own.
 
-These settings are in `service.json`, read by the robot service at start.
+Failure: a block ever more than 50 mm from where it started, a cup tipped over or left mouth up and not recovered,
+the blocks uncovered in the wrong order, or the episode ending before state 6.
 
-**Robot requirement**: the driver's state must include the group `tcp_pose` (14 values: the left then the right
-end-effector pose in the world frame, each x, y, z, qw, qx, qy, qz). The judging tool for state 6 reads it; the service
-refuses to start without it.
+Graded is the one live episode (no reset), at most 800 control steps. It ends at the AI's `POST /finish`, at the step
+limit, when the time limit is up, or at a protective stop caused by the AI's motion (a failure); the six states count as
+they happen, the rest on the scene at that moment. A robot, camera or network fault, or a scene set up wrong, voids the
+trial; it is run again with a new trial id.
 
-## Site
+## Resource requirements
+Caps per container.
 
-The scene's values (dimensions, cameras, arm model, ...): [sites/reference.md](sites/reference.md), filled into
-`SOP.md` and `instruction.md`. Every lab builds the same scene.
+| Container | CPUs | Memory | Disk | GPU |
+|---|---|---|---|---|
+| `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
+| verifier | no cap | no cap | no cap | no GPU |
 
-## Operator procedure
+- Robot: two arms with grippers that meet SOP §2; the driver reports the proprio group `tcp_pose` (the service refuses
+  to start without it).
+- Cameras: `cam_head`, `cam_left_wrist`, `cam_right_wrist` for the AI (640 × 480, calibrated); the judges' cameras of
+  SOP §4.
+- Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial.
+- Objects: the red, green and blue 25 mm blocks, three cups, the table cloth and the layout sheet of SOP §3.
 
-[SOP.md](SOP.md):
-1. [Scene](SOP.md#1-scene): layout and a simulation view, coordinate frame, positions, 10 initial conditions, setting the scene
-2. [Robot](SOP.md#2-robot): any two-arm robot that meets the requirements; its cameras
-3. [Objects](SOP.md#3-objects): blocks, cups, table, layout sheet
-4. [Success](SOP.md#4-success): the judges' cameras, 6 states in order, failures
+## Others
+The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
+files for the operator and the judges, with their sources, are listed in [files/README.md](files/README.md).
 
-## Files
-
-| File | Content |
-|---|---|
-| `template/task.md`, `template/SOP.md` | templates of the AI's task text and of the operator SOP |
-| `sites/` | `reference.md`: the scene's values |
-| `site_schema.json` | the site table's definition (for the tools) |
-| `SOP.md`, `instruction.md` | the operator SOP and the AI's prompt, **generated, never edited by hand** (with the testbed's `/spec`); each trial's prompt is generated again from its robot's `/spec` |
-| `service.json` | task settings read by the robot service |
-| `task.toml`, `environment/`, `tests/` | Harbor configuration: the AI container reaches the robot PC through `ROBOT_URL`; the verifier only marks the trial "pending judges" |
-| `files/` | layout drawings, print files, 3D-print models, judging tools ([files/README.md](files/README.md): content and sources) |
+## License
+The task follows RoboDojo's `cover_blocks` (MIT License). The cup and wrist-mount models and the simulation image come
+from the RoboDojo assets (Hugging Face `RoboDojo-Benchmark/RoboDojo`, Apache License 2.0); everything else in this
+folder is under this repository's MIT licence ([files/README.md](files/README.md)).

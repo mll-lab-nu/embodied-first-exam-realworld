@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Robot service (docs/protocol/robot_api.md, efe-robot/1): runs on the robot PC, one process per trial.
+"""Robot service (docs/protocol/robot_api.md, eai-standard/3.0): runs on the robot PC, one process per trial.
 
-  port 8000  the AI's API: /spec /observe /submit /finish (+ /reset /message /kinematics)
+  port 8000  the AI's API: /spec /status /observe /submit /finish (+ /reset /kinematics /message)
   port 8080  the operator console (with a token): cameras, the AI's calls, the trial buttons; also read by our
              scripts/run_trial.py (waits for Reset done, collects the trial folder) and the live board
 
@@ -29,11 +29,50 @@ import selfcheck
 
 sys.modules.setdefault("robot_service.driver", _driver_module)   # one Driver class, however a lab's driver imports it
 
-API = "efe-robot/1"
+PROTOCOL = "eai-standard/3.0"
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-# the settings of `--check` without --task (a task's service.json has the same keys)
+# the keys of a task's service.json (docs/protocol/tasks.md#servicejson): required, then optional with their defaults
+TASK_REQUIRED = ("name", "time_limit_s", "step_limit")
+TASK_DEFAULTS = {"resets": 0, "max_chunk_s": 10, "max_frames_per_call": 600, "cameras": None, "assistance": "none",
+                 "record_fps": 5, "record_after_end_s": 10, "reset_timeout_s": 1800, "required_proprio": [], "buffer_s": 3}
+# the settings of `--check` without --task
 CHECK_TASK = {"name": "self-check", "time_limit_s": 600, "step_limit": 200, "resets": 0, "max_chunk_s": 10,
-              "max_images_per_call": 100, "assistance": "none", "record_fps": 5, "record_after_end_s": 1}
+              "max_frames_per_call": 100, "assistance": "none", "record_fps": 5, "record_after_end_s": 1}
+# reason (/status, meta, final.json) -> ended_by (final.json), as in docs/protocol/robot_api.md "Episode end"
+ENDED_BY = {"finished": "finish", "step_limit": "step_limit", "timeout": "time_limit", "session_end": "session_end",
+            "fault": "failed", "operator_fail": "failed", "error": "error", "void": "void"}
+SUCCESS_SIGNAL = ("hidden: the service never tells you whether you have succeeded and a success does not end the "
+                  "episode; POST /finish (JSON {}) ends it (if you never call it, the end of your session does) and "
+                  "the episode is judged then, as the instruction's Goal says: on how things stand at that moment, "
+                  "and on any steps the Goal says count as they happen. People judge it afterwards from the "
+                  "recordings. After /finish every call but GET /spec and GET /status is refused (409)")
+ON_SERVICE_ERROR = ("if a call fails with a connection error, the robot holds its last target: check GET /status "
+                    "(client: Robot.wait_ready()) and its calls and control_steps before continuing. A 500 means the "
+                    "robot's driver failed and the episode has ended (reason error)")
+DEVIATIONS = [   # /spec.timing.deviations: where this service departs from eai-standard/3.0, each with why
+    {"rule": "RCB1 binary frames", "here": "JSON in and out; images are base64 JPEG in frames[].images",
+     "why": "a lab may implement this API itself; the cameras deliver JPEG"},
+    {"rule": "the world stands still between calls", "here": "the robot holds its last target; real time passes and "
+     "the scene goes on (a swinging load keeps swinging)", "why": "a real robot"},
+    {"rule": "the step limit and /reset per episode", "here": "the step limit and the time limit count the whole "
+     "trial, resets included; any end ends the trial, and /reset after it is a 409", "why": "one trial is one "
+     "physical setup, judged from one recording"},
+    {"rule": "/reset needs no physics", "here": "the robot moves to its start pose, a person rebuilds the scene; "
+     "meanwhile every other call is a 503 (retry), and the clock keeps running", "why": "a real scene"},
+    {"rule": "the agent's clock starts at its first request", "here": "at its first request after the operator's "
+     "Reset done (GET /message does not count); until then motion calls are a 503", "why": "the operator sets the "
+     "scene while the service is already up"},
+    {"rule": "the service runs everything it is sent", "here": "a row faster than a joint's speed limit or outside "
+     "the safe area is not run, nor any row after it (meta.stopped); a protective stop ends the episode "
+     "(reason fault)", "why": "safety"},
+    {"rule": "the service judges the live episode", "here": "two judges score the recordings afterwards; Harbor's "
+     "reward is a placeholder (verdict pending_judges)", "why": "no simulator to read the scene from"},
+    {"rule": "ended_by is finish, step_limit, session_end, failed (the task's failure rule) or error",
+     "here": "also time_limit (reason timeout: the service's own clock reached wall_clock_s) and void (reason void: "
+     "the operator's Void, or a reset that could not be completed); failed is a protective stop (reason fault) or "
+     "the operator's Fail (reason operator_fail)", "why": "a real trial has its own clock, an operator, and a "
+     "controller that can stop the robot"},
+]
 
 
 def jpeg(img, q=85) -> bytes:
@@ -45,6 +84,24 @@ def quat_to_mat(q):
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
                      [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def mat_to_quat(R):
+    """[w, x, y, z] of a rotation matrix."""
+    w = np.sqrt(max(0.0, 1 + R[0, 0] + R[1, 1] + R[2, 2])) / 2
+    x = np.copysign(np.sqrt(max(0.0, 1 + R[0, 0] - R[1, 1] - R[2, 2])) / 2, R[2, 1] - R[1, 2])
+    y = np.copysign(np.sqrt(max(0.0, 1 - R[0, 0] + R[1, 1] - R[2, 2])) / 2, R[0, 2] - R[2, 0])
+    z = np.copysign(np.sqrt(max(0.0, 1 - R[0, 0] - R[1, 1] + R[2, 2])) / 2, R[1, 0] - R[0, 1])
+    return [w, x, y, z]
+
+
+def hom(m34):
+    return np.vstack([np.asarray(m34, float)[:3], [0, 0, 0, 1]])
+
+
+def cam2world_gl(extrinsic_cv):
+    """The camera's pose with OpenGL axes: inverse(extrinsic_cv) . diag(1, -1, -1, 1) (docs/protocol/robot_api.md)."""
+    return (np.linalg.inv(hom(extrinsic_cv)) @ np.diag([1.0, -1.0, -1.0, 1.0])).round(6).tolist()
 
 
 def refuse(msg):
@@ -59,9 +116,18 @@ class BadRequest(ValueError):
     """A malformed request: answered 400, nothing ran, the episode goes on."""
 
 
+class Refused(Exception):
+    """A request the episode's state refuses (404 / 409 / 503), with its JSON body."""
+
+    def __init__(self, code, body):
+        super().__init__(body.get("error")); self.code, self.body = code, body
+
+
 def num(b, key, default, lo, hi, lo_open=False):
-    """A numeric request field; anything else (null, a string, a list, NaN, out of range) is a BadRequest."""
-    v = b.get(key, default)
+    """A numeric request field (null or absent: the default); anything else (a boolean, a string, a list, NaN, out of
+    range) is a BadRequest."""
+    v = b.get(key)
+    v = default if v is None else v
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(v) \
             or (v <= lo if lo_open else v < lo) or v > hi:
         raise BadRequest(f"{key} must be a number in {'(' if lo_open else '['}{lo:g}, {hi:g}]")
@@ -77,6 +143,66 @@ def vec(v, n, key):
     if a is None or a.shape != (n,) or not np.all(np.isfinite(a)):
         raise BadRequest(f"{key} must be a list of {n} numbers")
     return a
+
+
+def build_spec(info: dict, task: dict, has_fk: bool, has_ik: bool) -> dict:
+    """The /spec of a trial: the driver's info() and the task's service.json (docs/protocol/robot_api.md)."""
+    cams = {}; agent_cams = list(task.get("cameras") or info["cameras"].keys()); hz = float(info["control_hz"])
+    names = [j["name"] for j in info["joints"]]; lo = [j["lo"] for j in info["joints"]]; hi = [j["hi"] for j in info["joints"]]
+    vmax = [j["vmax"] for j in info["joints"]]; n_resets = int(task.get("resets", 0)); assistance = task.get("assistance", "none")
+    steps, wall = int(task["step_limit"]), float(task["time_limit_s"])
+    for c in agent_cams:
+        ci = info["cameras"][c]; m = ci["mount"]
+        mount = ({"type": "static", "extrinsic_cv": m["extrinsic_cv"], "cam2world_gl": cam2world_gl(m["extrinsic_cv"])}
+                 if m["type"] == "static" else
+                 {"type": "link", "parent_link": m["link"],
+                  "link_T_cam_cv": np.linalg.inv(hom(m["extrinsic_cv"])).round(6).tolist()})
+        cams[c] = {"rgb": True, "depth": False, "resolution": list(ci["resolution"]), "intrinsic_cv": ci["intrinsic_cv"],
+                   "mount": mount}
+    units = info.get("action_units", "rad")
+    spec = {
+        "protocol": PROTOCOL, "simulator": "none", "robot": info.get("robot"),
+        "control_hz": hz, "control_dt": 1.0 / hz,
+        "max_chunk_s": float(task.get("max_chunk_s", 10)), "max_video_fps": max(1, int(hz)),
+        "max_frames_per_call": int(task.get("max_frames_per_call", 600)), "max_control_steps": steps,
+        "cameras": cams, "default_cameras": agent_cams[:1],
+        "action_types": {"joint_position": {
+            "dim": len(names), "layout": names, "units": units,
+            "limits": {n: [float(a), float(b)] for n, a, b in zip(names, lo, hi)},
+            "velocity_limits": {n: float(v) for n, v in zip(names, vmax)},
+            "semantics": "absolute joint targets, rows dt apart (a whole multiple of control_dt), streamed at "
+                         "control_hz from the target in force: linear (default) or hold between rows"}},
+        "proprio_layout": list(info["proprio"]["names"]),
+        "proprio_groups": {g: list(v) for g, v in (info["proprio"].get("groups") or {}).items()},
+        "world": info.get("world"),
+        "budget": {"reset": n_resets, "steps": steps, "wall_clock_s": wall,
+                   "clock": "time_s counts from your first request after the operator's Reset done (GET /message "
+                            "does not count); the episode ends when it reaches wall_clock_s"},
+        "timing": {"realtime": False, "control_dt": 1.0 / hz,
+                   "submit": "blocks until its chunk has run on the robot; between calls the robot holds its last "
+                             "target while real time passes",
+                   "observe": "only reads: the frame of now, or what the recorder kept of the last last_s seconds",
+                   "recorder": {"cameras": agent_cams, "fps": float(task.get("record_fps", 5)),
+                                "buffer_s": float(task.get("buffer_s", 3)),
+                                "records": "always, from Reset done to the end, the robot moving or holding",
+                                "depth": []},
+                   "deviations": DEVIATIONS},
+        "success_signal": SUCCESS_SIGNAL, "on_service_error": ON_SERVICE_ERROR,
+    }
+    if n_resets:
+        spec["reset"] = ("POST /reset: the robot moves to its start pose by itself, then a person rebuilds the scene "
+                         "and the new episode starts; your clock keeps running meanwhile. Only the last episode is judged")
+    if has_fk:
+        links = list(info.get("kinematics_links", []))
+        spec["kinematics"] = {"endpoint": "/kinematics", "joint_names": names, "frame": "world",
+                              "quaternion_order": (info.get("world") or {}).get("quaternion_order", "wxyz"),
+                              "links": links, "ik_targets": links if has_ik else [],
+                              "ik": {"solver": "the robot's own", "targets_per_request": 1}}
+    if assistance != "none":
+        spec["assistance"] = {"mode": assistance, "endpoint": "/message",
+                              "note": "a person watches this trial: GET /message?since=<id> reads their messages, "
+                                      "POST /message {text} sends one; new ones also come in operator_messages"}
+    return spec
 
 
 class Trial:
@@ -112,14 +238,18 @@ class Trial:
         self.witness = list(info.get("witness_cameras", []))
         self.lock = threading.RLock()            # episode state
         self.motion = threading.Lock()           # one call that moves time at a time
-        self.t_first = None; self.t_start = None; self.steps = 0; self.done = False; self.reason = None
+        self.t_first = None; self.t_start = None; self.done = False; self.reason = None; self.detail = None
+        self.steps = 0; self.ep_steps = 0; self.episode_n = 1   # control steps of the trial / of the current episode
         self.end_request = None; self.started = False; self.waiting_reset = False; self.resets = 0
+        self.reset_confirmed = False             # the operator pressed Reset done; /reset has not switched over yet
         self.paused = False; self.paused_s = 0.0; self.pauses = []; self.interventions = []; self.messages = []; self.delivered = 0
-        self.target = None; self.calls = 0; self.final = None; self.verdict = None; self.note = None
-        self.views = collections.deque(maxlen=60); self.n_views = 0   # the last images each /observe or /submit returned to the AI
+        self.target = None; self.calls = 0; self.chunks = 0; self.final = None; self.verdict = None; self.note = None
+        self.views = collections.deque(maxlen=60); self.n_views = 0   # the last images each answer returned to the AI
         self.time_limit = float(task["time_limit_s"]); self.step_limit = int(task["step_limit"])
         self.n_resets = int(task.get("resets", 0)); self.assistance = task.get("assistance", "none")
-        self.max_chunk_s = float(task.get("max_chunk_s", 10)); self.max_images = int(task.get("max_images_per_call", 600))
+        self.max_chunk_s = float(task.get("max_chunk_s", 10)); self.max_frames = int(task.get("max_frames_per_call", 600))
+        self.record_fps = float(task.get("record_fps", 5)); self.buffer_s = float(task.get("buffer_s", 3))
+        self.ring = collections.deque()          # the recorder's last buffer_s seconds of the AI's cameras (/observe last_s)
         self.spec = self._spec()
         # ---- records
         os.makedirs(data); os.makedirs(os.path.join(data, "video"))
@@ -151,29 +281,22 @@ class Trial:
     def agent_time(self):
         return 0.0 if self.t_first is None else time.time() - self.t_first
 
-    def episode(self):
-        return {"steps_used": self.steps, "steps_left": max(0, self.step_limit - self.steps),
-                "time_left_s": round(max(0.0, self.time_limit - self.agent_time()), 1), "done": self.done,
-                "reason": self.reason, "resets_left": self.n_resets - self.resets}
+    def counters(self):
+        """What /status and every meta report about the episode (eai-standard/3.0 names)."""
+        c = {"calls": self.calls, "control_steps": self.ep_steps, "done": self.done, "reason": self.reason,
+             "step_limit": self.step_limit, "steps_left": max(0, self.step_limit - self.steps),
+             "time_s": round(self.agent_time(), 2), "time_left_s": round(max(0.0, self.time_limit - self.agent_time()), 1)}
+        if self.n_resets:
+            c.update(episode=self.episode_n, control_steps_total=self.steps,
+                     resets_left=0 if self.done else self.n_resets - self.resets)
+        return c
+
+    def status(self):
+        return {**self.counters(), "elapsed_s": round(self.agent_time(), 2), "scene_ready": self.started and not self.waiting_reset}
 
     # ---------------------------------------------------------------- spec
     def _spec(self):
-        info = self.info; cams = {}
-        for c in self.agent_cams:
-            ci = info["cameras"][c]; m = ci["mount"]
-            mount = ({"type": "static", "world_to_camera": m["extrinsic_cv"]} if m["type"] == "static"
-                     else {"type": "link", "link": m["link"], "link_to_camera": m["extrinsic_cv"]})
-            cams[c] = {"width": ci["resolution"][0], "height": ci["resolution"][1], "intrinsics": ci["intrinsic_cv"], "mount": mount}
-        eps = ["/spec", "/observe", "/submit", "/finish"] + (["/reset"] if self.n_resets else []) \
-            + (["/message"] if self.assistance != "none" else []) + (["/kinematics"] if self.has("fk") else [])
-        return {"api": API, "robot": info.get("robot"), "control_hz": self.hz, "execution": "wait",
-                "action": {"type": "joint_position", "names": self.names, "lo": self.lo.tolist(), "hi": self.hi.tolist(),
-                           "vmax": self.vmax.tolist(), "units": info.get("action_units", "rad")},
-                "state": info["proprio"], "cameras": cams, "default_cameras": self.agent_cams[:1],
-                "world": info.get("world"), "kinematics_links": info.get("kinematics_links", []),
-                "limits": {"time_s": self.time_limit, "steps": self.step_limit, "max_chunk_s": self.max_chunk_s,
-                           "max_images_per_call": self.max_images},
-                "resets": self.n_resets, "endpoints": eps}
+        return build_spec(self.info, self.task, self.has("fk"), self.has("ik"))
 
     def has(self, m):
         """Whether the driver implements an optional method (does not inherit driver.Driver's)."""
@@ -181,19 +304,34 @@ class Trial:
         return callable(f) and f is not getattr(Driver, m, None)
 
     # ---------------------------------------------------------------- frames
-    def frame(self, cams):
-        st = self.d.read(); imgs = self.d.images(cams); poses = {}
+    def extrinsics(self, cams):
+        """world -> camera (3x4, OpenCV axes) of each camera now."""
+        out = {}
         for c in cams:
             m = self.info["cameras"][c]["mount"]
             if m["type"] == "link":
                 p = self.d.link_pose(m["link"]); T = np.eye(4); T[:3, :3] = quat_to_mat(p[3:7]); T[:3, 3] = p[:3]
-                L2C = np.vstack([np.asarray(m["extrinsic_cv"], float), [0, 0, 0, 1]])
-                poses[c] = (L2C @ np.linalg.inv(T))[:3].round(5).tolist()
-        return {"t": round(time.time() - (self.t_start or time.time()), 3), "step": self.steps, "state": list(map(float, st["proprio"])),
-                "images": {c: base64.b64encode(jpeg(imgs[c])).decode() for c in cams}, "camera_poses": poses}, st
+                out[c] = (hom(m["extrinsic_cv"]) @ np.linalg.inv(T))[:3].round(5).tolist()
+            else:
+                out[c] = m["extrinsic_cv"]
+        return out
+
+    def make_frame(self, imgs, st, ext, q=85):
+        """One frame of an answer: {frame_step, frame_time_s, proprio, images (base64 JPEG), extrinsic_cv}."""
+        return {"frame_step": self.ep_steps, "frame_time_s": round(time.time() - (self.t_start or time.time()), 3),
+                "proprio": [float(v) for v in st["proprio"]],
+                "images": {c: base64.b64encode(imgs[c] if isinstance(imgs[c], bytes) else jpeg(imgs[c], q)).decode()
+                           for c in imgs},
+                "extrinsic_cv": ext}
+
+    def frame(self, cams):
+        st = self.d.read(); imgs = self.d.images(cams) if cams else {}
+        return self.make_frame(imgs, st, self.extrinsics(cams)), st
 
     def keep_view(self, path, frames):
         """Keep what the AI just received (the last frame of the call, per camera) for the console and the live board."""
+        if not frames or not frames[-1]["images"]:
+            return
         with self.lock:
             self.n_views += 1
             self.views.append({"id": self.n_views, "t": round(time.time(), 3), "path": path, "step": self.steps,
@@ -223,21 +361,25 @@ class Trial:
             reason, detail = self.end_request; self.end_request = None
         self.finish(reason, detail)
 
-    def infra_error(self, reason):
+    def infra_error(self, reason, detail=None):
         if self.verdict in ("void", "fail"):            # the operator's verdict decides
             return self.verdict == "void"
-        return reason == "void" or reason.startswith("fault: hardware")
+        return reason == "void" or (reason == "fault" and str(detail or "").startswith("hardware"))
 
     def write_final(self):
         with self.lock:
             with open(os.path.join(self.data, "final.json"), "w") as f:
                 json.dump(self.final, f, indent=1)
 
+    def end_step_limit(self):
+        """The step limit is reached: the episode ends (reason step_limit)."""
+        self.finish("step_limit")
+
     def finish(self, reason, detail=None):
         with self.lock:
             if self.done:
                 return
-            self.done = True; self.reason = reason
+            self.done = True; self.reason = reason; self.detail = detail
         try:
             self.d.hold()
         except Exception:  # noqa: BLE001
@@ -252,9 +394,13 @@ class Trial:
         except Exception as e:  # noqa: BLE001
             judge = {"error": repr(e)}
         with self.lock:
-            self.final = {"trial": self.trial_id, "task": self.task.get("name"), "reason": reason, "detail": detail,
-                          "operator_verdict": self.verdict, "operator_note": self.note, "infra_error": self.infra_error(reason),
-                          "steps": self.steps, "agent_time_s": round(self.agent_time(), 1), "calls": self.calls,
+            self.final = {"trial": self.trial_id, "task": self.task.get("name"), "protocol": PROTOCOL,
+                          "reason": reason, "detail": detail, "ended_by": ENDED_BY.get(reason, reason),
+                          "success_signal": "hidden", "finish_time_s": round(self.agent_time(), 1) if reason == "finished" else None,
+                          "operator_verdict": self.verdict, "operator_note": self.note,
+                          "infra_error": self.infra_error(reason, detail),
+                          "steps": self.steps, "step_limit": self.step_limit, "steps_used": self.steps,
+                          "episode": self.episode_n, "agent_time_s": round(self.agent_time(), 1), "calls": self.calls,
                           "resets": self.resets, "assistance": self.assistance, "interventions": self.interventions,
                           "n_interventions": len(self.interventions), "assisted": bool(self.interventions),
                           "paused_s": round(self.paused_s, 1), "pauses": self.pauses,
@@ -263,15 +409,15 @@ class Trial:
                           "checker": judge, "verdict": "pending_judges", "ended_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
             self.write_final()
         self.event("episode_end", reason=reason, detail=detail, steps=self.steps, checker=judge)
-        print(f"[robot] episode ended: {reason} after {self.steps} steps", flush=True)
+        print(f"[robot] episode ended: {reason}{' (' + str(detail) + ')' if detail else ''} after {self.steps} steps", flush=True)
 
     def check_end(self):
         if self.end_request:
             self._finish_pending()
         if not self.done and self.t_first is not None and self.agent_time() >= self.time_limit:
-            self.finish("time_limit")
+            self.finish("timeout")
         if not self.done and self.steps >= self.step_limit:
-            self.finish("step_limit")
+            self.end_step_limit()
         if self.done:
             raise EndOfEpisode(self.reason)
 
@@ -299,12 +445,14 @@ class Trial:
                 # speed check above (one row per period) holds for what the robot receives
                 t_next = max(t_next + P, time.monotonic() + P)
                 time.sleep(max(0.0, t_next - time.monotonic()))
-                st = self.d.read(); self.steps += 1 if count else 0
+                st = self.d.read()
+                if count:
+                    self.steps += 1; self.ep_steps += 1
                 self.traj.writerow([round(time.time(), 4), self.steps] + [round(float(v), 5) for v in row]
                                    + [round(float(v), 5) for v in st["q"]])
                 self.proprio_row(st, flush=False)
                 if st.get("fault"):
-                    self.finish("fault: " + str(st["fault"])); stopped = str(st["fault"]); break
+                    self.finish("fault", str(st["fault"])); stopped = "fault: " + str(st["fault"]); break
                 n_done += 1
                 if every and (i % every == 0 or i == len(rows) - 1):
                     frames.append(self.frame(cams)[0])
@@ -333,25 +481,28 @@ class Trial:
     # ---------------------------------------------------------------- operator
     def operator(self, kind, text=""):
         """A console button. reset_done / fail / void / pause / resume are the operator's (pause holds the robot, the
-        clock keeps running, and it is not an intervention); message is an intervention (assisted trials); agent_stopped
+        clock keeps running, and it is not an intervention); message is an intervention (assisted trials); session_end
         is scripts/run_trial.py's, when the AI's session ends without /finish."""
         text = str(text or "")[:2000]
         self.event("operator", kind=kind, text=text, step=self.steps)
         if kind == "reset_done":
             with self.lock:
-                opened = not self.started or self.waiting_reset
+                opened = not self.started
                 if not self.started:
                     self.started = True; self.t_start = time.time(); self.target = np.asarray(self.d.read()["q"], float)
                     self.event("episode_open", step=self.steps)
-                self.waiting_reset = False
+                elif self.waiting_reset:
+                    # /reset switches the episode over itself, holding the motion lock: until it has, waiting_reset
+                    # stays true and every other call is a 503, so no call runs in the new scene as the old episode
+                    self.reset_confirmed = True
             if opened and not self.done:
                 self.proprio_row()                      # the start state
             return {"ok": True}
-        if kind == "agent_stopped":                     # the AI's session ended without /finish (scripts/run_trial.py)
+        if kind == "session_end":                       # the AI's session ended without /finish (scripts/run_trial.py)
             with self.lock:
                 if self.done or not self.started:
                     return {"ok": False, "error": "the episode is not running"}
-            self.request_end("agent_stopped", text or None)
+            self.request_end("session_end", text or None)
             return {"ok": True}
         if kind in ("fail", "void"):
             with self.lock:
@@ -360,7 +511,7 @@ class Trial:
                     self.event("verdict_after_end", verdict=kind, reason=self.reason)
                     if self.final is not None:          # (otherwise finish() is writing it and picks the verdict up)
                         self.final.update(operator_verdict=kind, operator_note=self.note,
-                                          infra_error=self.infra_error(self.final["reason"]))
+                                          infra_error=self.infra_error(self.final["reason"], self.final.get("detail")))
                         self.write_final()
                     return {"ok": True}
             self.request_end({"fail": "operator_fail", "void": "void"}[kind])
@@ -400,6 +551,9 @@ class Trial:
 
 
 # -------------------------------------------------------------------- the AI's API (port 8000)
+AGENT_POST = ("/observe", "/submit", "/finish", "/reset", "/kinematics", "/message")
+
+
 def make_api(T: Trial):
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -407,31 +561,48 @@ def make_api(T: Trial):
         def log_message(self, *a):
             pass
 
-        def reply(self, code, obj):
-            if code == 200 and isinstance(obj, dict) and self.path.split("?")[0] != "/spec":
-                obj.setdefault("episode", T.episode())
-                msgs = T.new_operator_messages()
-                if msgs:
-                    obj["operator_messages"] = msgs
+        def send_json(self, code, obj, close=False):
+            """close: the connection is closed after the answer (a request body left unread, e.g. a 413)."""
             body = json.dumps(obj).encode()
             try:
                 self.send_response(code); self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+                self.send_header("Content-Length", str(len(body)))
+                if close:
+                    self.send_header("Connection", "close"); self.close_connection = True
+                self.end_headers(); self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError):
                 pass
             T.call_log(method=self.command, path=self.path, status=code, step=T.steps,
-                       **({"error": obj.get("error")} if code >= 400 else {}))
+                       **({"error": obj.get("error")} if code >= 400 and isinstance(obj, dict) else {}))
+
+        def answer(self, meta, frames=None, **extra):
+            """A 200 answer: {"meta": {counters, proprio, cameras, ...}, "frames": [...]} (+ operator_messages)."""
+            m = {**T.counters(), **meta, "ok": True}
+            if frames:
+                last = frames[-1]
+                m["frame_step"] = last["frame_step"]
+                m["proprio"] = {"layout": T.spec["proprio_layout"], "now": last["proprio"]}
+                m["cameras"] = {c: {"intrinsic_cv": T.info["cameras"][c]["intrinsic_cv"], "extrinsic_cv": e,
+                                    "cam2world_gl": cam2world_gl(e)} for c, e in last["extrinsic_cv"].items()
+                                if c in last["images"]}
+            out = {"meta": m, **({"frames": frames} if frames is not None else {}), **extra}
+            msgs = T.new_operator_messages()
+            if msgs:
+                out["operator_messages"] = msgs
+            return self.send_json(200, out)
 
         def bad(self, e):
-            return self.reply(400, {"error": f"{e} (nothing ran)"})
+            return self.send_json(400, {"error": f"{e} (nothing ran)"})
 
         def body(self):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 raise BadRequest("bad Content-Length") from None
-            if n < 0 or n > 64 << 20:
+            if n < 0:
                 raise BadRequest("bad Content-Length")
+            if n > 64 << 20:                            # not read: the connection is closed after the answer
+                raise Refused(413, {"error": "request body over 64 MB"})
             try:
                 b = json.loads(self.rfile.read(n) or b"{}")
             except ValueError as e:
@@ -441,116 +612,165 @@ def make_api(T: Trial):
             return b
 
         def touch(self):
-            """The AI's first request other than /spec and GET /message (after Reset done) starts the episode clock."""
+            """The AI's first request after Reset done (any endpoint but GET /message) starts its clock."""
             with T.lock:
                 if T.t_first is None and T.started:
-                    T.t_first = time.time(); T.event("first_request")
+                    T.t_first = time.time(); T.event("first_request", path=self.path)
 
         def do_GET(self):
             path, _, q = self.path.partition("?")
-            if path == "/spec":
-                return self.reply(200, T.spec)
             if path == "/message" and T.assistance != "none":
+                if T.done and T.reason == "finished":
+                    return self.send_json(409, {"error": "the episode is over", "reason": T.reason, "done": True})
                 try:
                     since = int((parse_qs(q).get("since") or ["0"])[0] or 0)
                 except ValueError:
                     return self.bad("since must be an integer")
                 with T.lock:
                     msgs = [{"id": m["id"], "t": m["t"], "text": m["text"]} for m in T.messages if m["from"] == "operator" and m["id"] > since]
-                return self.reply(200, {"messages": msgs})
-            return self.reply(404, {"error": "no such endpoint"})
+                return self.send_json(200, {"messages": msgs})
+            if path not in ("/spec", "/status"):
+                return self.send_json(404, {"error": "no such endpoint"})
+            self.touch()
+            return self.send_json(200, T.spec if path == "/spec" else T.status())
 
         def do_POST(self):
             path = self.path.split("?")[0]
-            if path not in ("/observe", "/submit", "/finish", "/reset", "/message", "/kinematics"):
-                return self.reply(404, {"error": "no such endpoint"})
+            if path not in AGENT_POST or (path == "/reset" and not T.n_resets) or (path == "/kinematics" and not T.has("fk")) \
+                    or (path == "/message" and T.assistance == "none"):
+                return self.send_json(404, {"error": "no such endpoint"})
             try:
                 b = self.body()
             except BadRequest as e:
                 return self.bad(e)
-            if path == "/kinematics":
-                return self.kinematics(b)
+            except Refused as e:
+                return self.send_json(e.code, e.body, close=e.code == 413)
             if path == "/message":
-                if T.assistance == "none":
-                    return self.reply(404, {"error": "no such endpoint"})
+                if T.done and T.reason == "finished":     # after /finish only GET /spec and GET /status answer
+                    return self.send_json(409, {"error": "the episode is over", "reason": T.reason, "done": True})
                 if not isinstance(b.get("text"), str) or not b["text"].strip():
                     return self.bad("text must be a non-empty string")
                 self.touch(); m = T.add_message("agent", b["text"]); T.event("agent_message", id=m["id"])
-                return self.reply(200, {"ok": True, "id": m["id"]})
-            if not T.started:
-                return self.reply(503, {"error": "the operator has not finished setting the scene (reset done); retry in a few seconds"})
+                return self.send_json(200, {"ok": True, "id": m["id"]})
             self.touch()
+            if T.done and (T.reason == "finished" or path != "/observe" and path != "/kinematics"):
+                return self.send_json(409, {"error": "the episode is over", "reason": T.reason, "done": True})
+            if path == "/kinematics":
+                return self.kinematics(b)
+            if not T.started:
+                return self.send_json(503, {"error": "the operator has not finished setting the scene (Reset done); retry in a few seconds"})
             with T.motion:
                 if T.waiting_reset:
-                    return self.reply(503, {"error": "the operator is resetting the scene; retry in a few seconds"})
+                    return self.send_json(503, {"error": "the operator is resetting the scene; retry in a few seconds"})
                 T.calls += 1
                 try:
                     if T.done and path != "/observe":
-                        return self.reply(409, {"error": "episode finished", "reason": T.reason})
+                        return self.send_json(409, {"error": "the episode is over", "reason": T.reason, "done": True})
                     T.check_end() if path != "/observe" else None
                     return getattr(self, "ep_" + path.strip("/"))(b)
                 except EndOfEpisode:
-                    return self.reply(409, {"error": "episode finished", "reason": T.reason})
+                    return self.send_json(409, {"error": "the episode is over", "reason": T.reason, "done": True})
                 except BadRequest as e:
                     return self.bad(e)
+                except Refused as e:
+                    return self.send_json(e.code, e.body)
                 except Exception as e:  # noqa: BLE001  (the driver failed)
-                    traceback.print_exc(); T.finish("fault: service error " + repr(e)[:200])
-                    return self.reply(500, {"error": "service error", "detail": repr(e)[:200]})
+                    traceback.print_exc(); T.finish("error", "the driver failed: " + repr(e)[:200])
+                    return self.send_json(500, {"error": "service error: the robot's driver failed; the episode has ended",
+                                                "detail": repr(e)[:200], "reason": "error"})
 
-        def cams_fps(self, b):
-            cams = b.get("cameras", T.spec["default_cameras"])
-            if isinstance(cams, str):
-                cams = [cams]
+        def cams_fps(self, b, default_fps=None):
+            cams = b.get("cameras")
+            cams = T.spec["default_cameras"] if cams is None else [cams] if isinstance(cams, str) else cams
             if not isinstance(cams, list) or any(not isinstance(c, str) or c not in T.agent_cams for c in cams):
                 raise BadRequest(f"cameras must be a list of {T.agent_cams}")
-            return cams, num(b, "fps", min(10.0, T.hz), 0, T.hz, lo_open=True)
+            return cams, num(b, "video_fps", default_fps or min(10.0, T.hz), 1, T.spec["max_video_fps"])
 
         def ep_observe(self, b):
-            cams, fps = self.cams_fps(b); s = num(b, "seconds", 0, 0, T.max_chunk_s)
-            n = int(round(s * T.hz))
-            if len(cams) * (n / max(1, round(T.hz / fps)) + 2) > T.max_images:
-                raise BadRequest(f"more than {T.max_images} images in one call: lower fps, seconds or cameras")
-            frames = []; stopped = None
-            if n and not T.done:
-                frames, stopped, _ = T.run(np.repeat(T.target[None], n, 0), cams, fps)
-            fr, st = T.frame(cams); frames.append(fr); T.keep_view("/observe", frames)
-            return self.reply(200, {"frames": frames, "stopped": stopped, "state": fr["state"]})
+            if b.get("seconds") not in (None, 0, 0.0) or isinstance(b.get("seconds"), bool):
+                raise BadRequest("/observe only reads: seconds > 0 is not allowed; to let time pass, send a hold chunk "
+                                 '(/submit {"type": "joint_position", "interpolate": "hold", "seconds": n}; client r.hold(n))')
+            # the default: the recorder's rate, but never above max_video_fps (a robot may run below record_fps)
+            cams, fps = self.cams_fps(b, min(T.record_fps, T.spec["max_video_fps"]))
+            last_s = num(b, "last_s", 0, 0, 1e9)
+            frames = []
+            if last_s > 0 and cams:
+                now = time.time(); cover = min(last_s, T.buffer_s); gap = 1.0 / fps; t_prev = -1e18
+                with T.lock:
+                    ring = [r for r in T.ring if r["t"] >= now - cover]
+                for r in ring:
+                    if r["t"] - t_prev >= gap - 1e-3:
+                        frames.append({**r["frame"], "images": {c: r["frame"]["images"][c] for c in cams}}); t_prev = r["t"]
+                if len(cams) * (len(frames) + 1) > T.max_frames:
+                    raise BadRequest(f"more than {T.max_frames} images in one call (max_frames_per_call): lower "
+                                     "video_fps, last_s or cameras")
+            fr, _ = T.frame(cams); frames.append(fr); T.keep_view("/observe", frames)
+            return self.answer({"last_s": round(frames[-1]["frame_time_s"] - frames[0]["frame_time_s"], 3) if last_s else 0,
+                                "seconds": 0, "control_steps_watch": 0}, frames)
 
         def ep_submit(self, b):
+            typ = b.get("type", "joint_position")
+            if not isinstance(typ, str) or typ not in T.spec["action_types"]:
+                raise BadRequest(f"type must be one of {list(T.spec['action_types'])}")
+            interp = b.get("interpolate", "linear") or "linear"
+            if interp not in ("linear", "hold"):
+                raise BadRequest('interpolate must be "linear" or "hold"')
             cams, fps = self.cams_fps(b)
+            P = 1.0 / T.hz; actions = b.get("actions")
+            if actions is None:                                     # a hold chunk: time passes, the target held
+                if interp != "hold" or b.get("seconds") is None:
+                    raise BadRequest('send rows in actions, or a hold chunk {"interpolate": "hold", "seconds": n} without rows')
+                s = num(b, "seconds", None, 0, T.max_chunk_s, lo_open=True); n = max(1, int(round(s * T.hz)))
+                if len(cams) * (n / max(1, round(T.hz / fps)) + 2) > T.max_frames:
+                    raise BadRequest(f"more than {T.max_frames} images in one call (max_frames_per_call): lower video_fps or cameras")
+                T.chunks += 1
+                frames, stopped, n_done = T.run(np.repeat(T.target[None], n, 0), cams, fps)
+                fr, _ = T.frame(cams); frames.append(fr); T.keep_view("/submit", frames)
+                return self.answer({"chunk_id": T.chunks, "type": typ, "hold": True, "executed_rows": 0,
+                                    "control_steps_chunk": n_done, "duration_s": round(n_done * P, 6),
+                                    "planned_duration_s": round(n * P, 6), "clipped": [], "n_clipped": 0,
+                                    "stopped": stopped}, frames)
+            if b.get("seconds") is not None:
+                raise BadRequest("a chunk with rows takes no seconds (a hold chunk has no rows)")
             try:
-                A = np.asarray(b.get("actions"), float)
+                A = np.asarray(actions, float)
             except (TypeError, ValueError):
                 raise BadRequest("actions must be a list of rows of numbers") from None
+            if A.ndim == 1 and A.shape[0] == T.D:
+                A = A[None]
             if A.ndim != 2 or A.shape[1] != T.D or len(A) == 0:
                 raise BadRequest(f"actions must be T rows of {T.D} values ({', '.join(T.names)})")
             if not np.all(np.isfinite(A)):
                 raise BadRequest("actions contain NaN or inf")
-            dt = num(b, "dt", 1.0 / T.hz, 0, T.max_chunk_s, lo_open=True); k = int(round(dt * T.hz))
+            dt = num(b, "dt", P, 0, T.max_chunk_s, lo_open=True); k = int(round(dt * T.hz))
             if k < 1 or abs(k / T.hz - dt) > 1e-6:
-                raise BadRequest(f"dt must be a multiple of the control period {1.0 / T.hz:g} s")
+                raise BadRequest(f"dt must be a whole multiple of the control period {P:g} s")
             if len(A) * dt > T.max_chunk_s + 1e-9:
-                raise BadRequest(f"a chunk may cover at most {T.max_chunk_s} s")
-            if len(cams) * (len(A) * k / max(1, round(T.hz / fps)) + 2) > T.max_images:
-                raise BadRequest(f"more than {T.max_images} images in one call: lower fps or cameras")
-            clipped = [[int(i), int(j)] for i, j in zip(*np.where((A < T.lo) | (A > T.hi)))]
+                raise BadRequest(f"a chunk may cover at most {T.max_chunk_s:g} s (max_chunk_s)")
+            if len(cams) * (len(A) * k / max(1, round(T.hz / fps)) + 2) > T.max_frames:
+                raise BadRequest(f"more than {T.max_frames} images in one call (max_frames_per_call): lower video_fps or cameras")
+            clipped = [{"row": int(i), "index": int(j), "reason": "below_limit" if A[i, j] < T.lo[j] else "above_limit"}
+                       for i, j in zip(*np.where((A < T.lo) | (A > T.hi)))]
             A = np.clip(A, T.lo, T.hi); rows = []; prev = T.target.copy()
             for r in A:
                 for s in range(1, k + 1):
-                    rows.append(prev + (r - prev) * s / k)
+                    rows.append(prev + (r - prev) * s / k if interp == "linear" else r)
                 prev = r
+            T.chunks += 1
             frames, stopped, n_done = T.run(np.array(rows), cams, fps)
             fr, _ = T.frame(cams); frames.append(fr); T.keep_view("/submit", frames)
-            return self.reply(200, {"executed_rows": n_done // k, "clipped": clipped, "stopped": stopped, "frames": frames,
-                                    "state": fr["state"]})
+            return self.answer({"chunk_id": T.chunks, "type": typ, "executed_rows": n_done // k, "control_steps_chunk": n_done,
+                                "duration_s": round(n_done * P, 6), "planned_duration_s": round(len(A) * dt, 6),
+                                "clipped": clipped, "n_clipped": len(clipped), "stopped": stopped}, frames)
 
         def ep_finish(self, b):
-            T.finish("finish"); return self.reply(200, {"ok": True})
+            T.finish("finished")
+            return self.send_json(200, {**T.status(), "ok": True})
 
         def ep_reset(self, b):
             cams, _ = self.cams_fps(b)
             if T.resets >= T.n_resets:
-                raise BadRequest(f"no resets left (this task allows {T.n_resets})")
+                raise Refused(409, {"error": "reset budget exhausted", "budget": T.n_resets, "resets_left": 0})
             T.resets += 1; T.event("reset_requested", n=T.resets, step=T.steps)
             home = np.asarray(T.info["home"], float); cur = T.target.copy()
             n = max(1, int(np.ceil(np.max(np.abs(home - cur) / (0.5 * T.vmax)) * T.hz)))
@@ -560,58 +780,75 @@ def make_api(T: Trial):
             T.check_end()
             T.d.hold()
             with T.lock:
-                T.waiting_reset = True
+                T.waiting_reset = True; T.reset_confirmed = False
             T.motion.release()                                         # Fail / Void / faults need the lock meanwhile
             try:
-                t0 = time.time()
-                while T.waiting_reset and not T.done:                 # the operator rebuilds the scene, presses reset done
-                    if time.time() - t0 > float(T.task.get("reset_timeout_s", 1800)):
-                        T.request_end("void", "the reset was not finished in time"); break
-                    time.sleep(0.2)
-            finally:
-                T.motion.acquire()
+                try:
+                    t0 = time.time()
+                    while not T.reset_confirmed and not T.done:       # the operator rebuilds the scene, presses reset done
+                        if time.time() - t0 > float(T.task.get("reset_timeout_s", 1800)):
+                            T.request_end("void", "the reset was not finished in time"); break
+                        time.sleep(0.2)
+                finally:
+                    T.motion.acquire()
+                # from here to the answer this call holds T.motion and waiting_reset is still true: any other call is
+                # a 503 until the scene check and the new episode's counters are in place
+                T.check_end()
+                ok, detail = T.d.check_scene()
+                if not ok:
+                    T.finish("void", "scene check failed after the reset: " + str(detail)); T.check_end()
                 with T.lock:
-                    T.waiting_reset = False
-            T.check_end()
-            ok, detail = T.d.check_scene()
-            if not ok:
-                T.finish("void", "scene check failed after the reset: " + str(detail)); T.check_end()
+                    T.episode_n += 1; T.ep_steps = 0; T.ring.clear(); T.waiting_reset = False; T.reset_confirmed = False
+            finally:
+                with T.lock:
+                    T.waiting_reset = False; T.reset_confirmed = False
+            T.proprio_row()                                            # the new episode's start state
             T.event("reset_done", n=T.resets, step=T.steps)
             fr, _ = T.frame(cams)
-            return self.reply(200, {"frames": [fr], "state": fr["state"]})
+            return self.answer({}, [fr])
 
         def kinematics(self, b):
-            if not T.has("fk"):
-                return self.reply(404, {"error": "no such endpoint"})
-            self.touch()
+            """POST /kinematics: {"op": "fk", "q", "links"?} or {"op": "ik", "targets": {link: pose}, "seed"?}."""
+            links = T.spec["kinematics"]["links"]; quat = T.spec["kinematics"]["quaternion_order"]
             try:
-                if "fk" in b:
-                    q = vec(b["fk"], T.D, "fk")
-                    return self.reply(200, {"poses": {k: list(map(float, v)) for k, v in T.d.fk(q).items()}})
-                if "ik" in b:
-                    r = b["ik"]; links = T.info.get("kinematics_links") or []
-                    if not isinstance(r, dict):
-                        raise BadRequest('ik must be {"link": ..., "pose": [x, y, z, qw, qx, qy, qz], "seed": [q...]}')
-                    if not isinstance(r.get("link"), str) or (links and r["link"] not in links):
-                        raise BadRequest(f"ik.link must be one of {links}")
-                    pose = vec(r.get("pose"), 7, "ik.pose")
-                    seed = vec(r["seed"], T.D, "ik.seed") if r.get("seed") is not None else \
+                op = b.get("op")
+                if op == "fk":
+                    q = vec(b.get("q"), T.D, "q"); want = b.get("links")
+                    if want is not None and (not isinstance(want, list) or any(not isinstance(k, str) for k in want)):
+                        raise BadRequest("links must be a list of link names")
+                    poses = {k: list(map(float, v)) for k, v in T.d.fk(q).items() if want is None or k in want}
+                    return self.send_json(200, {"ok": True, "op": "fk", "frame": "world", "quaternion_order": quat, "poses": poses})
+                if op == "ik":
+                    tg = b.get("targets")
+                    if not isinstance(tg, dict) or len(tg) != 1:
+                        raise BadRequest('targets must be {link: [x, y, z, qw, qx, qy, qz]} with one link (ik_targets)')
+                    (link, pose), = tg.items()
+                    if not T.has("ik") or (links and link not in links):
+                        raise BadRequest(f"ik targets: one of {T.spec['kinematics']['ik_targets']}")
+                    pose = vec(pose, 7, f"targets.{link}")
+                    seed = vec(b["seed"], T.D, "seed") if b.get("seed") is not None else \
                         (T.target.copy() if T.target is not None else np.asarray(T.d.read()["q"], float))
-                    if not T.has("ik"):
-                        raise BadRequest("this robot's driver has no ik")
-                    q = T.d.ik(r["link"], pose.tolist(), seed)
-                    return self.reply(200, {"ok": q is not None, "q": None if q is None else list(map(float, q))})
-                raise BadRequest('send {"fk": q} or {"ik": {"link", "pose", "seed"}}')
+                    q = T.d.ik(link, pose.tolist(), seed)
+                    if q is None:
+                        return self.send_json(200, {"ok": False, "op": "ik", "frame": "world", "q": None, "error": {}})
+                    got = np.asarray(T.d.fk(np.asarray(q, float))[link], float)
+                    dq = abs(float(np.dot(got[3:7] / np.linalg.norm(got[3:7]), pose[3:7] / np.linalg.norm(pose[3:7]))))
+                    err = {link: {"pos_m": float(np.linalg.norm(got[:3] - pose[:3])), "rot_rad": float(2 * np.arccos(min(1.0, dq)))}}
+                    return self.send_json(200, {"ok": True, "op": "ik", "frame": "world", "q": list(map(float, q)), "error": err})
+                raise BadRequest('send {"op": "fk", "q": [...]} or {"op": "ik", "targets": {link: pose}, "seed": [...]}')
             except BadRequest as e:
                 return self.bad(e)
             except Exception as e:  # noqa: BLE001  (the driver's fk/ik failed: the episode goes on)
                 traceback.print_exc()
-                return self.reply(500, {"error": "kinematics failed in the driver", "detail": repr(e)[:200]})
+                return self.send_json(500, {"error": "kinematics failed in the driver; the episode goes on", "detail": repr(e)[:200]})
     return H
 
 
 # -------------------------------------------------------------------- recorder: every camera, the whole trial
 class Recorder:
+    """Every camera (the judges' too) into the trial's video files, the whole trial; the AI's cameras also into the
+    ring of the last buffer_s seconds that /observe last_s reads."""
+
     def __init__(self, T: Trial, fps: float):
         self.T, self.fps = T, fps; self.latest = {}; self.cond = threading.Condition(); self.stop_at = None
         self.closed = threading.Event()                     # set once the trial folder is complete
@@ -621,24 +858,31 @@ class Recorder:
         threading.Thread(target=self.loop, daemon=True).start()
 
     def loop(self):
+        T = self.T
         while True:
             t = time.time()
-            if self.T.done and self.stop_at is None:
-                self.stop_at = t + float(self.T.task.get("record_after_end_s", 10))
+            if T.done and self.stop_at is None:
+                self.stop_at = t + float(T.task.get("record_after_end_s", 10))
             if self.stop_at and t > self.stop_at:
                 for f in list(self.files.values()) + list(self.index.values()):
                     f.close()
                 self.closed.set()
-                print(f"[robot] trial {self.T.trial_id} over ({self.T.reason}); its folder is complete: {self.T.data}", flush=True)
+                print(f"[robot] trial {T.trial_id} over ({T.reason}); its folder is complete: {T.data}", flush=True)
                 return
             try:
-                imgs = self.T.d.images(self.cams)
+                imgs = T.d.images(self.cams); enc = {}
                 for c, img in imgs.items():
-                    j = jpeg(img, 75); f = self.files[c]; off = f.tell(); f.write(j); f.flush()
-                    self.index[c].write(json.dumps({"t": round(t, 3), "step": self.T.steps, "off": off, "len": len(j)}) + "\n")
+                    j = jpeg(img, 75); enc[c] = j; f = self.files[c]; off = f.tell(); f.write(j); f.flush()
+                    self.index[c].write(json.dumps({"t": round(t, 3), "step": T.steps, "off": off, "len": len(j)}) + "\n")
                     self.index[c].flush()
                 with self.cond:
                     self.latest = {c: jpeg(imgs[c], 70) for c in imgs}; self.cond.notify_all()
+                if T.started and not T.done and not T.waiting_reset:
+                    fr = T.make_frame({c: enc[c] for c in T.agent_cams if c in enc}, T.d.read(), T.extrinsics(T.agent_cams))
+                    with T.lock:
+                        T.ring.append({"t": t, "frame": fr})
+                        while T.ring and T.ring[0]["t"] < t - T.buffer_s:
+                            T.ring.popleft()
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
             time.sleep(max(0.0, t + 1.0 / self.fps - time.time()))
@@ -691,7 +935,7 @@ def make_console(T: Trial, R: Recorder, token: str):
                 return self.send(200, "image/jpeg", j) if j else self.send(404, "text/plain", b"no frame yet")
             if path == "/api/state":
                 st = T.d.read()
-                return self.js({"episode": T.episode(), "started": T.started, "waiting_reset": T.waiting_reset, "paused": T.paused,
+                return self.js({"status": T.counters(), "started": T.started, "waiting_reset": T.waiting_reset, "paused": T.paused,
                                 "q": [round(float(v), 3) for v in st["q"]], "names": T.names, "fault": st.get("fault"),
                                 "calls": T.calls, "final": T.final, "complete": R.closed.is_set() and T.final is not None})
             if path == "/api/trial.tar":                   # the whole trial folder, once it is complete (run_trial.py)
@@ -773,11 +1017,17 @@ def load_driver(spec: str, args: str):
 
 
 def load_task(path: str) -> dict:
-    """A task folder's service.json, or the service.json itself."""
+    """A task folder's service.json, or the service.json itself, checked against its keys (docs/protocol/tasks.md)."""
     p = os.path.join(path, "service.json") if os.path.isdir(path) else path
     if not os.path.exists(p):
         refuse(f"no task settings at {p}: give a task folder (tasks/<benchmark>/<task>) or its service.json")
-    return json.load(open(p))
+    task = json.load(open(p))
+    unknown = sorted(set(task) - set(TASK_REQUIRED) - set(TASK_DEFAULTS))
+    missing = [k for k in TASK_REQUIRED if k not in task]
+    if unknown or missing:
+        refuse(f"{p}: " + "; ".join(([f"unknown keys {unknown}"] if unknown else []) + ([f"missing keys {missing}"] if missing else []))
+               + " (the keys: docs/protocol/tasks.md, service.json)")
+    return task
 
 
 def start_heartbeat(T: Trial, driver):
@@ -790,12 +1040,12 @@ def start_heartbeat(T: Trial, driver):
                     live = T.started and not T.done
                     late = live and T.t_first is not None and T.agent_time() >= T.time_limit
                 if late:
-                    T.request_end("time_limit")
+                    T.request_end("timeout")
                 elif live and not T.waiting_reset and T.motion.acquire(blocking=False):  # between motions (run() checks during one)
                     try:
                         f = driver.read().get("fault")
                         if f:
-                            T.finish("fault: " + str(f))
+                            T.finish("fault", str(f))
                     finally:
                         T.motion.release()
                 T.try_pending()
@@ -841,8 +1091,10 @@ def run_check(a) -> int:
             api = ThreadingHTTPServer(("127.0.0.1", 0), make_api(T))
             threading.Thread(target=api.serve_forever, daemon=True).start()
             T.operator("reset_done")
-            conformance.run(f"http://127.0.0.1:{api.server_address[1]}", finish=True)
+            rc = conformance.run(f"http://127.0.0.1:{api.server_address[1]}", finish=True)
             n_api, n_api_ok = len(conformance.R), sum(conformance.R); api.shutdown()
+            if rc and not conformance.R:                # it stopped before its first check
+                print(f"FAIL  the conformance test did not run (exit code {rc})"); n_api = 1
             t0 = time.time()
             while not all(f.closed for f in rec.files.values()) and time.time() - t0 < 10:   # the recorder's last second
                 time.sleep(0.1)
@@ -926,7 +1178,7 @@ def main():
     threading.Thread(target=con.serve_forever, daemon=True).start()
     host = socket.gethostname() if a.console_bind == "0.0.0.0" else a.console_bind
     print(f"[robot] operator console: http://{host}:{a.console_port}/?token={token}", flush=True)
-    print(f"[robot] {API} trial {a.trial} on {a.bind}:{a.port}; waiting for Reset done in the console; records in {data}",
+    print(f"[robot] {PROTOCOL} trial {a.trial} on {a.bind}:{a.port}; waiting for Reset done in the console; records in {data}",
           flush=True)
     ThreadingHTTPServer((a.bind, a.port), make_api(T)).serve_forever()
 

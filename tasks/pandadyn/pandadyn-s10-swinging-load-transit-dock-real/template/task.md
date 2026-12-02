@@ -1,10 +1,7 @@
 # Swinging load transit and dock (real robot)
 
 ## Task
-One real {{ robot.model }} arm with a {{ robot.gripper }} stands at a table. You control it through the robot service
-(`## Robot API`).
-{{ robot.notes }}
-
+One real {{ robot.model }} arm with a {{ robot.gripper }} stands at a table.
 A carrier rests on two small ledges just under the gripper's open fingers: a short bar with a pendulum (a rod ending in
 a ball) hanging from a hinge under the bar's centre. At the start the pendulum hangs still. In this order:
 1. Lower the hand onto the bar, grip the bar at its centre with both fingers, lift it off the ledges and let the
@@ -16,45 +13,11 @@ a ball) hanging from a hinge under the bar's centre. At the start the pendulum h
 5. Lower the carrier slowly until the ball rests on the floor of a small open box (the dock), near its centre, with
    the pendulum settled and the bar still gripped.
 
-All five must be done within **30 s of the robot's first motion**. This is real time: the world does not wait between
-your calls, and a moving pendulum keeps swinging while you think. Run the whole sequence from one program, without long
-pauses between calls. A step takes at least one control period of real time, often a little more (the robot service also
-records every step), so time the 30 s with a clock, not by counting steps, and keep a margin.
+All five must be done within **30 s of the robot's first motion**.
 
-You get up to four attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged,
-and its 30 s start at its own first motion (the arm's or the gripper's). On `/reset` the robot moves to its start pose
-with all joints together, on a straight line in joint space at half the speed limits, with no regard for obstacles, and
-the gripper opens to 40 mm on the way, so anything it holds falls; if the safe area (`## Scene`) stops that move, the
-whole trial is void. Before you call it, lower the carrier until the ball rests on the dock floor or on the table, open
-the gripper, and lift the hand at least 100 mm.
-
-## Scene
-Positions are in mm, in the world frame of `## This robot` (x forward, away from the robot; y to the robot's left;
-z up; z = 0 at the table top). `/spec` and `state` use metres.
-- **Robot**: base at (−550, 0, 0), facing +x. At the start the TCP (the point between the fingertips) is 50 mm
-  straight above the bar's centre, at (−30, −140, 410), with the gripper pointing straight down; the fingertips are
-  about 30 mm above the bar. The fingers close along y and start 40 mm apart: lowered 50 mm, they are around the 30 mm
-  wide bar. The gripper value is the opening between the fingers; a target narrower than the bar grips it with a
-  steady force.
-- **Carrier**: a blue-grey bar, 120 × 30 × 18 mm, about {{ carrier.bar_mass_g }} g, its long side along x; a black line on
-  both side faces marks its centre. The hinge axle runs along y, 12 mm below the bar's centre. The pendulum,
-  about {{ pendulum.mass_g }} g, is a grey 12 mm square rod ending in an orange ball {{ pendulum.ball_diameter_mm }} mm across;
-  the ball's centre is {{ pendulum.length_mm }} mm below the hinge. It swings freely, only along the bar's length.
-  The carrier is fixed to nothing: if the fingers let go, it falls.
-- **Ledges**: two thin ledges, tops at z = 351, under the bar's two ends (x −87 to −79 and 19 to 27, y −222 to
-  −132), each on a post at y = −215.
-- **Obstacle**: an orange box, x 40 to 120, y −60 to 60, z 0 to 110.
-- **Dock**: a blue open box, inside x 18 to 122 and y 140 to 240 (centre (70, 190)), walls 5 mm, floor top at z = 15,
-  rim at z = 70. With the ball resting on its floor and the pendulum hanging straight, the bar's centre is at
-  z = {{ 15 + pendulum.ball_diameter_mm / 2 + pendulum.length_mm + 12 }}.
-- **Waypoints** for the bar's centre (nothing marks them): A (−50, 40, 380) and B (0, 150, 370), each a sphere of
-  radius 35 mm.
-- **Safe area**: the robot service does not run a row that would put the TCP outside x −250 to 250, y −300 to 350,
-  z 150 to 600; that row and the rest of the call are dropped (`stopped` says why).
-
-## Success
+## Goal
 The judges decide from recordings of the scene (your two cameras and two more that you never see) and from the robot's
-own record of its TCP (`tcp_pose` in `state`). The bar's centre is taken to be the TCP, so close the gripper with the
+own record of its TCP (the `tcp_pose` state). The bar's centre is taken to be the TCP, so close the gripper with the
 TCP at the bar's centre, (−30, −140, 360).
 - **Gripped**: both fingers hold the bar at its centre mark (±10 mm), closed with the TCP within 2 mm of the bar's
   centre height (z = 360), and the bar does not slip.
@@ -87,4 +50,39 @@ hold state 5 for at least 1 s before you call `/finish`, open the gripper or lif
   - a state is missing or out of order, or state 5 is not complete within 30 s of the first motion;
   - your motion triggers a protective stop.
 
-The judges decide from the recordings after the episode. During the episode there is no success signal.
+Rules:
+- Real time: the world does not wait between your calls, and a moving pendulum keeps swinging while you think. Run the
+  whole sequence from one program, without long pauses between calls. A step takes at least one control period of real
+  time, often a little more (the robot service also records every step), so time the 30 s with a clock, not by counting
+  steps, and keep a margin.
+- Resets: each episode's 30 s start at its own first motion (the arm's or the gripper's). On `/reset` the robot moves to
+  its start pose with all joints together, on a straight line in joint space at half the speed limits, with no regard
+  for obstacles, and the gripper opens to 40 mm on the way, so anything it holds falls; if the safe area stops that
+  move, the whole trial is void. Before you call it, lower the carrier until the ball rests on the dock floor or on the
+  table, open the gripper, and lift the hand at least 100 mm.
+
+## Robot Interface
+{{ robot.notes }}
+
+Positions are in mm, in the world frame (`### Observations`: x forward, away from the robot; y to the robot's left;
+z up; z = 0 at the table top). `/spec` and the state use metres.
+- **Robot**: base at (−550, 0, 0), facing +x. At the start the TCP (the point between the fingertips) is 50 mm
+  straight above the bar's centre, at (−30, −140, 410), with the gripper pointing straight down; the fingertips are
+  about 30 mm above the bar. The fingers close along y and start 40 mm apart: lowered 50 mm, they are around the 30 mm
+  wide bar. The gripper value is the opening between the fingers; a target narrower than the bar grips it with a
+  steady force.
+- **Carrier**: a blue-grey bar, 120 × 30 × 18 mm, about {{ carrier.bar_mass_g }} g, its long side along x; a black line on
+  both side faces marks its centre. The hinge axle runs along y, 12 mm below the bar's centre. The pendulum,
+  about {{ pendulum.mass_g }} g, is a grey 12 mm square rod ending in an orange ball {{ pendulum.ball_diameter_mm }} mm across;
+  the ball's centre is {{ pendulum.length_mm }} mm below the hinge. It swings freely, only along the bar's length.
+  The carrier is fixed to nothing: if the fingers let go, it falls.
+- **Ledges**: two thin ledges, tops at z = 351, under the bar's two ends (x −87 to −79 and 19 to 27, y −222 to
+  −132), each on a post at y = −215.
+- **Obstacle**: an orange box, x 40 to 120, y −60 to 60, z 0 to 110.
+- **Dock**: a blue open box, inside x 18 to 122 and y 140 to 240 (centre (70, 190)), walls 5 mm, floor top at z = 15,
+  rim at z = 70. With the ball resting on its floor and the pendulum hanging straight, the bar's centre is at
+  z = {{ 15 + pendulum.ball_diameter_mm / 2 + pendulum.length_mm + 12 }}.
+- **Waypoints** for the bar's centre (nothing marks them): A (−50, 40, 380) and B (0, 150, 370), each a sphere of
+  radius 35 mm.
+- **Safe area**: the robot service does not run a row that would put the TCP outside x −250 to 250, y −300 to 350,
+  z 150 to 600; that row and the rest of the call are dropped (`meta.stopped` says why).

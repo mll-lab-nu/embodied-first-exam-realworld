@@ -1,63 +1,19 @@
 # Shared tray transport and discharge (real robot)
 
 ## Task
-Two real {{ robot.model }} arms face each other across a table. You control both through the robot service
-(`## Robot API`). Each hand ({{ robot.gripper }}) holds a support fork, a small open cradle. The grippers stay closed
-on the forks for the whole trial and are not part of your action.
-{{ robot.notes }}
-
-The two forks hold one tray between them by the tabs on its two sides. A ball lies in the tray against one wall.
-Working together, in this order:
+Two real {{ robot.model }} arms face each other across a table, each holding a support fork; the two forks
+hold one tray between them, with a ball in it. Working together, in this order:
 1. Hold the tray steadily, both forks supporting it.
 2. Carry it through waypoint A, then waypoint B, both forks supporting it.
 3. After B, bring the ball to rest near the tray's centre and hold it there.
 4. Move the tray to the exit point beside a basin, both forks still supporting it.
 5. Tip the ball out of the tray so that it comes to rest in the basin.
 
-All five must be done within **30 s of the robots' first motion**. This is real time: the world does not wait between
-your calls, and a rolling ball keeps rolling while you think. Run the whole sequence from one program, without long
-pauses between calls. A step takes at least one control period of real time, often a little more (the robot service also
-records every step), so time the 30 s with a clock, not by counting steps, and keep a margin. The ball must not leave
-the tray before step 5, and the tray's centre must never go below z = 170.
+All five must be done within **30 s of the robots' first motion**.
 
-You get up to four attempts: each `/reset` starts a new one from the same start state. Only the last attempt is judged,
-and its 30 s start at its own first motion. On `/reset` both arms move to their start poses with all joints together, on
-straight lines in joint space at half the speed limits, with no regard for obstacles or for each other; if the tray is
-still on the forks it may fall, and if the safe area (`## Scene`) stops that move, the whole trial is void. Before you
-call it, bring both forks back level, near their start positions.
-
-## Scene
-Positions are in mm, in the world frame of `## This robot` (x from the left arm towards the right arm; y to the left
-arm's left; z up; z = 0 at the table top). `/spec` and `state` use metres.
-- **Arms**: the left arm (`panda-0`, the first 7 action values) has its base at (−550, −220, 0), facing +x; the right
-  arm (`panda-1`, the last 7) at (740, 220, 0), facing −x. At the start both grippers point straight down; the TCPs
-  (between the fingertips, on the forks' grip blocks) are at (−195, 0, 260) and (335, 0, 258).
-- **Forks**: each a square cradle, inside 70 × 70 mm, with a 5 mm floor and 18 mm walls on three sides, open towards
-  the other arm. The fork point (the centre of the cradle floor's top surface) is fixed to the hand: fork point = TCP
-  position + R · (0.12, 0, 0.04) m, where R is the rotation of the TCP quaternion. At the start the fork points are at
-  (−75, 0, 220) and (215, 0, 218), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
-  slightly towards +x.
-- **Tray**: blue, about {{ tray.mass_g }} g, inside 200 (x) × 240 (y) mm, walls 5 mm, rim 9 mm above its floor; a 90 mm
-  circle is drawn on the floor around its centre. A tab, 60 mm wide and 8 mm thick, sticks out 44 mm from the middle
-  of each 240 mm side, its bottom 4 mm below the tray floor's top. Each tab lies loose in one cradle. The tray's centre
-  (the centre of its floor's top surface) is the midpoint of the two fork points, 4 mm higher; at the start it is at
-  (70, 0, 223).
-- **Ball**: orange, {{ ball.diameter_mm }} mm, about {{ ball.mass_g }} g. At the start it lies on the tray floor against the
-  middle of the +x wall (the right arm's side), leaning on the rim's top edge, its centre at about
-  ({{ 170 - (9 * ball.diameter_mm - 81) ** 0.5 }}, 0, {{ 223 + ball.diameter_mm / 2 }}).
-- **Basin**: a blue open box on a riser, inside x 195 to 405 and y 80 to 280 (centre (300, 180)), inner floor top at
-  z = 80, rim at z = 160.
-- **Goal points** for the tray's centre (nothing marks them): waypoint A (120, −40, 270) and waypoint B (20, 80, 270),
-  each a sphere of radius 25 mm; the exit point (120, 180), within 40 mm horizontally, at any height.
-- **Safe area**: the robot service does not run a row that would put the left TCP outside x −400 to −20 or the right
-  TCP outside x 200 to 500, or either TCP outside y −150 to 300 or z 180 to 500; that row and the rest of the call are
-  dropped (`stopped` says why). The TCPs are 120 mm behind and 40 mm above their fork points, so tipping the tray
-  lowers the TCP on the low side: with both forks tilted 30° with the tray, the right TCP is about 100 mm below the
-  tray's centre. If the two TCPs come closer than 400 mm, the driver stops both arms and the episode ends as a failure.
-
-## Success
+## Goal
 The judges decide from recordings of the scene (your two cameras and two more that you never see) and from the robots'
-own record of their TCPs (`tcp_pose` in `state`), from which they compute the tray's centre as above.
+own record of their TCPs (the `tcp_pose` state), from which they compute the tray's centre as in Robot Interface.
 - **Shared support**: each tab rests in its fork's cradle (it may slide inside it); neither tab has left its cradle.
 - **Ball centred**: seen from above, the ball's centre is within 45 mm of the tray's centre (inside the drawn circle).
 
@@ -82,4 +38,45 @@ judged.
   - a state is missing or out of order, or state 5 is not complete within 30 s of the first motion;
   - your motion triggers a protective stop.
 
-The judges decide from the recordings after the episode. During the episode there is no success signal.
+Rules:
+- Real time: the world does not wait between your calls, and a rolling ball keeps rolling while you think. Run the
+  whole sequence from one program, without long pauses between calls. A step takes at least one control period of real
+  time, often a little more (the robot service also records every step), so time the 30 s with a clock, not by counting
+  steps, and keep a margin.
+- Resets: each episode's 30 s start at its own first motion. On `/reset` both arms move to their start poses with all
+  joints together, on straight lines in joint space at half the speed limits, with no regard for obstacles or for each
+  other; if the tray is still on the forks it may fall, and if the safe area stops that move, the whole trial is void.
+  Before you call it, bring both forks back level, near their start positions.
+
+## Robot Interface
+Each hand ({{ robot.gripper }}) holds a support fork, a small open cradle. The grippers stay
+closed on the forks for the whole trial and are not part of your action.
+{{ robot.notes }}
+
+Positions are in mm, in the world frame (`### Observations`: x from the left arm towards the right arm; y to the left
+arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.
+- **Arms**: the left arm (`panda-0`, the first 7 action values) has its base at (−550, −220, 0), facing +x; the right
+  arm (`panda-1`, the last 7) at (740, 220, 0), facing −x. At the start both grippers point straight down; the TCPs
+  (between the fingertips, on the forks' grip blocks) are at (−195, 0, 260) and (335, 0, 258).
+- **Forks**: each a square cradle, inside 70 × 70 mm, with a 5 mm floor and 18 mm walls on three sides, open towards
+  the other arm. The fork point (the centre of the cradle floor's top surface) is fixed to the hand: fork point = TCP
+  position + R · (0.12, 0, 0.04) m, where R is the rotation of the TCP quaternion. At the start the fork points are at
+  (−75, 0, 220) and (215, 0, 218), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
+  slightly towards +x.
+- **Tray**: blue, about {{ tray.mass_g }} g, inside 200 (x) × 240 (y) mm, walls 5 mm, rim 9 mm above its floor; a 90 mm
+  circle is drawn on the floor around its centre. A tab, 60 mm wide and 8 mm thick, sticks out 44 mm from the middle
+  of each 240 mm side, its bottom 4 mm below the tray floor's top. Each tab lies loose in one cradle. The tray's centre
+  (the centre of its floor's top surface) is the midpoint of the two fork points, 4 mm higher; at the start it is at
+  (70, 0, 223).
+- **Ball**: orange, {{ ball.diameter_mm }} mm, about {{ ball.mass_g }} g. At the start it lies on the tray floor against the
+  middle of the +x wall (the right arm's side), leaning on the rim's top edge, its centre at about
+  ({{ 170 - (9 * ball.diameter_mm - 81) ** 0.5 }}, 0, {{ 223 + ball.diameter_mm / 2 }}).
+- **Basin**: a blue open box on a riser, inside x 195 to 405 and y 80 to 280 (centre (300, 180)), inner floor top at
+  z = 80, rim at z = 160.
+- **Goal points** for the tray's centre (nothing marks them): waypoint A (120, −40, 270) and waypoint B (20, 80, 270),
+  each a sphere of radius 25 mm; the exit point (120, 180), within 40 mm horizontally, at any height.
+- **Safe area**: the robot service does not run a row that would put the left TCP outside x −400 to −20 or the right
+  TCP outside x 200 to 500, or either TCP outside y −150 to 300 or z 180 to 500; that row and the rest of the call are
+  dropped (`meta.stopped` says why). The TCPs are 120 mm behind and 40 mm above their fork points, so tipping the tray
+  lowers the TCP on the low side: with both forks tilted 30° with the tray, the right TCP is about 100 mm below the
+  tray's centre. If the two TCPs come closer than 400 mm, the driver stops both arms and the episode ends as a failure.

@@ -36,7 +36,7 @@ camera view.
 
 | IC | digits, left to right at the start | mats: number, y (mm) | answer | RoboDojo layout |
 |---|---|---|---|---|
-| 01 | 0 8 7 2 | 4, −58 | 8720 | simulation twin (seed 0) |
+| 01 | 0 8 7 2 | 4, −58 | 8720 | the simulation's seed 0 |
 | 02 | 3 9 2 1 4 | 5, −97 | 94321 | simulation seed 1 |
 | 03 | 4 2 5 0 | 4, −68 | 5420 | simulation seed 2 |
 | 04 | 7 1 3 0 | 4, −85 | 7310 | evaluation layout 1 |

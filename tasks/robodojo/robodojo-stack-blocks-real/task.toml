@@ -3,8 +3,8 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 
 [task]
 name = "embodied-first-exam-realworld/robodojo-stack-blocks-real"
-description = "REAL ROBOT (efe-robot/1): RoboDojo stack_blocks on two arms (stack three cubes into one tower, then both arms back). The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
-keywords = ["robotics", "robodojo", "real-robot", "bimanual", "arx-x5", "standard-mode"]
+description = "REAL ROBOT: RoboDojo stack_blocks on two arms (stack three cubes into one tower, then both arms back). The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
+keywords = ["robotics", "robodojo", "real-robot", "bimanual", "arx-x5"]
 
 [metadata]
 task_type = "trajectory"
@@ -12,7 +12,8 @@ simulator = "none"
 robot = "arx-x5-bimanual"
 family = "stack_blocks"
 dynamics = "static"
-protocol = "efe-robot/1"
+protocol = "eai-standard/3.0"
+end_judgement = "end"
 sim_twin = "embodied-first-exam/robodojo-stack-blocks-i00-standard"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "files/ic_table.csv"
@@ -40,3 +41,10 @@ build_timeout_sec = 900.0
 cpus = 2
 memory_mb = 8192
 storage_mb = 10240
+
+# The robot's MCP tools (docs/protocol/robot_api.md "MCP tools"): Harbor starts this server for the agent.
+[[environment.mcp_servers]]
+name = "efe-robot"
+transport = "stdio"
+command = "python3"
+args = ["/opt/tools/efe_mcp/server.py"]

@@ -45,7 +45,7 @@ centre: waypoint A (120, −40, 270) and waypoint B (20, 80, 270), each a sphere
 (120, 180), within 40 mm horizontally at any height. The tray's centre must stay at or above z = 170 mm.
 
 **Initial conditions (IC)**: one, the same for every trial (the simulation's frozen instance, seed 1, with the
-differences listed in the task README).
+differences listed in tasks/pandadyn/README.md, "Changes from upstream").
 
 **Lighting and background**: diffuse light, 500–900 lux at the table, 5000–6500 K. No people, screens or other orange
 or blue objects in any camera's view.

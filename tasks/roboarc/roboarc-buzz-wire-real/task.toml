@@ -3,8 +3,8 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 
 [task]
 name = "embodied-first-exam-realworld/roboarc-buzz-wire-real"
-description = "REAL ROBOT (efe-robot/1): RoboARC 3D buzz wire (very easy) on two I2RT YAM arms. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings and the touch log."
-keywords = ["robotics", "roboarc", "real-robot", "bimanual", "i2rt-yam", "standard-mode"]
+description = "REAL ROBOT: RoboARC 3D buzz wire (very easy) on two I2RT YAM arms. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings and the touch log."
+keywords = ["robotics", "roboarc", "real-robot", "bimanual", "i2rt-yam"]
 
 [metadata]
 task_type = "trajectory"
@@ -12,8 +12,9 @@ simulator = "none"
 robot = "i2rt-yam-bimanual"
 family = "buzz_wire_3d"
 dynamics = "static"
-protocol = "efe-robot/1"
-sim_twin = "embodied-first-exam/roboarc-buzz-wire-3d-01-i01-standard"   # Franka Panda in simulation; differences in README.md
+protocol = "eai-standard/3.0"
+end_judgement = "history"   # a touch counts as it happens; the wand's pose and release on the end state (SOP section 4)
+sim_twin = "embodied-first-exam/roboarc-buzz-wire-3d-01-i01-standard"   # Franka Panda in simulation; differences in ../README.md
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "one start state (SOP section 1)"
 judging_tool = "files/tools/touch_log_check.py"
@@ -41,3 +42,10 @@ build_timeout_sec = 900.0
 cpus = 2
 memory_mb = 8192
 storage_mb = 10240
+
+# The robot's MCP tools (docs/protocol/robot_api.md "MCP tools"): Harbor starts this server for the agent.
+[[environment.mcp_servers]]
+name = "efe-robot"
+transport = "stdio"
+command = "python3"
+args = ["/opt/tools/efe_mcp/server.py"]

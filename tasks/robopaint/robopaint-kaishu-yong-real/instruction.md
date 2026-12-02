@@ -1,9 +1,7 @@
 # Brush calligraphy: 永 (real robot)
 
 ## Task
-A real Franka Emika Panda (FER) arm holds a Chinese writing brush (stock Franka Hand, closed on a printed brush adapter) above a writing board. You control
-it through the robot service (`## Robot API`).
-
+A real Franka Emika Panda (FER) arm holds a Chinese writing brush (stock Franka Hand, closed on a printed brush adapter) above a writing board.
 Copy the target picture `/app/task/target.png` onto the main sheet with the brush and ink: the character 永 in regular
 script, **in at most 5 strokes**.
 
@@ -13,35 +11,7 @@ script, **in at most 5 strokes**.
 
 The practice sheet is yours to try the brush on. Ink is permanent: nothing on the main sheet can be removed.
 
-You get one episode.
-
-## Scene
-Directions: right = world +x (the robot's right); far = +y, away from the robot; z = 0 at the board top. Lengths in mm.
-- **Main sheet** (scored): white paper, 227.2 mm square, centred on the origin, edges parallel to x and y. Its
-  surface is at z = 0.3 mm. A printed square mark sits in each corner (for the scanner); keep
-  clear of them.
-- **Target picture** `/app/task/target.png`: 1024 × 1024 px covering the whole main sheet (0.2219 mm per px); image
-  top = the far edge, image left = the robot's left. Pixel (u, v) has its centre at x = (u + 0.5) × 0.22186 − 113.59,
-  y = 113.59 − (v + 0.5) × 0.22186. The character fills a 96 mm square in the middle of the sheet; its strokes are
-  3 to 9 mm wide. Its licence: `/app/task/NOTICE-exemplar.md`.
-- **Practice sheet** (not scored): 99.4 mm (x) × 227.2 mm (y), 22 mm to the right of the main sheet.
-- **Ink dish**: round, 40 mm across inside, centred at (−150, 0). The ink surface is
-  8 mm above the paper; the rim is at most 12 mm above it. The brush loads ink when
-  its tip is inside the dish and below the ink surface.
-- **Brush**: free tuft 30 mm long, clean at the start (dry, or damp with water). `tcp_pose` in the
-  state and the `/kinematics` link `brush_tip` are the tip of the unbent tuft, brush pointing down.
-- **Brush model** (the simulation's, which this brush is calibrated to): with the tip pressed p mm below the paper
-  surface, the mark is about 1.187 × p − 0.3 mm wide (4 mm → 4.4 mm, 8 mm → 9.2 mm, 10 mm → 11.6 mm), and no wider
-  beyond p = 15 mm (about 17.5 mm). A real brush differs a little; the practice sheet is there to check it.
-- **Press limit**: the tip may not go more than 16 mm below the paper surface (the handle reaches the paper at about
-  30 mm). A row that goes deeper is refused like a row outside the safe area (`stopped`). The arm's flange must also
-  stay at least 140 mm above the board top, so keep the brush near vertical when it is low.
-- **Long strokes**: one `/submit` runs at most 10 s of motion. A stroke that takes longer needs several calls in a
-  row; between them the robot holds the brush still on the paper, where the ink keeps spreading. Plan the whole
-  stroke first and send its calls one right after the other.
-- The 8th value of each action row (gripper) is not executed: the gripper stays closed on the brush.
-
-## Success
+## Goal
 After the episode the main sheet is dried and scanned, and the scan is compared with the target picture. The ink may
 be shifted as a whole by up to 5 mm in x and y to fit best (no rotation). Then all of these must hold:
 
@@ -61,56 +31,104 @@ be shifted as a whole by up to 5 mm in x and y to fit best (no rotation). Then a
     of the total path; zigzag or outline-following fills;
   - the handle touches the paper, a protective stop, or the ink dish knocked over.
 
-Stroke order is not judged. The judges decide from the scan, the recordings and the robot's record after the episode.
-During the episode there is no success signal.
+Stroke order is not judged.
 
-## Rules
-- **Episode end**: you call `/finish`, 72000 steps are used, the time limit is reached, or your motion triggers a
-  protective stop. The scene at that moment is judged.
-- **Steps**: one step is one control period (0.05 s) of motion or watching. A single look (`seconds = 0`) is free.
-- **Real time**: the robot holds its last target between your calls; the clock keeps running while you think.
-- **What you get**: the cameras and the robot's own state. No object poses, no success signal.
-- **Reset**: none; a dropped or knocked-over object stays where it is.
-- **Safety**: targets are clipped to the joint limits; a row faster than a joint's speed limit or outside the safe area is
-  refused. A collision that triggers the protective stop ends the episode as a failure.
-- **Output**: save your final program as `/app/output/gen.py`. Nothing else is handed in.
+When you are done, send `/finish` to end the episode and get it graded. Everything else is judged on the state at that
+point.
 
-## Robot API
-The robot service is at `$ROBOT_URL`: HTTP, JSON in and out, images as base64 JPEG.
+Rules:
+- **No cheating.** Do not search for, download or use any existing solution (published or reference solutions, the
+  benchmark's demonstrations, trained policies); trials are reviewed.
+- One episode, no reset: what you knock over or drop stays where it is.
+- You get only the cameras and the robot's own sensor readings: no object poses, no success signal.
+- Safety: targets outside the joint limits are clipped; a row faster than a joint's speed limit or outside the safe area
+  is not run, nor any row after it. A collision that triggers the robot's protective stop ends the episode as a failure.
 
-| Endpoint | Request | Response |
-|---|---|---|
-| `GET /spec` | — | this robot's description (`## This robot`) as JSON |
-| `POST /observe` | `cameras`, `seconds`, `fps` | `frames` [{`t`, `step`, `state`, `images`, `camera_poses`}], `state` |
-| `POST /submit` | `actions` (T × 8), `dt`, `cameras`, `fps` | `executed_rows`, `clipped`, `stopped`, `frames`, `state` |
-| `POST /finish` | `{}` | ends the episode |
-| `POST /kinematics` | `{"fk": q}` or `{"ik": {"link", "pose", "seed"}}` | link poses, or `ok`, `q` (links: `brush_tip`) |
+## Robot Interface
+Directions: right = world +x (the robot's right); far = +y, away from the robot; z = 0 at the board top. Lengths in mm.
+- **Main sheet** (scored): white paper, 227.2 mm square, centred on the origin, edges parallel to x and y. Its
+  surface is at z = 0.3 mm. A printed square mark sits in each corner (for the scanner); keep
+  clear of them.
+- **Target picture** `/app/task/target.png`: 1024 × 1024 px covering the whole main sheet (0.2219 mm per px); image
+  top = the far edge, image left = the robot's left. Pixel (u, v) has its centre at x = (u + 0.5) × 0.22186 − 113.59,
+  y = 113.59 − (v + 0.5) × 0.22186. The character fills a 96 mm square in the middle of the sheet; its strokes are
+  3 to 9 mm wide. Its licence: `/app/task/NOTICE-exemplar.md`.
+- **Practice sheet** (not scored): 99.4 mm (x) × 227.2 mm (y), 22 mm to the right of the main sheet.
+- **Ink dish**: round, 40 mm across inside, centred at (−150, 0). The ink surface is
+  8 mm above the paper; the rim is at most 12 mm above it. The brush loads ink when
+  its tip is inside the dish and below the ink surface.
+- **Brush**: free tuft 30 mm long, clean at the start (dry, or damp with water). `tcp_pose` in the
+  state and the `/kinematics` link `brush_tip` are the tip of the unbent tuft, brush pointing down.
+- **Brush model** (the simulation's, which this brush is calibrated to): with the tip pressed p mm below the paper
+  surface, the mark is about 1.187 × p − 0.3 mm wide (4 mm → 4.4 mm, 8 mm → 9.2 mm, 10 mm → 11.6 mm), and no wider
+  beyond p = 15 mm (about 17.5 mm). A real brush differs a little; the practice sheet is there to check it.
+- **Press limit**: the tip may not go more than 16 mm below the paper surface (the handle reaches the paper at about
+  30 mm). A row that goes deeper is refused like a row outside the safe area (`meta.stopped`). The arm's flange must also
+  stay at least 140 mm above the board top, so keep the brush near vertical when it is low.
+- **Long strokes**: one `/submit` runs at most 10 s of motion. A stroke that takes longer needs several calls in a
+  row; between them the robot holds the brush still on the paper, where the ink keeps spreading. Plan the whole
+  stroke first and send its calls one right after the other.
+- The 8th value of each action row (gripper) is not executed: the gripper stays closed on the brush.
 
-- **`/observe`**: `seconds = 0` returns one frame now; `seconds > 0` holds the robot and records (20 steps per second).
-- **`/submit`**: rows are absolute joint targets, `dt` apart (a multiple of 0.05 s; at most 10 s per call).
-  The service interpolates from the current target at 20 Hz and returns when the motion is done.
-  - Values outside the limits are clipped and listed in `clipped`.
-  - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `stopped` says why.
-- **Every successful response** except `/spec` has `episode`: `steps_used`, `steps_left`, `time_left_s`, `done`, `reason`.
-- **Errors**: 400 malformed request (nothing ran; see `error`), 409 episode over, 503 scene not ready yet (retry).
-- **Images**: at most 600 per call (cameras × frames).
+The robot is real hardware, run as a service you reach through its client or its MCP tools: one live episode.
 
-Python client `/opt/tools/rw_client.py`:
+`POST /finish` (client `r.finish()`, MCP tool `finish`): ends the episode; the scene as it is at that moment is judged.
 
+### Client
+`/opt/tools/rw_client.py` (protocol `eai-standard/3.0`):
 ```python
 from rw_client import Robot
-r = Robot()                                 # connects to $ROBOT_URL
-spec = r.spec()
-obs = r.observe(["canvas_cam"], seconds=0)  # obs["frames"][-1]["images"]["canvas_cam"]: (H, W, 3) uint8
-res = r.submit(A, dt=0.05)                  # A: (T, 8) joint targets
-r.finish()                                  # done: the scene now is judged
-r.fk(q); r.ik(link, pose, seed)             # pose: x, y, z, qw, qx, qy, qz
+r = Robot()                                   # connects to $ROBOT_URL; waits until the service answers
+spec = r.spec()                               # action types and limits, cameras, proprio layout, budgets
+obs = r.get_obs(["canvas_cam"])               # the frame of now: obs.last["canvas_cam"] -> uint8 (1024, 1024, 3)
+obs.meta["proprio"]["now"]                    # the robot's state now (columns: spec["proprio_layout"])
+obs = r.get_obs(last_s=1.0)                   # the frames recorded over the last 1 s (reading moves nothing)
+res = r.submit("joint_position", A, dt=0.05)  # A: (T, 8) joint targets; returns when the motion is done
+res.meta["clipped"], res.stopped, res.meta["steps_left"], res.frames
+res = r.hold(2.0)                             # 2 s pass with the robot holding its last target
+r.finish()                                    # done: the state now is judged
+r.fk(q); r.ik({link: pose}, seed=q)           # pose: x, y, z, qw, qx, qy, qz
 ```
 
-## This robot
-`franka-fer-brush`, controlled at 20 Hz.
+### MCP tools
+- The same service is also an MCP server, `efe-robot` (in your tool list), with one tool per endpoint: `spec`,
+  `observe`, `submit`, `finish`, `kinematics`. A tool takes its endpoint's request fields (any other field in `fields`)
+  and returns the service's reply `meta` unchanged; images and arrays are written as files under `/app/obs/` (`.png`,
+  `.npy`) and the result lists them. Long action chunks can be passed as a file (`actions_file`).
+- `observe` returns at once: the frame of now, or the frames of the last `last_s` seconds; nothing moves. `submit`
+  answers when its rows have run; a `submit` with `interpolate` "hold", `seconds` and no rows lets time pass with the
+  robot holding still.
+- A call still running after 45 s returns `pending` with an `operation` id; `observe(operation=id)` collects its reply.
+- The client and the tools drive the same robot in the same episode; use either, or both.
 
-**Joints** (the action vector, in this order; rad; gripper 0 = closed .. 1 = open, not executed: the gripper stays closed on the brush adapter):
+### Endpoints
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /spec` | — | this robot's description as JSON |
+| `GET /status` | — | the episode's counters, no images |
+| `POST /observe` | `cameras`, `last_s`, `video_fps` | `meta`, `frames` |
+| `POST /submit` | `type`, `actions` (T × 8), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
+| `POST /finish` | `{}` | ends the episode |
+| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `brush_tip`) |
+
+- **HTTP, JSON** in and out at `$ROBOT_URL`; images are base64 JPEG (the client decodes them). A frame has `frame_step`,
+  `frame_time_s`, `proprio` and per camera `images` and `extrinsic_cv` (world → camera, OpenCV axes).
+- **`/observe`** only reads: the frame of now, or with `last_s` > 0 also the frames the recorder kept of the last
+  `last_s` seconds (at most 3 s, 5 per second). Nothing moves and no step is used.
+- **`/submit`**: rows are absolute joint targets, `dt` apart (a multiple of 0.05 s; at most 10 s per call), streamed at
+  20 Hz from the target in force, `linear` (default) or `hold` between rows. It returns when the motion is done. Between
+  calls the robot holds its last target while real time passes. A hold chunk lets `seconds` pass with the target held.
+  - Values outside the limits are clipped and listed in `meta.clipped`.
+  - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `meta.stopped` says why.
+- **`meta`** in every answer: `calls`, `control_steps`, `steps_left`, `time_s`, `time_left_s`, `done`, `reason`,
+  `proprio` (`layout`, `now`), `cameras` (per camera `intrinsic_cv`, `extrinsic_cv`, `cam2world_gl`).
+- **Errors**: 400 a malformed request (nothing ran; see `error`), 404 an endpoint this robot does not serve, 409 the
+  episode is over, 503 the scene is not ready yet (the client waits and retries).
+- **Images**: at most 600 per call (cameras × frames).
+
+### Actions
+`joint_position` (8): `franka-fer-brush`'s joints in this order; rad; gripper 0 = closed .. 1 = open, not executed: the
+gripper stays closed on the brush adapter; controlled at 20 Hz.
 
 | # | Name | Min | Max | Max speed /s |
 |---|---|---|---|---|
@@ -123,7 +141,9 @@ r.fk(q); r.ik(link, pose, seed)             # pose: x, y, z, qw, qx, qy, qz
 | 6 | `panda_joint7` | -2.9 | 2.9 | 2.61 |
 | 7 | `gripper` | 0 | 1 | 1 |
 
-**State** (`state`, 29 values; names in `spec["state"]["names"]`):
+### Observations
+**State** (`meta.proprio.now` and each frame's `proprio`, 29 values; names in
+`spec["proprio_layout"]`):
 
 | Group | Columns | Unit |
 |---|---|---|
@@ -136,21 +156,25 @@ r.fk(q); r.ik(link, pose, seed)             # pose: x, y, z, qw, qx, qy, qz
 
 | Name | Image | Mount |
 |---|---|---|
-| `canvas_cam` | 1024 × 1024 RGB | fixed; pose `world_to_camera` in /spec |
-| `practice_cam` | 512 × 1024 RGB | fixed; pose `world_to_camera` in /spec |
-| `scene_cam` | 640 × 480 RGB | fixed; pose `world_to_camera` in /spec |
-| `side_cam` | 640 × 360 RGB | fixed; pose `world_to_camera` in /spec |
+| `canvas_cam` | 1024 × 1024 RGB | fixed; its `extrinsic_cv` is in /spec |
+| `practice_cam` | 512 × 1024 RGB | fixed; its `extrinsic_cv` is in /spec |
+| `scene_cam` | 640 × 480 RGB | fixed; its `extrinsic_cv` is in /spec |
+| `side_cam` | 640 × 360 RGB | fixed; its `extrinsic_cv` is in /spec |
 
-**World frame**: x to the robot's right, y forward (away from the robot), z up; origin at the centre of the main sheet's place on the writing board, z = 0 at the board top; robot base at (0, -0.515, -0.02), facing +y; length in m, angle in rad; quaternions wxyz.
+**World frame**: x to the robot's right, y forward (away from the robot), z up; origin at the centre of the main sheet's
+place on the writing board, z = 0 at the board top; robot base at (0, -0.515, -0.02), facing +y; length in m, angle in
+rad; quaternions wxyz.
 
-## External material
-You may install packages (pip, apt). Solve the task yourself: do not search for or download a ready-made solution. This
-is an honour rule; trials are reviewed. The network reaches your model's API, the package registries and the robot only.
-
-## Resources
-Your container: 2 CPUs, 8 GiB of memory, no GPU.
-
-## Time limit
-You have 3600 seconds, counted from the start of your session. When it is up you are stopped without warning and
-the scene is judged as it stands. `episode.time_left_s` counts from your first request to the robot, so it can show a
-little more time than you really have.
+## Limits
+- Time: 3600 s of wall-clock time from the start of your session. Everything counts, including waiting for the service.
+  At the end you are stopped without warning and the episode is graded as it stands. The `time_left_s` in the service's
+  replies starts only at your first request, so it can show a little more time than you have. A call into a long-running
+  process can block for its whole wait time. Use short waits or one-shot scripts.
+- Tokens: no separate limit.
+- Network: your model's API, the package registries (PyPI, Debian archives) and the robot service only. You may install
+  packages and read anything in your container.
+- Resources: 2 CPUs, 8 GiB memory, 10 GiB disk, no GPU; the robot runs on its own computer and does not count. Going
+  over a cap can get a process killed (the CPU cap only slows you down).
+- Resets: none. You get one episode.
+- Steps: at most 72000 control steps in all (one step = 0.05 s of motion or holding), then the episode ends.
+- Finish: if you never send `/finish`, the episode is graded when the step limit is reached or your session ends.

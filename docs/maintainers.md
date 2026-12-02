@@ -25,7 +25,7 @@ python3 scripts/run_trial.py tasks/<benchmark>/<task> <robot PC address> codex o
 
 It finds the operator's trial and checks that it runs this task; builds the task from the robot's `/spec` into
 `runs/<trial id>/task` (the AI's prompt, the robot PC in Harbor's network allowlist); waits for "Reset done"; runs the
-AI with Harbor; ends the trial if the AI stops without `/finish`; and collects the trial folder into
+AI with Harbor; ends the trial if the AI's session ends without `/finish` (reason `session_end`); and collects the trial folder into
 `runs/<trial id>/trial`, with a row in `runs/trial_sheet.csv`.
 
 - `oracle` instead of an agent and model: the dry run with the scripted test agent.
@@ -60,8 +60,13 @@ A MuJoCo stand-in for a robot PC, to run the whole pipeline without a robot: [te
 ## Tasks and checks
 
 - A task's `SOP.md` and `instruction.md` are generated from its `template/` and `sites/reference.md`. After editing
-  them: `python3 scripts/make_task.py <task> --spec <reference /spec> --in-place`; `scripts/check_repo.sh` names each
-  task's reference `/spec`. The task format: [protocol/task_template.md](protocol/task_template.md).
-- Before merging a change to the service, the tools or a task, run `scripts/check_repo.sh`: every task's generated
-  files are fresh, and `service.py --check` passes with the fake robot. For the whole pipeline: `testbed/run_pipeline.sh`.
+  them: `python3 scripts/make_task.py <task> --spec <reference /spec> --in-place`; the reference `/spec` is the task's
+  `sites/reference_spec.json`, else `testbed/spec.json`. The task format and the check of each rule:
+  [protocol/tasks.md](protocol/tasks.md).
+- Before merging a change to the service, the tools or a task, run `scripts/check_repo.sh`: one protocol id
+  (`eai-standard/3.0`), `/spec.timing.deviations` as robot_api.md section 6 lists them, every task's structure
+  (`scripts/check_tasks.py`), every task's generated files fresh, `service.py --check` passing with the fake robot
+  for every task (it serves the task's cameras), `robot_service/test_end_paths.py`: every end of an episode and
+  `/reset` with its 503 window, with the fake robot, and `agent_side/test_mcp.py`: every MCP tool against it. For the
+  whole pipeline: `testbed/run_pipeline.sh`.
 - Labs edit `robot_service/my_robot.py` in place: once they have started, change it only with care.

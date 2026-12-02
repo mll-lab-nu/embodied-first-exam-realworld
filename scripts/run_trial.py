@@ -8,7 +8,7 @@
   1. finds the trial the operator started on the robot PC, and checks that it runs TASK;
   2. builds the task from the robot's /spec (scripts/make_task.py): runs/<trial id>/task;
   3. waits for the operator's Reset done, then runs the AI with Harbor: runs/<trial id>/jobs;
-  4. if the AI's session ends without /finish, ends the trial ("agent_stopped");
+  4. if the AI's session ends without /finish, ends the trial (reason "session_end");
   5. collects the trial folder from the robot PC, runs/<trial id>/trial, and adds a row to runs/trial_sheet.csv.
 
 Environment:
@@ -67,7 +67,7 @@ def main():
                  "Has the operator started the trial (service.py --task ... --trial ...)? Is the token right?")
     if cfg["task"] != name:
         sys.exit(f"the robot PC runs task {cfg['task']}, not {name}")
-    if st["episode"]["done"]:
+    if st["status"]["done"]:
         sys.exit(f"trial {cfg['trial']} is already over: the operator starts the next one with a new trial id")
     trial = cfg["trial"]; runs = os.path.abspath(os.environ.get("RW_RUNS", "runs")); W = os.path.join(runs, trial)
     if os.path.exists(W):
@@ -112,9 +112,9 @@ def main():
 
         # 4. the AI's session is over
         try:
-            if not con.json("/api/state")["episode"]["done"]:
-                con.button("agent_stopped", "the AI's session ended without /finish (run_trial.py)")
-                print("[trial] the AI stopped without /finish: trial ended (agent_stopped)", flush=True)
+            if not con.json("/api/state")["status"]["done"]:
+                con.button("session_end", "the AI's session ended without /finish (run_trial.py)")
+                print("[trial] the AI stopped without /finish: trial ended (session_end)", flush=True)
             # 5. the trial folder: the latest copy (an operator's Fail or Void after the end included)
             for _ in range(180):
                 if con.json("/api/state")["complete"]:

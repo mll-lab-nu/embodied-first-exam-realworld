@@ -3,8 +3,8 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 
 [task]
 name = "embodied-first-exam-realworld/robopaint-enso-taido-real"
-description = "REAL ROBOT (efe-robot/1): RoboPaint one-stroke Zen brush circle (ensō, after Taidō Sōtō) in a single brush contact, on one Franka arm holding a Chinese brush. The AI talks to the robot service on the robot PC directly; the main sheet is scanned and scored, two blind judges check the stroke."
-keywords = ["robotics", "robopaint", "real-robot", "calligraphy", "enso", "brush", "franka", "standard-mode"]
+description = "REAL ROBOT: RoboPaint one-stroke Zen brush circle (ensō, after Taidō Sōtō) in a single brush contact, on one Franka arm holding a Chinese brush. The AI talks to the robot service on the robot PC directly; the main sheet is scanned and scored, two blind judges check the stroke."
+keywords = ["robotics", "robopaint", "real-robot", "calligraphy", "enso", "brush", "franka"]
 
 [metadata]
 task_type = "trajectory"
@@ -12,8 +12,9 @@ simulator = "none"
 robot = "franka-fer-brush"
 family = "robopaint_enso_taido"
 dynamics = "static"
-protocol = "efe-robot/1"
-# sim_twin: none released (the ensō was solved in the RoboPaint simulation but is not a published task; README.md)
+protocol = "eai-standard/3.0"
+end_judgement = "history"   # strokes and path rules count as they happen; the ink on the main sheet as the episode leaves it (SOP section 4)
+# sim_twin: none released (the ensō was solved in the RoboPaint simulation but is not a published task)
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 target_picture = "environment/target.png"   # copied into the AI container as /app/task/target.png
 
@@ -40,3 +41,10 @@ build_timeout_sec = 900.0
 cpus = 2
 memory_mb = 8192
 storage_mb = 10240
+
+# The robot's MCP tools (docs/protocol/robot_api.md "MCP tools"): Harbor starts this server for the agent.
+[[environment.mcp_servers]]
+name = "efe-robot"
+transport = "stdio"
+command = "python3"
+args = ["/opt/tools/efe_mcp/server.py"]

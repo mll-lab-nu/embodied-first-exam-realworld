@@ -1,9 +1,15 @@
 """A fake robot without hardware: the working example of a driver, laid out like my_robot.py.
 
 Two arms of 6 joints and a gripper, with the cameras of the RoboDojo tasks. Each joint moves toward its target at its
-speed limit, the hands' poses come from a toy model, and the cameras return plain images. Try it:
+speed limit, the hands' poses come from a toy model (fk() and ik() too), and the cameras return plain images. Try it:
 
     python3 robot_service/service.py --driver fake --check --task tasks/robodojo/robodojo-cover-blocks-real
+
+Its constructor's arguments (--driver-args JSON): `hz`, the control rate (default 25), and `cameras`, the names of the
+cameras the AI sees (default the RoboDojo ones), to serve another task's cameras: a name with "left_wrist" or
+"right_wrist" in it is on that hand, any other is fixed, e.g.
+
+    --driver-args '{"cameras": ["cam_top", "cam_left_wrist", "cam_right_wrist"]}'
 """
 import threading, time
 import numpy as np
@@ -27,8 +33,8 @@ def look_down(x, y, z, pitch_deg):
 
 
 class FakeArm(Driver):
-    def __init__(self, hz=25):
-        self.hz, self.lock = hz, threading.Lock()
+    def __init__(self, hz=25, cameras=("cam_head", "cam_left_wrist", "cam_right_wrist")):
+        self.hz, self.lock, self.cameras = hz, threading.Lock(), list(cameras)
         self.q = np.array(HOME); self.target = self.q.copy(); self.alive = time.monotonic()
         threading.Thread(target=self._controller, daemon=True).start()
 
@@ -52,14 +58,15 @@ class FakeArm(Driver):
             "joints": [{"name": n, "lo": lo, "hi": hi, "vmax": v} for n, lo, hi, v in zip(JOINTS, LO, HI, VMAX)],
             "action_units": "rad; grippers 0 = closed .. 1 = open",
             "home": HOME,
-            "cameras": {"cam_head": {"resolution": [640, 480], "intrinsic_cv": K,
-                                     "mount": {"type": "static", "extrinsic_cv": look_down(0, -0.41, 0.543, 30)}},
-                        "cam_left_wrist": wrist("left"), "cam_right_wrist": wrist("right")},
+            "cameras": {c: wrist("left") if "left_wrist" in c else wrist("right") if "right_wrist" in c else
+                        {"resolution": [640, 480], "intrinsic_cv": K,
+                         "mount": {"type": "static", "extrinsic_cv": look_down(0, -0.41, 0.543, 30)}} for c in self.cameras},
             "witness_cameras": list(WITNESS),
             "proprio": {"names": JOINTS + tcp, "groups": {"joint_pos": [0, 14, "rad; grippers 0 = closed .. 1 = open"],
                                                           "tcp_pose": [14, 14, "m + quaternion wxyz, world frame"]}},
             "world": {"frame": "origin on the table top; x right (from the left arm to the right arm), "
                                "y forward (away from the arms), z up", "units": {"length": "m"}, "quaternion_order": "wxyz"},
+            "kinematics_links": ["left_link6", "right_link6"],
             "watchdog_s": 0.5,
         }
 
@@ -89,6 +96,17 @@ class FakeArm(Driver):
         with self.lock:
             q = self.q.tolist()
         return self._pose(link, q)
+
+    def fk(self, q):
+        q = list(map(float, q))
+        return {link: self._pose(link, q) for link in ("left_link6", "right_link6")}
+
+    def ik(self, link, pose, seed):
+        """The toy model inverted: joints 1, 2, 3 of that arm from the position (the orientation is always down)."""
+        side = link.split("_")[0]; i = 0 if side == "left" else 7
+        q = np.array(seed, float)
+        q[i:i + 3] = [(pose[0] - (-0.3 if side == "left" else 0.3)) / 0.1, (pose[1] + 0.1) / 0.1, (pose[2] - 0.2) / 0.1]
+        return q.tolist() if np.all(q >= np.array(LO) - 1e-9) and np.all(q <= np.array(HI) + 1e-9) else None
 
     @staticmethod
     def _pose(link, q):
