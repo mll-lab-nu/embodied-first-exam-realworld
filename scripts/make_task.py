@@ -12,7 +12,8 @@ task's author after editing a template or the values.
                                                               robot's /spec, the robot PC in the allowlist, /spec
                                                               recorded; --test-agent adds the scripted test agent as
                                                               solution/ (harbor run -a oracle: a dry run without a model)
-  make_task.py TASK --spec SPEC --in-place | --check          the task folder's own SOP.md and instruction.md, from a
+  make_task.py TASK --spec SPEC --in-place | --check          the task folder's own SOP.md, instruction.md and MCP
+                                                              tool list (environment/efe_mcp/manifest.json), from a
                                                               reference /spec (the task's sites/reference_spec.json,
                                                               else testbed/spec.json)
 
@@ -139,10 +140,14 @@ AGENT_END = {   # [metadata] end_judgement -> the paragraph that follows the Goa
     "history": ("When you are done, send `/finish` to end the episode and get it graded. Everything else is judged on "
                 "the state at that point."),
 }
-MODE_LINE = "The robot is real hardware, run as a service you reach only through its client: one live episode."
+MODE_LINE = ("The robot is real hardware, run as a service you reach through its client or its MCP tools: one live "
+             "episode.")
 MODE_LINE_RESETS = MODE_LINE.replace(": one live episode.", ".")
 # Not 3.0's "it is graded right away": the judges score the recordings later; the scene at /finish is what counts.
-ROBOT_FINISH = "`POST /finish` (client `r.finish()`): ends the episode; the scene as it is at that moment is judged."
+ROBOT_FINISH = ("`POST /finish` (client `r.finish()`, MCP tool `finish`): ends the episode; the scene as it is at that "
+                "moment is judged.")
+MCP_HEADING = "### MCP tools"      # after ### Client: the MCP server efe-robot (agent_side/efe_mcp/server.py)
+MCP_MANIFEST = "environment/efe_mcp/manifest.json"   # its tools, from the /spec (mcp_manifest)
 LIMITS = ("Time", "Tokens", "Network", "Resources", "Resets", "Steps", "Finish")   # the Limits lines, in this order
 LIMITS_FINISH = ("if you never send `/finish`, the episode is graded when the step limit is reached or your session ends.",
                  "if you never send `/finish`, the last episode is graded when the step limit or the time limit is "
@@ -217,6 +222,18 @@ def world(w):
     return "; ".join(x for x in (w.get("frame"), u, w.get("quaternion_order") and f"quaternions {w['quaternion_order']}") if x) + "."
 
 
+def mcp_tools(s):
+    """The efe-robot tools of a robot with this /spec: one per agent-facing endpoint (robot_api.md)."""
+    return ["spec", "observe", "submit", "finish"] + (["kinematics"] if s.get("kinematics") else []) + \
+        (["reset"] if s["budget"]["reset"] else [])
+
+
+def mcp_manifest(task, s):
+    """environment/efe_mcp/manifest.json: the tool list the MCP server answers before it contacts the robot."""
+    return json.dumps({"manifest": "efe-mcp-manifest/1", "kind": "rw", "task": os.path.basename(os.path.abspath(task)),
+                       "protocol": PROTOCOL, "tools": mcp_tools(s)}, indent=1) + "\n"
+
+
 def interface_section(body, s):
     """The template's scene text, then the mode line, the Finish line, ### Client, ### Endpoints, ### Actions and
     ### Observations, from the robot's /spec."""
@@ -287,6 +304,18 @@ def interface_section(body, s):
         where = ("fixed; its `extrinsic_cv` is in /spec" if m["type"] == "static" else
                  f"on `{m['parent_link']}`; its pose comes with every frame (`extrinsic_cv`)")
         cams.append(f"| `{c}` | {cw} × {ch} RGB | {where} |")
+    tools = ", ".join(f"`{t}`" for t in mcp_tools(s))
+    mcp = [f"The same service is also an MCP server, `efe-robot` (in your tool list), with one tool per endpoint: {tools}. "
+           "A tool takes its endpoint's request fields (any other field in `fields`) and returns the service's reply "
+           "`meta` unchanged; images and arrays are written as files under `/app/obs/` (`.png`, `.npy`) and the result "
+           "lists them. Long action chunks can be passed as a file (`actions_file`).",
+           "`observe` returns at once: the frame of now, or the frames of the last `last_s` seconds; nothing moves. "
+           "`submit` answers when its rows have run; a `submit` with `interpolate` \"hold\", `seconds` and no rows lets "
+           "time pass with the robot holding still.",
+           "A call still running after 45 s returns `pending` with an `operation` id; `observe(operation=id)` collects "
+           "its reply.",
+           "The client and the tools drive the same robot in the same episode; use either, or both."]
+    mcp = "\n".join(wrap(b, "- ") for b in mcp)
     head = (body.strip("\n") + "\n\n") if body.strip() else ""
     return f"""## Robot Interface
 {head}{wrap(MODE_LINE_RESETS if n else MODE_LINE, rest="")}
@@ -299,6 +328,9 @@ def interface_section(body, s):
 from rw_client import Robot
 {chr(10).join(py)}
 ```
+
+{MCP_HEADING}
+{mcp}
 
 ### Endpoints
 | Endpoint | Request | Response |
@@ -339,13 +371,14 @@ def limits_section(s, toml):
         "Time": (f"{timeout:g} s of wall-clock time from the start of your session. Everything counts, including "
                  "waiting for the service. At the end you are stopped without warning and the episode is graded as it "
                  "stands. The `time_left_s` in the service's replies starts only at your first request, so it can show "
-                 "a little more time than you have."),
+                 "a little more time than you have. A call into a long-running process can block for its whole wait "
+                 "time. Use short waits or one-shot scripts."),
         "Tokens": "no separate limit.",
         "Network": ("your model's API, the package registries (PyPI, Debian archives) and the robot service only. You "
                     "may install packages and read anything in your container."),
         "Resources": (f"{env['cpus']} CPUs, {round(env['memory_mb'] / 1024)} GiB memory, "
                       f"{round(env.get('storage_mb', 0) / 1024)} GiB disk, no GPU; the robot runs on its own computer "
-                      "and does not count."),
+                      "and does not count. Going over a cap can get a process killed (the CPU cap only slows you down)."),
         "Resets": ("none. You get one episode." if not n else
                    f"up to {n} (`POST /reset`, client `r.reset()`). Only the last episode is judged."),
         "Steps": (f"at most {steps} control steps in all{', resets included' if n else ''} (one step = "
@@ -432,12 +465,15 @@ def main():
     spec = json.loads(spec_raw)
     if a.spec:                                   # an example /spec file: apply this task's service.json, as the service would
         spec = with_task_settings(spec, json.load(open(os.path.join(a.task, "service.json"))))
-    files = {"instruction.md": instruction(a.task, site, spec), "SOP.md": sop(a.task, site, a.site)}
+    files = {"instruction.md": instruction(a.task, site, spec), "SOP.md": sop(a.task, site, a.site),
+             MCP_MANIFEST: mcp_manifest(a.task, spec)}
     if a.check:
-        stale = [f for f, t in files.items() if open(os.path.join(a.task, f)).read() != t]
+        stale = [f for f, t in files.items() if not os.path.isfile(os.path.join(a.task, f))
+                 or open(os.path.join(a.task, f)).read() != t]
         sys.exit(f"stale, rerun with --in-place: {', '.join(stale)}" if stale else 0)
     if a.in_place:
         for f, t in files.items():
+            os.makedirs(os.path.dirname(os.path.join(a.task, f)), exist_ok=True)
             open(os.path.join(a.task, f), "w").write(t)
         return print(f"wrote {', '.join(files)} in {a.task}")
     # a deployment: the task folder for one robot, ready for `harbor run -p`
@@ -447,6 +483,7 @@ def main():
     shutil.copytree(a.task, a.out, ignore=lambda d, names: [n for n in names if n in ("template", "sites", "site_schema.json", "judges",
                     "__pycache__") or (n == "README.md" and os.path.abspath(d) == top)])
     for f, t in files.items():
+        os.makedirs(os.path.dirname(os.path.join(a.out, f)), exist_ok=True)
         open(os.path.join(a.out, f), "w").write(t)
     os.makedirs(os.path.join(a.out, "deployment"))
     open(os.path.join(a.out, "deployment", "site.md"), "wb").write(site_raw)

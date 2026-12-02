@@ -268,14 +268,25 @@ and `command()` never wait for `images()`: the service calls the driver from sev
 ## 4. The AI's prompt
 
 `scripts/make_task.py` generates the AI's `instruction.md` from the task's template and values, the same for every lab,
-and this service's `/spec`, which fills in the robot interface (client, endpoints, joints, state, cameras) and the
-limits ([tasks.md](tasks.md#instructionmd)); `scripts/run_trial.py` does it for every trial. The AI container has
-`rw_client.py`, so a few lines of Python reach the robot; plain HTTP works too. Its address, `ROBOT_URL`, comes from
+and this service's `/spec`, which fills in the robot interface (client, MCP tools, endpoints, joints, state, cameras)
+and the limits ([tasks.md](tasks.md#instructionmd)); `scripts/run_trial.py` does it for every trial. The AI container
+has `rw_client.py`, so a few lines of Python reach the robot; plain HTTP and the MCP tools (below) work too. Its address, `ROBOT_URL`, comes from
 `RW_ROBOT_URL` on the machine that runs Harbor.
 
 The client follows eai-standard's: `Robot()`, `spec()`, `status()`, `wait_ready()`, `get_obs(cameras, last_s=0)`,
 `submit(action_type, actions, dt, interpolate)`, `hold(seconds)`, `finish()`, and where the task has them `reset()`,
 `fk()`, `ik()`, `say()`, `messages()`. `get_obs(seconds=...)` raises and names `hold`.
+
+### MCP tools
+
+The AI container also has the MCP server `efe-robot` (`agent_side/efe_mcp/server.py`, at `/opt/tools/efe_mcp/`; the
+task's `[[environment.mcp_servers]]` entry has Harbor start it for the agent), as in eai-standard's "MCP tools": one
+tool per agent-facing endpoint, `spec`, `observe`, `submit` (rows inline, from a file, or a hold chunk), `finish`, and
+where the `/spec` has them `kinematics` and `reset` (the task's `environment/efe_mcp/manifest.json`, generated from the
+`/spec`). A tool sends its endpoint's request through `rw_client.py` and returns the reply's `meta` unchanged; images
+and arrays go to files under `/app/obs/` (`.png`, `.npy`). A call still running after 45 s returns `pending` with an
+`operation` id, which `observe(operation=id)` collects. The client and the tools reach the same episode. `/status` and
+`/message` have no tool. `agent_side/test_mcp.py` tests it against the service with the fake robot.
 
 ## 5. Conformance test
 
@@ -299,5 +310,4 @@ The same differences, all of them, are in every `/spec` as `timing.deviations`.
 | The agent's clock starts at its first request | at its first request after "Reset done"; before it, motion calls get 503 | the operator sets the scene while the service is already up |
 | The service runs every row it is sent | a row over a speed limit or outside the safe area stops the chunk (`stopped`); a protective stop ends the episode (`fault`) | safety |
 | The service judges the live episode | two judges score the recordings afterwards; Harbor's reward is a placeholder (`pending_judges`) | no simulator to read the scene from |
-| The MCP server `efe-robot` | no MCP server: the client (`rw_client.py`) and plain HTTP only | the AI reaches a real robot only through its client, over the lab's network |
 | `ended_by` is `finish`, `step_limit`, `session_end`, `failed` (the task's failure rule) or `error` | also `time_limit` (reason `timeout`: the service's own clock reached `wall_clock_s`) and `void` (reason `void`: the operator's "Void", or a reset that could not be completed); `failed` is a protective stop (reason `fault`) or the operator's "Fail" (reason `operator_fail`) ([Episode end](#episode-end)) | a real trial has its own clock, an operator, and a controller that can stop the robot |

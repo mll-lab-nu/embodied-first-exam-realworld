@@ -49,9 +49,9 @@ Directions: left/right = world −x/+x; front = +y, away from the arms.
   loop farther out. At the crossing, the strand coming from END A lies on top.
 - Nothing else is on the table.
 
-The robot is real hardware, run as a service you reach only through its client.
+The robot is real hardware, run as a service you reach through its client or its MCP tools.
 
-`POST /finish` (client `r.finish()`): ends the episode; the scene as it is at that moment is judged.
+`POST /finish` (client `r.finish()`, MCP tool `finish`): ends the episode; the scene as it is at that moment is judged.
 
 ### Client
 `/opt/tools/rw_client.py` (protocol `eai-standard/3.0`):
@@ -69,6 +69,17 @@ r.finish()                                         # done: the state now is judg
 r.fk(q); r.ik({link: pose}, seed=q)                # pose: x, y, z, qw, qx, qy, qz
 r.reset()                                          # a new episode from the start state
 ```
+
+### MCP tools
+- The same service is also an MCP server, `efe-robot` (in your tool list), with one tool per endpoint: `spec`,
+  `observe`, `submit`, `finish`, `kinematics`, `reset`. A tool takes its endpoint's request fields (any other field in
+  `fields`) and returns the service's reply `meta` unchanged; images and arrays are written as files under `/app/obs/`
+  (`.png`, `.npy`) and the result lists them. Long action chunks can be passed as a file (`actions_file`).
+- `observe` returns at once: the frame of now, or the frames of the last `last_s` seconds; nothing moves. `submit`
+  answers when its rows have run; a `submit` with `interpolate` "hold", `seconds` and no rows lets time pass with the
+  robot holding still.
+- A call still running after 45 s returns `pending` with an `operation` id; `observe(operation=id)` collects its reply.
+- The client and the tools drive the same robot in the same episode; use either, or both.
 
 ### Endpoints
 | Endpoint | Request | Response |
@@ -142,11 +153,13 @@ top; length in m, angle in rad; quaternions wxyz.
 ## Limits
 - Time: 3600 s of wall-clock time from the start of your session. Everything counts, including waiting for the service.
   At the end you are stopped without warning and the episode is graded as it stands. The `time_left_s` in the service's
-  replies starts only at your first request, so it can show a little more time than you have.
+  replies starts only at your first request, so it can show a little more time than you have. A call into a long-running
+  process can block for its whole wait time. Use short waits or one-shot scripts.
 - Tokens: no separate limit.
 - Network: your model's API, the package registries (PyPI, Debian archives) and the robot service only. You may install
   packages and read anything in your container.
-- Resources: 2 CPUs, 8 GiB memory, 10 GiB disk, no GPU; the robot runs on its own computer and does not count.
+- Resources: 2 CPUs, 8 GiB memory, 10 GiB disk, no GPU; the robot runs on its own computer and does not count. Going
+  over a cap can get a process killed (the CPU cap only slows you down).
 - Resets: up to 2 (`POST /reset`, client `r.reset()`). Only the last episode is judged.
 - Steps: at most 16200 control steps in all, resets included (one step = 0.0333 s of motion or holding), then the whole
   trial ends, with no reset after it.

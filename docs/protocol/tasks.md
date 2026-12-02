@@ -24,7 +24,8 @@ The task and its values are the same for every lab: one SOP per task. Only the r
 - **Templates** read the values through placeholders such as `{{ blocks.spacing_mm / 10 }}`, Python expressions
   written by the task's author. Numbers are rounded to one decimal.
 
-After editing a template or the values, regenerate the task's `SOP.md` and `instruction.md`:
+After editing a template or the values, regenerate the task's `SOP.md`, `instruction.md` and MCP tool list
+(`environment/efe_mcp/manifest.json`):
 
 ```bash
 python3 scripts/make_task.py tasks/<benchmark>/<task> --spec <reference /spec> --in-place
@@ -49,9 +50,11 @@ tasks/<benchmark>/
     sites/reference_spec.json   optional: the reference /spec, when testbed/spec.json does not fit the robot
     site_schema.json        the values' definition
     environment/
-      Dockerfile            the AI's image: Python, the client pins, rw_client.py; no robot code
+      Dockerfile            the AI's image: Python, the client pins, rw_client.py, the MCP server; no robot code
       docker-compose.yaml   ROBOT_URL from RW_ROBOT_URL
       rw_client.py          a byte-identical copy of agent_side/rw_client.py
+      efe_mcp/server.py     the MCP server efe-robot: a byte-identical copy of agent_side/efe_mcp/server.py
+      efe_mcp/manifest.json its tools; generated from the /spec
       client-requirements.txt
     tests/
       Dockerfile            the verifier's image
@@ -94,6 +97,7 @@ tasks/<benchmark>/
 | `[agent] network_mode`, `allowed_hosts` | the AI's egress | `"allowlist"`: the model APIs, the package registries and `"<robot-pc-lan-address>"`, which `make_task.py --out` replaces with the robot PC's address |
 | `[verifier] environment_mode`, `network_mode`, `timeout_sec` | | `"separate"`, `"no-network"`, the task's choice |
 | `[[verifier.collect]]` | at the end of the AI's time | stops the AI's processes, so that no script keeps driving the robot |
+| `[[environment.mcp_servers]]` | the robot's MCP tools | one entry: `efe-robot`, `stdio`, `python3 /opt/tools/efe_mcp/server.py` |
 | `[environment] cpus`, `memory_mb`, `storage_mb`, `build_timeout_sec` | the AI container's caps | rendered into the instruction's Resources line |
 
 A task states each setting once. The mode is the directory suffix; the step limit, the reset budget and the cameras
@@ -130,7 +134,7 @@ line and then exactly these sections, in this order:
 |---|---|---|
 | `## Task` | the template | the request, in a sentence or a few |
 | `## Goal` | the template, then rendered words | the success condition, then the agent-end paragraph, then `Rules:` |
-| `## Robot Interface` | the template, then the robot's `/spec` | the scene, then the mode line, the Finish line, `### Client`, `### Endpoints`, `### Actions`, `### Observations` |
+| `## Robot Interface` | the template, then the robot's `/spec` | the scene, then the mode line, the Finish line, `### Client`, `### MCP tools`, `### Endpoints`, `### Actions`, `### Observations` |
 | `## Others` | the template | optional; anything the AI needs that fits no other section; left out when empty |
 | `## Limits` | rendered | Time, Tokens, Network, Resources, Resets, Steps, Finish |
 
@@ -148,20 +152,22 @@ line and then exactly these sections, in this order:
 
 **Robot Interface.**
 - The template's text first: the robot and its scene, the directions, the objects.
-- The mode line, its own paragraph: "The robot is real hardware, run as a service you reach only through its client:
-  one live episode." (with a reset budget, without ": one live episode").
-- The Finish line, its own paragraph: "`POST /finish` (client `r.finish()`): ends the episode; the scene as it is at
-  that moment is judged." It replaces Embodied First Exam's "it is graded right away", since the judges score the
-  recordings later.
-- Then, from `/spec`: `### Client` (the `rw_client` calls), `### Endpoints`, `### Actions` (the joints and their
-  limits), `### Observations` (state groups, cameras, the world frame). `###` sub-sections appear only here.
+- The mode line, its own paragraph: "The robot is real hardware, run as a service you reach through its client or
+  its MCP tools: one live episode." (with a reset budget, without ": one live episode").
+- The Finish line, its own paragraph: "`POST /finish` (client `r.finish()`, MCP tool `finish`): ends the episode; the
+  scene as it is at that moment is judged." It replaces Embodied First Exam's "it is graded right away", since the
+  judges score the recordings later.
+- Then, from `/spec`: `### Client` (the `rw_client` calls), `### MCP tools` (the `efe-robot` tools: one per endpoint
+  the robot serves), `### Endpoints`, `### Actions` (the joints and their limits), `### Observations` (state groups,
+  cameras, the world frame). `###` sub-sections appear only here.
 
 **Limits.** Rendered, one line each, in this order:
 - Time: `[agent] timeout_sec` and what it means: everything counts, at the end the AI is stopped without warning and
-  the episode is graded as it stands. It is the only place that states the limit as a duration.
+  the episode is graded as it stands; a call into a long-running process can block for its whole wait. It is the only
+  place that states the limit as a duration.
 - Tokens: no separate limit.
 - Network: the model's API, the package registries and the robot service.
-- Resources: the AI container's caps from `[environment]`.
+- Resources: the AI container's caps from `[environment]`, and that going over one can get a process killed.
 - Resets: "none. You get one episode." or the budget, and that only the last episode is judged.
 - Steps: "at most N control steps in all (one step = … s of motion or holding), then the episode ends." (with a
   reset budget: "…in all, resets included (…), then the whole trial ends, with no reset after it.").
@@ -275,11 +281,13 @@ line per failure, `FAIL <task>: [<rule>] ...`, and its rule names are those in b
 | One protocol id, `eai-standard/3.0`, in every tracked file | `scripts/check_repo.sh` (`git grep`), the task-structure check `[protocol]` |
 | The required files exist; `tests/test.sh` is executable; the name ends in `-real` and starts with the benchmark; no `results/`, `solution/` or misplaced reference `/spec` | the task-structure check `[layout]` |
 | `environment/rw_client.py` is byte-identical to `agent_side/rw_client.py` | the task-structure check `[client]` |
+| `environment/efe_mcp/server.py` is byte-identical to `agent_side/efe_mcp/server.py`; the Dockerfile copies it to `/opt/tools/efe_mcp/`; `task.toml` has the one `[[environment.mcp_servers]]` entry | the task-structure check `[mcp]` |
 | `task.toml`: the fields and values above; no copied settings | the task-structure check `[task.toml]` |
 | `service.json`: known keys only, the required ones; `name` is the directory; `time_limit_s` equals `[agent] timeout_sec`; `assistance` is `none` | the task-structure check `[service.json]`; the robot service refuses an unknown or missing key |
-| `instruction.md`: the sections in order; the agent-end paragraph of `end_judgement`; No cheating first; the mode line and the Finish line; `### Client`; sub-headings only in Robot Interface; the Limits lines in order, the Time and Finish lines; no `/tests/` | the task-structure check `[instruction]` |
+| `instruction.md`: the sections in order; the agent-end paragraph of `end_judgement`; No cheating first; the mode line and the Finish line; `### Client`, then `### MCP tools`; sub-headings only in Robot Interface; the Limits lines in order, the Time and Finish lines; no `/tests/` | the task-structure check `[instruction]` |
 | `template/task.md`: its sections in order; no rendered words; the same title | the task-structure check `[template]` |
-| `instruction.md` and `SOP.md` are what `make_task.py` renders from the templates, the values and the reference `/spec` | `scripts/make_task.py --check` |
+| `instruction.md`, `SOP.md` and `environment/efe_mcp/manifest.json` are what `make_task.py` renders from the templates, the values and the reference `/spec` | `scripts/make_task.py --check` |
+| The MCP server's tools work against the robot service (every tool, a pending call, the episode's end) | `agent_side/test_mcp.py` (with the fake robot, in `check_repo.sh`) |
 | `README.md`: the title, the key-table rows in order and the derived ones (Task ID, Mode, Instance, Time limit, Reference solution); the sections in order; `## Task` verbatim; the `main` caps row; no other task's name, no protocol version. A Benchmark row without a pinned upstream is a warning | the task-structure check `[readme]` |
 | `SOP.md` and `template/SOP.md`: the generated-file comment, the title, the sections in order | the task-structure check `[sop]` |
 | `sites/reference_spec.json` is an `eai-standard/3.0` `/spec` | the task-structure check `[refspec]` |

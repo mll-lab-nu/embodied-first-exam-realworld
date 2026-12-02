@@ -7,6 +7,7 @@ and controls the robot through an HTTP API to complete a task. The same tasks ru
 We provide the tasks, their SOPs and everything that runs the AI; a lab writes one file, its robot's driver. The
 interface is the robot service's HTTP API on the robot PC, `eai-standard/3.0`, the wire protocol of the simulated tasks:
 `/spec`, `/status`, `/observe`, `/submit`, `/finish` ([docs/protocol/robot_api.md](docs/protocol/robot_api.md)).
+The AI reaches it through its client or the same MCP tools as in simulation.
 
 ## How it works
 
@@ -76,7 +77,7 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 | `docs/protocol/` | [robot_api.md](docs/protocol/robot_api.md) the API; [sop.md](docs/protocol/sop.md) the procedure for every task (operator, judges); [tasks.md](docs/protocol/tasks.md) the task format and its checks; [trial_sheet.csv](docs/protocol/trial_sheet.csv) |
 | `robot_service/` | `my_robot.py` (the lab's driver, to fill in), `fake_driver.py` (a working example), `service.py` (API, safety checks, records, console; `--check`), `driver.py` (the contract), `selfcheck.py` and `conformance.py` (the checks), `test_end_paths.py` (the episode's ends and `/reset`, with the fake robot) |
 | `scripts/` | `run_trial.py` (one trial), `make_task.py` (a task's prompt and SOP), `check_tasks.py` (the task-structure check), `check_repo.sh` (the repository's checks) |
-| `agent_side/` | the AI container's side: `rw_client.py` (the AI's client), `hooks/` (operator messages in assisted trials), `test_agent.py` (the scripted test agent) |
+| `agent_side/` | the AI container's side: `rw_client.py` (the AI's client), `efe_mcp/server.py` (the robot's MCP tools, `efe-robot`), `test_mcp.py` (their test, with the fake robot), `hooks/` (operator messages in assisted trials), `test_agent.py` (the scripted test agent) |
 | `live_board/` | a live page of a running trial, on the AI computer |
 | [testbed/](testbed/README.md) | a MuJoCo stand-in for a robot PC, to test the whole pipeline |
 | `tasks/<benchmark>/<task>/` | one folder per task: `README.md` overview, `SOP.md` operator procedure, `instruction.md` the AI's prompt ([format](docs/protocol/tasks.md)) |

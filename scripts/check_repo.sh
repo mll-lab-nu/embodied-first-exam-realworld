@@ -7,7 +7,8 @@
 #   4. the robot service's self-check and conformance test pass with the fake robot, alone and for every task (the
 #      fake robot serves the task's cameras);
 #   5. every end of an episode, and /reset with its 503 window, with the fake robot (robot_service/test_end_paths.py),
-#      also with the service.json of every task that has a reset budget.
+#      also with the service.json of every task that has a reset budget;
+#   6. the MCP server efe-robot: every tool against the service with the fake robot (agent_side/test_mcp.py).
 # The whole pipeline with Harbor and the MuJoCo robot: testbed/run_pipeline.sh.
 set -u
 R=$(cd "$(dirname "$0")/.." && pwd); cd "$R"; fail=0
@@ -51,4 +52,7 @@ resets=$(for t in tasks/*/*/; do python3 -c 'import json, sys; sys.exit(0 if jso
 if python3 robot_service/test_end_paths.py --data "$DATA/end_paths" --task $resets > "$DATA/log" 2>&1; then
   echo "ok    $(tail -1 "$DATA/log" | cut -d';' -f1), with the /reset of: $(echo $resets | xargs -n1 basename | xargs)"
 else echo "FAIL  end paths"; grep -E "^(FAIL|[0-9]+/[0-9]+ checks)" "$DATA/log"; fail=1; fi
+echo "== the MCP server efe-robot with the fake robot (agent_side/test_mcp.py)"
+if python3 agent_side/test_mcp.py --data "$DATA/mcp" > "$DATA/log" 2>&1; then echo "ok    $(tail -1 "$DATA/log")"
+else echo "FAIL  MCP tools"; grep -E "^(FAIL|[0-9]+/[0-9]+ checks)" "$DATA/log"; fail=1; fi
 exit $fail

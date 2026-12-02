@@ -17,6 +17,7 @@ import make_task as M  # noqa: E402   (the fixed words of the instruction)
 REQUIRED_FILES = ("task.toml", "service.json", "instruction.md", "README.md", "SOP.md", "template/task.md",
                   "template/SOP.md", "sites/reference.md", "site_schema.json", "environment/Dockerfile",
                   "environment/docker-compose.yaml", "environment/rw_client.py", "environment/client-requirements.txt",
+                  "environment/efe_mcp/server.py", M.MCP_MANIFEST,
                   "tests/Dockerfile", "tests/test.sh", "files/README.md")
 FORBIDDEN_PATHS = ("results", "solution", "files/spec_reference.json")
 README_ROWS = ("Task ID", "Benchmark", "Robot", "Mode", "Instance", "Time limit", "Reference solution")
@@ -34,6 +35,8 @@ METADATA_PATHS = ("judging_tool", "target_picture")        # files of the task f
 METADATA_COPIED = ("mode", "reset_budget", "slowdown", "tier", "network", "time_limit_s", "step_limit", "resets")
 OTHER_PROTOCOL = re.compile(r"efe-robot/\d|eai-standard/(?!3\.0\b)[\d.]+")
 EFE_TASK_NAME = re.compile(r"\b[a-z0-9][a-z0-9_.-]*-(?:privileged|standard|realtime)\b")
+MCP_SERVER = {"name": "efe-robot", "transport": "stdio", "command": "python3", "args": ["/opt/tools/efe_mcp/server.py"]}
+MCP_COPY = "COPY efe_mcp /opt/tools/efe_mcp"
 TEXT_SUFFIXES = (".md", ".toml", ".json", ".py", ".sh", ".txt", ".yaml", ".yml", ".csv", "Dockerfile")
 
 
@@ -107,6 +110,12 @@ def check_task(t, out, all_tasks):
     client = os.path.join(ROOT, "agent_side", "rw_client.py")
     if os.path.isfile(p("environment/rw_client.py")) and open(p("environment/rw_client.py"), "rb").read() != open(client, "rb").read():
         fail("client", "environment/rw_client.py differs from agent_side/rw_client.py")
+    server = os.path.join(ROOT, "agent_side", "efe_mcp", "server.py")
+    if os.path.isfile(p("environment/efe_mcp/server.py")) and open(p("environment/efe_mcp/server.py"), "rb").read() != open(server, "rb").read():
+        fail("mcp", "environment/efe_mcp/server.py differs from agent_side/efe_mcp/server.py")
+    dock = read("environment/Dockerfile")
+    if dock is not None and MCP_COPY not in dock.split("\n"):
+        fail("mcp", f"environment/Dockerfile lacks `{MCP_COPY}`")
 
     # ---- task.toml
     toml = {}
@@ -154,6 +163,8 @@ def check_task(t, out, all_tasks):
         for k in ("cpus", "memory_mb", "storage_mb"):
             if k not in env:
                 fail("task.toml", f"[environment] {k} missing")
+        if env.get("mcp_servers") != [MCP_SERVER]:
+            fail("mcp", f"task.toml: one [[environment.mcp_servers]] entry, {MCP_SERVER}")
 
     # ---- service.json
     svc = None
@@ -206,8 +217,11 @@ def check_task(t, out, all_tasks):
             fail("instruction", "Robot Interface lacks the mode line" + (" (with resets)" if resets else ""))
         if norm(M.ROBOT_FINISH) not in paras:
             fail("instruction", f"Robot Interface lacks the Finish line as its own paragraph: {M.ROBOT_FINISH}")
-        if "### Client" not in ri:
+        subs = re.findall(r"^### .*$", ri, re.M)
+        if "### Client" not in subs:
             fail("instruction", "Robot Interface lacks ### Client")
+        elif subs[subs.index("### Client") + 1:][:1] != [M.MCP_HEADING]:
+            fail("instruction", f"Robot Interface: {M.MCP_HEADING} must follow ### Client")
         for k, body in secs:
             if k != "Robot Interface" and re.search(r"^###? ", body, re.M):
                 fail("instruction", f"a sub-heading outside Robot Interface (in ## {k})")

@@ -66,6 +66,7 @@ A MuJoCo stand-in for a robot PC, to run the whole pipeline without a robot: [te
 - Before merging a change to the service, the tools or a task, run `scripts/check_repo.sh`: one protocol id
   (`eai-standard/3.0`), `/spec.timing.deviations` as robot_api.md section 6 lists them, every task's structure
   (`scripts/check_tasks.py`), every task's generated files fresh, `service.py --check` passing with the fake robot
-  for every task (it serves the task's cameras), and `robot_service/test_end_paths.py`: every end of an episode and
-  `/reset` with its 503 window, with the fake robot. For the whole pipeline: `testbed/run_pipeline.sh`.
+  for every task (it serves the task's cameras), `robot_service/test_end_paths.py`: every end of an episode and
+  `/reset` with its 503 window, with the fake robot, and `agent_side/test_mcp.py`: every MCP tool against it. For the
+  whole pipeline: `testbed/run_pipeline.sh`.
 - Labs edit `robot_service/my_robot.py` in place: once they have started, change it only with care.

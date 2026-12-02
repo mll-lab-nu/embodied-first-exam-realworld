@@ -67,8 +67,6 @@ DEVIATIONS = [   # /spec.timing.deviations: where this service departs from eai-
      "(reason fault)", "why": "safety"},
     {"rule": "the service judges the live episode", "here": "two judges score the recordings afterwards; Harbor's "
      "reward is a placeholder (verdict pending_judges)", "why": "no simulator to read the scene from"},
-    {"rule": "the MCP server efe-robot", "here": "no MCP server: the client (rw_client.py) and plain HTTP only",
-     "why": "the AI reaches a real robot only through its client, over the lab's network"},
     {"rule": "ended_by is finish, step_limit, session_end, failed (the task's failure rule) or error",
      "here": "also time_limit (reason timeout: the service's own clock reached wall_clock_s) and void (reason void: "
      "the operator's Void, or a reset that could not be completed); failed is a protective stop (reason fault) or "

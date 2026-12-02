@@ -84,8 +84,8 @@ What both tasks share:
 
 ## Interface
 
-The AI reaches the robot service on the robot PC through `/opt/tools/rw_client.py` over HTTP
-([docs/protocol/robot_api.md](../../docs/protocol/robot_api.md)).
+The AI reaches the robot service on the robot PC through `/opt/tools/rw_client.py` over HTTP, or through the MCP
+tools `efe-robot` ([docs/protocol/robot_api.md](../../docs/protocol/robot_api.md)).
 - Actions: `joint_position` at 100 Hz, rows `dt` apart (a multiple of 0.01 s), at most 10 s per call. D04: 14 values,
   the left arm's 7 joints then the right arm's (the grippers stay closed on the forks). S10: 8 values, the 7 joints and
   the gripper opening in m. Targets outside the joint limits are clipped; a row faster than a joint's speed limit or

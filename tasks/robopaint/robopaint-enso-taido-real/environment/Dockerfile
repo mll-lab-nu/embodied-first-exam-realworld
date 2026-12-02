@@ -4,6 +4,7 @@ FROM docker.io/library/python:3.12.14-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c3
 COPY client-requirements.txt /tmp/client-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/client-requirements.txt
 COPY rw_client.py /opt/tools/rw_client.py
+COPY efe_mcp /opt/tools/efe_mcp
 COPY target.png /app/task/target.png
 ENV PYTHONPATH=/opt/tools
 RUN mkdir -p /app/output
