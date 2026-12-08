@@ -145,7 +145,7 @@ What every task shares:
 
 ### `knot_untying`
 
-- The start shape may differ from the public simulated task's (it comes from the YAM version of the scene).
+- The start shape is the simulated task's on two YAM arms: both ends on the far side, the loop near the arms.
 - Judged by eye: the simulation measures what the judges check here. No crossing, and parts of the rope at least 16 mm
   apart along it lie at least one diameter apart (side by side and touching is the limit); flat means at most one
   diameter plus 3 mm high; released means no moving robot part within 1 mm of the rope.

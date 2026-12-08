@@ -44,9 +44,9 @@ The grippers squeeze with only 9–14 N, and the fingers hold only with their la
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Rope**: a soft, very limp orange rope, 8 mm thick and 989 mm long. One end, END A,
   has a 10 mm coloured band.
-- **Start shape**: a ribbon. Both ends lie near the arms and point towards them, END A on the right and the other end
-  on the left. From each end the rope runs forward; the two strands cross once, midway between the arms, and join in a
-  loop farther out. At the crossing, the strand coming from END A lies on top.
+- **Start shape**: a ribbon. Both ends lie on the far side of the table and point away from the arms, END A on the left
+  and the other end on the right. From each end the rope runs back towards the arms; the two strands cross once, midway
+  between the arms, and join in a loop close to them. At the crossing, the strand coming from END A lies on top.
 - Nothing else is on the table.
 
 The robot is real hardware, run as a service you reach through its client or its MCP tools.
