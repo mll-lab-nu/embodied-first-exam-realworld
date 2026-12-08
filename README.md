@@ -136,8 +136,8 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 
 ## License
 
-[MIT](LICENSE). The example task's cup and wrist-mount models are converted from the RoboDojo assets (Apache-2.0); see
-[its files/README.md](tasks/robodojo/robodojo-cover-blocks-real/files/README.md).
+[MIT](LICENSE). Some files come from or show third-party work, under their own licences (Apache-2.0, MIT, CC BY 4.0,
+public domain, Arphic Public License, CC0): see [NOTICE.md](NOTICE.md), and each task's `files/README.md`.
 
 ## Citation
 
