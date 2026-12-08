@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-d09-lever-launch-catch-reload-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "ball", "lever", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-pair-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper of each arm, e.g. I2RT linear two-finger gripper"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm (yam-0), for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm (yam-1), for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "ball": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "mass_g", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 34, "maximum": 38, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
+      "mass_g": {"type": "number", "minimum": 28, "maximum": 42, "x-unit": "g", "x-prompt": true, "description": "ball mass (measured)"},
+      "source": {"type": "string", "maxLength": 140, "description": "how the ball is made or bought"}}},
+    "lever": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 60, "maximum": 110, "x-unit": "g", "x-prompt": true, "description": "mass of the lever with its basket, strike arm, pad, spring and screw (measured)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "lever.mass_g >= 2 * ball.mass_g", "message": "the lever weighs at least twice as much as the ball (simulation: 78 g with the pad, and 35 g)"}
+  ]
+}

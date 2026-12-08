@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roboarc-cast-coil-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "table", "pieces", "top_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "base_setback_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 580, "maximum": 640, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "base_setback_mm": {"type": "number", "minimum": 30, "maximum": 70, "x-unit": "mm", "description": "arm base centres behind the table's front edge"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "table": {"type": "object", "additionalProperties": false, "required": ["depth_mm", "width_mm"], "properties": {
+      "depth_mm": {"type": "number", "minimum": 650, "maximum": 1000, "x-unit": "mm", "description": "table top, front to back"},
+      "width_mm": {"type": "number", "minimum": 1000, "maximum": 1600, "x-unit": "mm", "description": "table top, left to right"}}},
+    "pieces": {"type": "object", "additionalProperties": false, "required": ["material", "cube_mm", "gold_mass_g", "silver_mass_g"], "properties": {
+      "material": {"type": "string", "maxLength": 60, "description": "how the pieces are made"},
+      "cube_mm": {"type": "number", "minimum": 50.5, "maximum": 51.5, "x-unit": "mm", "x-prompt": true, "description": "edge of the assembled cube"},
+      "gold_mass_g": {"type": "number", "minimum": 80, "maximum": 96, "x-unit": "g", "x-prompt": true, "description": "gold piece mass, measured"},
+      "silver_mass_g": {"type": "number", "minimum": 67, "maximum": 82, "x-unit": "g", "x-prompt": true, "description": "silver piece mass, measured"}}},
+    "top_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "top camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "top camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 45, "maximum": 75, "x-unit": "°", "description": "top camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "abs(pieces.gold_mass_g / pieces.silver_mass_g - 1.18) <= 0.06", "message": "both pieces printed alike: the gold piece weighs 1.18 ± 0.06 times the silver one (their volumes: 70.6 and 60.0 cm³)"}
+  ]
+}

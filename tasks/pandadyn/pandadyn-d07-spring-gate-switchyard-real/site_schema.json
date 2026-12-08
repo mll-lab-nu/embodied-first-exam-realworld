@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-d07-spring-gate-switchyard-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "paddle", "puck", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-pair-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper of both arms (the left one works the gate; the right one is closed on the paddle's grip block)"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm, for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "paddle": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 80, "maximum": 220, "x-unit": "g", "x-prompt": true, "description": "mass of the paddle with its adapter and grip block (measured)"}}},
+    "puck": {"type": "object", "additionalProperties": false, "required": ["mass_g", "glide_m"], "properties": {
+      "mass_g": {"type": "number", "minimum": 35, "maximum": 70, "x-unit": "g", "x-prompt": true, "description": "mass of the puck with its ball units (measured)"},
+      "glide_m": {"type": "number", "minimum": 0.6, "maximum": 1.2, "x-unit": "m", "x-prompt": true, "description": "how far the puck slides on the table when sent off at 0.5 m/s (measured, BUILD.md section 6)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "puck.mass_g * 2 <= paddle.mass_g", "message": "the puck weighs at most half of the paddle"}
+  ]
+}

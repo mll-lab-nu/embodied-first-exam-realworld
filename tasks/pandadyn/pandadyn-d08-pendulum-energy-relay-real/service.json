@@ -1,0 +1,19 @@
+{
+  "name": "pandadyn-d08-pendulum-energy-relay-real",
+  "time_limit_s": 3600,
+  "step_limit": 15000,
+  "resets": 3,
+  "max_chunk_s": 10,
+  "max_frames_per_call": 600,
+  "cameras": [
+    "overview",
+    "closeup"
+  ],
+  "assistance": "none",
+  "record_fps": 30,
+  "record_after_end_s": 10,
+  "reset_timeout_s": 1800,
+  "required_proprio": [
+    "tcp_pose"
+  ]
+}

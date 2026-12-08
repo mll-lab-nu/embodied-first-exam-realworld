@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-s12-moving-bridge-puck-relay-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "paddle", "puck", "kicker", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "tool", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "tool": {"type": "string", "maxLength": 80, "x-prompt": true, "description": "the paddle and how it is fixed, e.g. a printed paddle clamped to the gripper housing"},
+      "home_pose": {"type": "string", "maxLength": 120, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "paddle": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 120, "maximum": 250, "x-unit": "g", "x-prompt": true, "description": "mass of the paddle with its holder and clamp (measured)"}}},
+    "puck": {"type": "object", "additionalProperties": false, "required": ["mass_g", "slide_mm"], "properties": {
+      "mass_g": {"type": "number", "minimum": 30, "maximum": 40, "x-unit": "g", "x-prompt": true, "description": "mass of the puck (measured)"},
+      "slide_mm": {"type": "number", "minimum": 160, "maximum": 260, "x-unit": "mm", "x-prompt": true, "description": "how far the kicked puck slides on the source lane before it stops, measured as in `files/BUILD.md` check (d)"}}},
+    "kicker": {"type": "object", "additionalProperties": false, "required": ["speed_mm_s"], "properties": {
+      "speed_mm_s": {"type": "number", "minimum": 500, "maximum": 600, "x-unit": "mm/s", "x-prompt": true, "description": "the puck's speed just after the kick, measured as in `files/BUILD.md` check (d)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "puck.slide_mm * (1 - (250 / kicker.speed_mm_s) ** 2) >= 120", "message": "the kicked puck slides at 0.25 m/s or faster for at least its first 120 mm"},
+    {"expr": "35 - puck.slide_mm - 22 >= -220", "message": "the kicked puck stops whole on the source lane (its −x face at or inside the lane's end, x = −220)"}
+  ]
+}

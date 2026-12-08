@@ -1,0 +1,355 @@
+{
+  "protocol": "eai-standard/3.0",
+  "simulator": "none",
+  "robot": "i2rt-yam",
+  "control_hz": 100.0,
+  "control_dt": 0.01,
+  "max_chunk_s": 10.0,
+  "max_video_fps": 100,
+  "max_frames_per_call": 600,
+  "max_control_steps": 15000,
+  "cameras": {
+    "overview": {
+      "rgb": true,
+      "depth": false,
+      "resolution": [
+        640,
+        480
+      ],
+      "intrinsic_cv": [
+        [
+          552.2,
+          0.0,
+          320.0
+        ],
+        [
+          0.0,
+          552.2,
+          240.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "mount": {
+        "type": "static",
+        "extrinsic_cv": [
+          [
+            0.750714,
+            0.660628,
+            -0.0,
+            -0.015014
+          ],
+          [
+            0.296847,
+            -0.337326,
+            -0.89336,
+            0.154868
+          ],
+          [
+            -0.590179,
+            0.670658,
+            -0.449341,
+            1.583758
+          ]
+        ],
+        "cam2world_gl": [
+          [
+            0.750713,
+            -0.296847,
+            0.590178,
+            0.899999
+          ],
+          [
+            0.660628,
+            0.337326,
+            -0.670658,
+            -1.0
+          ],
+          [
+            0.0,
+            0.893361,
+            0.449341,
+            0.85
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    "closeup": {
+      "rgb": true,
+      "depth": false,
+      "resolution": [
+        640,
+        480
+      ],
+      "intrinsic_cv": [
+        [
+          530.3,
+          0.0,
+          320.0
+        ],
+        [
+          0.0,
+          530.3,
+          240.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "mount": {
+        "type": "static",
+        "extrinsic_cv": [
+          [
+            0.768221,
+            0.640184,
+            -0.0,
+            -0.076822
+          ],
+          [
+            0.354788,
+            -0.425745,
+            -0.832386,
+            0.072731
+          ],
+          [
+            -0.532881,
+            0.639457,
+            -0.554196,
+            1.06363
+          ]
+        ],
+        "cam2world_gl": [
+          [
+            0.768221,
+            -0.354788,
+            0.53288,
+            0.6
+          ],
+          [
+            0.640185,
+            0.425745,
+            -0.639457,
+            -0.6
+          ],
+          [
+            0.0,
+            0.832386,
+            0.554196,
+            0.65
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    }
+  },
+  "default_cameras": [
+    "overview"
+  ],
+  "action_types": {
+    "joint_position": {
+      "dim": 6,
+      "layout": [
+        "joint1",
+        "joint2",
+        "joint3",
+        "joint4",
+        "joint5",
+        "joint6"
+      ],
+      "units": "rad, joint1..6; the gripper stays closed on the tool's grip block for the whole trial and is not part of the action",
+      "limits": {
+        "joint1": [
+          -2.61799,
+          3.14159
+        ],
+        "joint2": [
+          0.0,
+          3.66519
+        ],
+        "joint3": [
+          0.0,
+          3.14159
+        ],
+        "joint4": [
+          -1.69297,
+          1.5708
+        ],
+        "joint5": [
+          -1.5708,
+          1.5708
+        ],
+        "joint6": [
+          -2.0944,
+          2.0944
+        ]
+      },
+      "velocity_limits": {
+        "joint1": 2.75,
+        "joint2": 2.75,
+        "joint3": 2.75,
+        "joint4": 6.25,
+        "joint5": 6.25,
+        "joint6": 6.25
+      },
+      "semantics": "absolute joint targets, rows dt apart (a whole multiple of control_dt), streamed at control_hz from the target in force: linear (default) or hold between rows"
+    }
+  },
+  "proprio_layout": [
+    "joint1",
+    "joint2",
+    "joint3",
+    "joint4",
+    "joint5",
+    "joint6",
+    "joint1_vel",
+    "joint2_vel",
+    "joint3_vel",
+    "joint4_vel",
+    "joint5_vel",
+    "joint6_vel",
+    "tcp_x",
+    "tcp_y",
+    "tcp_z",
+    "tcp_qw",
+    "tcp_qx",
+    "tcp_qy",
+    "tcp_qz",
+    "gripper"
+  ],
+  "proprio_groups": {
+    "joint_pos": [
+      0,
+      6,
+      "rad, measured"
+    ],
+    "joint_vel": [
+      6,
+      6,
+      "rad/s, measured"
+    ],
+    "tcp_pose": [
+      12,
+      7,
+      "m + quaternion wxyz: the gripper's TCP (between the fingertips, 130 mm beyond the flange) in the world frame"
+    ],
+    "gripper_opening": [
+      19,
+      1,
+      "m, measured: the fingers closed on the tool's grip block"
+    ]
+  },
+  "world": {
+    "frame": "the simulation's own: origin on the table top, 280 mm in front of the arm's base and 50 mm to its left; x to the arm's left (along the feed lane, towards its exit), y towards the arm, z up; z = 0 at the table top",
+    "units": {
+      "length": "m",
+      "angle": "rad"
+    },
+    "quaternion_order": "wxyz"
+  },
+  "budget": {
+    "reset": 3,
+    "steps": 15000,
+    "wall_clock_s": 3600.0,
+    "clock": "time_s counts from your first request after the operator's Reset done (GET /message does not count); the episode ends when it reaches wall_clock_s"
+  },
+  "timing": {
+    "realtime": false,
+    "control_dt": 0.01,
+    "submit": "blocks until its chunk has run on the robot; between calls the robot holds its last target while real time passes",
+    "observe": "only reads: the frame of now, or what the recorder kept of the last last_s seconds",
+    "recorder": {
+      "cameras": [
+        "overview",
+        "closeup"
+      ],
+      "fps": 30.0,
+      "buffer_s": 3.0,
+      "records": "always, from Reset done to the end, the robot moving or holding",
+      "depth": []
+    },
+    "deviations": [
+      {
+        "rule": "RCB1 binary frames",
+        "here": "JSON in and out; images are base64 JPEG in frames[].images",
+        "why": "a lab may implement this API itself; the cameras deliver JPEG"
+      },
+      {
+        "rule": "the world stands still between calls",
+        "here": "the robot holds its last target; real time passes and the scene goes on (a swinging load keeps swinging)",
+        "why": "a real robot"
+      },
+      {
+        "rule": "the step limit and /reset per episode",
+        "here": "the step limit and the time limit count the whole trial, resets included; any end ends the trial, and /reset after it is a 409",
+        "why": "one trial is one physical setup, judged from one recording"
+      },
+      {
+        "rule": "/reset needs no physics",
+        "here": "the robot moves to its start pose, a person rebuilds the scene; meanwhile every other call is a 503 (retry), and the clock keeps running",
+        "why": "a real scene"
+      },
+      {
+        "rule": "the agent's clock starts at its first request",
+        "here": "at its first request after the operator's Reset done (GET /message does not count); until then motion calls are a 503",
+        "why": "the operator sets the scene while the service is already up"
+      },
+      {
+        "rule": "the service runs everything it is sent",
+        "here": "a row faster than a joint's speed limit or outside the safe area is not run, nor any row after it (meta.stopped); a protective stop ends the episode (reason fault)",
+        "why": "safety"
+      },
+      {
+        "rule": "the service judges the live episode",
+        "here": "two judges score the recordings afterwards; Harbor's reward is a placeholder (verdict pending_judges)",
+        "why": "no simulator to read the scene from"
+      },
+      {
+        "rule": "ended_by is finish, step_limit, session_end, failed (the task's failure rule) or error",
+        "here": "also time_limit (reason timeout: the service's own clock reached wall_clock_s) and void (reason void: the operator's Void, or a reset that could not be completed); failed is a protective stop (reason fault) or the operator's Fail (reason operator_fail)",
+        "why": "a real trial has its own clock, an operator, and a controller that can stop the robot"
+      }
+    ]
+  },
+  "success_signal": "hidden: the service never tells you whether you have succeeded and a success does not end the episode; POST /finish (JSON {}) ends it (if you never call it, the end of your session does) and the episode is judged then, as the instruction's Goal says: on how things stand at that moment, and on any steps the Goal says count as they happen. People judge it afterwards from the recordings. After /finish every call but GET /spec and GET /status is refused (409)",
+  "on_service_error": "if a call fails with a connection error, the robot holds its last target: check GET /status (client: Robot.wait_ready()) and its calls and control_steps before continuing. A 500 means the robot's driver failed and the episode has ended (reason error)",
+  "reset": "POST /reset: the robot moves to its start pose by itself, then a person rebuilds the scene and the new episode starts; your clock keeps running meanwhile. Only the last episode is judged",
+  "kinematics": {
+    "endpoint": "/kinematics",
+    "joint_names": [
+      "joint1",
+      "joint2",
+      "joint3",
+      "joint4",
+      "joint5",
+      "joint6"
+    ],
+    "frame": "world",
+    "quaternion_order": "wxyz",
+    "links": [
+      "yam_tcp"
+    ],
+    "ik_targets": [
+      "yam_tcp"
+    ],
+    "ik": {
+      "solver": "the robot's own",
+      "targets_per_request": 1
+    }
+  }
+}

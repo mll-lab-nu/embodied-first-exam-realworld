@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roboarc-hedgehog-in-cage-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "table", "hedgehog", "cage", "base", "tape", "top_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "base_setback_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 580, "maximum": 640, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "base_setback_mm": {"type": "number", "minimum": 30, "maximum": 70, "x-unit": "mm", "description": "arm base centres behind the table's front edge"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "table": {"type": "object", "additionalProperties": false, "required": ["depth_mm", "width_mm"], "properties": {
+      "depth_mm": {"type": "number", "minimum": 650, "maximum": 1000, "x-unit": "mm", "description": "table top, front to back"},
+      "width_mm": {"type": "number", "minimum": 1000, "maximum": 1600, "x-unit": "mm", "description": "table top, left to right"}}},
+    "hedgehog": {"type": "object", "additionalProperties": false, "required": ["material", "colour", "mass_g"], "properties": {
+      "material": {"type": "string", "maxLength": 60, "description": "how the hedgehog is printed"},
+      "colour": {"type": "string", "maxLength": 30, "x-prompt": true, "description": "hedgehog colour"},
+      "mass_g": {"type": "number", "minimum": 135, "maximum": 165, "x-unit": "g", "x-prompt": true, "description": "hedgehog mass, measured"}}},
+    "cage": {"type": "object", "additionalProperties": false, "required": ["colour"], "properties": {
+      "colour": {"type": "string", "maxLength": 30, "x-prompt": true, "description": "cage colour"}}},
+    "base": {"type": "object", "additionalProperties": false, "required": ["colour"], "properties": {
+      "colour": {"type": "string", "maxLength": 30, "x-prompt": true, "description": "colour of the cage's base"}}},
+    "tape": {"type": "object", "additionalProperties": false, "required": ["width_mm"], "properties": {
+      "width_mm": {"type": "number", "minimum": 3, "maximum": 5, "x-unit": "mm", "x-prompt": true, "description": "width of the green tape"}}},
+    "top_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "top camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "top camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 45, "maximum": 75, "x-unit": "°", "description": "top camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "1.15 <= hedgehog.mass_g / 120.8 <= 1.35", "message": "the hedgehog printed solid: 1.15–1.35 g per cm³ of its volume (120.8 cm³)"}
+  ]
+}

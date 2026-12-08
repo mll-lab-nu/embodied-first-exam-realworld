@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-d13-supported-cube-flip-relay-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "tray", "cube", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-pair-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper carrying each tool"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm (yam-0), for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm (yam-1), for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "tray": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 190, "maximum": 250, "x-unit": "g", "description": "mass of the tray with its liner and adapter, without the clamp bracket (measured)"}}},
+    "cube": {"type": "object", "additionalProperties": false, "required": ["size_mm", "mass_g"], "properties": {
+      "size_mm": {"type": "number", "minimum": 42, "maximum": 46, "x-unit": "mm", "x-prompt": true, "description": "edge length of the cube"},
+      "mass_g": {"type": "number", "minimum": 45, "maximum": 55, "x-unit": "g", "x-prompt": true, "description": "cube mass (measured)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "cube.mass_g * 4 <= tray.mass_g", "message": "the cube weighs at most a quarter of the tray (simulation: 50 g and 220 g)"}
+  ]
+}

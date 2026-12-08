@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-d01-reciprocal-cup-relay-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "cup", "ball", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-pair-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper holding each cup"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm, for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "cup": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 110, "maximum": 220, "x-unit": "g", "x-prompt": true, "description": "mass of each cup with its adapter and grip block (measured)"}}},
+    "ball": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "mass_g", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 34, "maximum": 40, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
+      "mass_g": {"type": "number", "minimum": 15, "maximum": 30, "x-unit": "g", "x-prompt": true, "description": "ball mass (measured)"},
+      "source": {"type": "string", "maxLength": 140, "description": "how the ball is made or bought"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "ball.mass_g * 5 <= cup.mass_g", "message": "the ball weighs at most a fifth of a cup (simulation: 20 g and 200 g)"},
+    {"expr": "ball.diameter_mm + 2 <= 42", "message": "the ball fits the release holder's 42 mm bore with at least 2 mm to spare"}
+  ]
+}

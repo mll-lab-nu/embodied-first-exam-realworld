@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-s07-conveyor-load-brake-unload-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "part", "conveyor", "carriage", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. linear two-finger gripper (parallel, 94 mm stroke)"},
+      "home_pose": {"type": "string", "maxLength": 120, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "part": {"type": "object", "additionalProperties": false, "required": ["size_mm", "mass_g"], "properties": {
+      "size_mm": {"type": "number", "minimum": 34, "maximum": 38, "x-unit": "mm", "x-prompt": true, "description": "edge of the cube"},
+      "mass_g": {"type": "number", "minimum": 28, "maximum": 45, "x-unit": "g", "x-prompt": true, "description": "mass of the part (measured)"}}},
+    "conveyor": {"type": "object", "additionalProperties": false, "required": ["speed_mm_s"], "properties": {
+      "speed_mm_s": {"type": "number", "minimum": 75, "maximum": 85, "x-unit": "mm/s", "x-prompt": true, "description": "belt speed (measured, SOP section 3)"}}},
+    "carriage": {"type": "object", "additionalProperties": false, "required": ["speed_mm_s"], "properties": {
+      "speed_mm_s": {"type": "number", "minimum": 32, "maximum": 38, "x-unit": "mm/s", "x-prompt": true, "description": "carriage speed (measured, SOP section 3)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "48 - part.size_mm >= 8", "message": "the part fits between the open fingers at the start (48 mm) with at least 8 mm to spare"},
+    {"expr": "74 + part.size_mm <= 122 - 8", "message": "the part's top stays at least 8 mm below the start beam (z = 122)"},
+    {"expr": "(290 + 157) / carriage.speed_mm_s >= 11", "message": "the carriage, started at y = −157, reaches the end of its rail (y = 290) no sooner than 11 s after the start"}
+  ]
+}

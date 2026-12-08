@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-s08-load-switch-recover-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "part", "cart", "belts", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. I2RT linear gripper (parallel, 94 mm stroke)"},
+      "home_pose": {"type": "string", "maxLength": 120, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "part": {"type": "object", "additionalProperties": false, "required": ["size_mm", "mass_g"], "properties": {
+      "size_mm": {"type": "number", "minimum": 34, "maximum": 38, "x-unit": "mm", "x-prompt": true, "description": "edge of the cube (measured)"},
+      "mass_g": {"type": "number", "minimum": 28, "maximum": 42, "x-unit": "g", "x-prompt": true, "description": "mass of the cube (measured)"}}},
+    "cart": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 120, "maximum": 250, "x-unit": "g", "x-prompt": true, "description": "mass of the cart (measured)"}}},
+    "belts": {"type": "object", "additionalProperties": false, "required": ["part_speed_mm_s", "lane_speed_mm_s"], "properties": {
+      "part_speed_mm_s": {"type": "number", "minimum": 76, "maximum": 84, "x-unit": "mm/s", "x-prompt": true, "description": "speed of the conveyor that carries the part (measured, BUILD.md check (b))"},
+      "lane_speed_mm_s": {"type": "number", "minimum": 38, "maximum": 42, "x-unit": "mm/s", "x-prompt": true, "description": "speed of the lane belt that carries the cart (measured, BUILD.md check (b))"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "175 / belts.part_speed_mm_s >= 2.0", "message": "the part rides the conveyor for at least 2 s before its centre passes the conveyor's end"},
+    {"expr": "515 / belts.lane_speed_mm_s >= 12.0", "message": "the cart's centre reaches the switch deadline (y = 105) no sooner than 12 s after the start"},
+    {"expr": "840 / belts.lane_speed_mm_s <= 22.5", "message": "the cart's centre reaches the end of the recovery window (y = 430) within 22.5 s of the start"},
+    {"expr": "4 * part.mass_g <= cart.mass_g", "message": "the cart weighs at least four times the part, so that the dropped part does not tip it or slow it"}
+  ]
+}
