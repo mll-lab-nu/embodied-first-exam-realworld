@@ -9,8 +9,8 @@ Site: `{{ site.name }}`. This task's scene, robot, objects and success criteria.
 |---|---|
 | ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The knot-untying scene in simulation](files/images/scene_simulation.jpg) |
 
-A rope {{ rope.diameter_mm }} mm thick lies flat on the table in a ribbon shape: both ends near the arms, a loop on
-the far side, and one crossing where the rope lies over itself. The robot must untangle it so that, seen from above,
+A rope {{ rope.diameter_mm }} mm thick lies flat on the table in a ribbon shape: both ends on the far side, a loop
+near the arms, and one crossing where the rope lies over itself. The robot must untangle it so that, seen from above,
 it neither crosses nor overlaps itself, leave it flat and still, and let go. A second view, straight from above:
 [files/images/scene_topdown.jpg](files/images/scene_topdown.jpg). These simulation renders are the reference photos
 until real ones are taken.
@@ -26,10 +26,10 @@ until real ones are taken.
 | Object | x (mm) | y (mm) | Tolerance |
 |---|---|---|---|
 | Left / right arm base centre | {{ -robot.base_spacing_mm / 2 }} / +{{ robot.base_spacing_mm / 2 }} | {{ -robot.base_setback_mm }} | ±2 mm; mounting plane 8–10 mm above the table top |
-| END A (coloured band) | +143.9 | 80.0 | ±5 mm |
-| END B | −145.5 | 80.9 | ±5 mm |
-| The crossing | −7.4 | 226.3 | the strand 213 mm from END A lies on top of the strand 788 mm from END A |
-| The whole rope | −145.5 … +143.9 | 80.0 … 439.7 | centre line within ±5 mm of the template's band everywhere |
+| END A (coloured band) | −136.1 | 383.4 | ±5 mm |
+| END B | +156.6 | 380.0 | ±5 mm |
+| The crossing | +12.2 | 227.1 | the strand 216 mm from END A lies on top of the strand 778 mm from END A |
+| The whole rope | −136.1 … +156.6 | 20.9 … 383.4 | centre line within ±5 mm of the template's band everywhere |
 
 The rope's centre line, 100 points from END A to END B: `files/rope_centerline_mm.csv`.
 
@@ -48,7 +48,7 @@ table top is plain and matte ({{ table.surface }}), in a colour that contrasts w
 **Setting the scene before every trial** (also after every `/reset`; within 3 minutes)
 1. Check that the robot is at its start pose and stopped.
 2. Lay the rope from END A to END B with its station marks on the dots (centre line within ±5 mm). At the crossing,
-   put the strand from END A's side (the 213 mm mark) on top.
+   put the strand from END A's side (the 216 mm mark) on top.
 3. Check the rope: ends intact, marks visible, length still {{ rope.length_mm }} ± 10 mm (braided rope stretches);
    replace it if not.
 4. Check that the rope lies still and nothing else is on the table; compare the live `cam_top` image with the
