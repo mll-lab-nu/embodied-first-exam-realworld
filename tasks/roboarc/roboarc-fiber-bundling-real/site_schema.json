@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roboarc-fiber-bundling-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "table", "line", "cable", "fibers", "ring", "top_camera", "wrist_camera"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false,
+      "required": ["model", "gripper", "base_spacing_mm", "base_setback_mm", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "base_spacing_mm": {"type": "number", "minimum": 580, "maximum": 640, "x-unit": "mm", "description": "distance between the two arm bases"},
+      "base_setback_mm": {"type": "number", "minimum": 30, "maximum": 70, "x-unit": "mm", "description": "arm base centres behind the table's front edge"},
+      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "table": {"type": "object", "additionalProperties": false, "required": ["depth_mm", "width_mm"], "properties": {
+      "depth_mm": {"type": "number", "minimum": 650, "maximum": 1000, "x-unit": "mm", "description": "table top, front to back"},
+      "width_mm": {"type": "number", "minimum": 1000, "maximum": 1600, "x-unit": "mm", "description": "table top, left to right"}}},
+    "line": {"type": "object", "additionalProperties": false, "required": ["height_mm"], "properties": {
+      "height_mm": {"type": "number", "minimum": 238, "maximum": 242, "x-unit": "mm", "x-prompt": true, "description": "height of the line (cradle channel, cable, ring centre) above the table top"}}},
+    "cable": {"type": "object", "additionalProperties": false, "required": ["material", "diameter_mm", "free_length_mm", "mass_g"], "properties": {
+      "material": {"type": "string", "maxLength": 60, "description": "the cable's tube"},
+      "diameter_mm": {"type": "number", "minimum": 23.7, "maximum": 24.3, "x-unit": "mm", "x-prompt": true, "description": "the cable's outer diameter, measured"},
+      "free_length_mm": {"type": "number", "minimum": 1040, "maximum": 1060, "x-unit": "mm", "x-prompt": true, "description": "the cable from the gland's face to its front face"},
+      "mass_g": {"type": "number", "minimum": 250, "maximum": 450, "x-unit": "g", "x-prompt": true, "description": "the cable's free part with its front plug, measured"}}},
+    "fibers": {"type": "object", "additionalProperties": false, "required": ["material", "diameter_mm", "length_mm"], "properties": {
+      "material": {"type": "string", "maxLength": 60, "description": "the fibers"},
+      "diameter_mm": {"type": "number", "minimum": 2.0, "maximum": 2.7, "x-unit": "mm", "x-prompt": true, "description": "fiber diameter"},
+      "length_mm": {"type": "number", "minimum": 78, "maximum": 82, "x-unit": "mm", "x-prompt": true, "description": "fiber length out of the front face"}}},
+    "ring": {"type": "object", "additionalProperties": false, "required": ["inner_diameter_mm", "tube_mm"], "properties": {
+      "inner_diameter_mm": {"type": "number", "minimum": 26.8, "maximum": 27.4, "x-unit": "mm", "x-prompt": true, "description": "the ring's opening"},
+      "tube_mm": {"type": "number", "minimum": 7.5, "maximum": 8.5, "x-unit": "mm", "x-prompt": true, "description": "the thickness of the ring's rim"}}},
+    "top_camera": {"type": "object", "additionalProperties": false, "required": ["model", "position_mm", "pitch_deg"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "top camera model"},
+      "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "x-unit": "mm", "description": "top camera position x, y, z"},
+      "pitch_deg": {"type": "number", "minimum": 45, "maximum": 75, "x-unit": "°", "description": "top camera pitch, down from horizontal, facing +y"}}},
+    "wrist_camera": {"type": "object", "additionalProperties": false, "required": ["model", "mount"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "wrist camera model"},
+      "mount": {"type": "string", "maxLength": 80, "description": "how the wrist cameras are mounted"}}}
+  },
+  "x-checks": [
+    {"expr": "2.7 <= ring.inner_diameter_mm - cable.diameter_mm <= 3.3", "message": "the ring's opening is 2.7–3.3 mm wider than the cable (3 mm in the simulation)"}
+  ]
+}

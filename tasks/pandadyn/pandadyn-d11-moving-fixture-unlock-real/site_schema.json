@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-d11-moving-fixture-unlock-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "fixture", "ball", "latch", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-pair-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper of each arm"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm (yam-0), for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm (yam-1), for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "fixture": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 100, "maximum": 140, "x-unit": "g", "x-prompt": true, "description": "mass of the fixture with its latch, springs and screws, without the ball (measured)"}}},
+    "ball": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "mass_g", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 31, "maximum": 33, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
+      "mass_g": {"type": "number", "minimum": 18, "maximum": 27, "x-unit": "g", "x-prompt": true, "description": "ball mass (measured)"},
+      "source": {"type": "string", "maxLength": 160, "description": "how the ball is made or bought"}}},
+    "latch": {"type": "object", "additionalProperties": false, "required": ["force_n"], "properties": {
+      "force_n": {"type": "number", "minimum": 0.5, "maximum": 2.0, "x-unit": "N", "description": "force that holds the latch pressed down 17 mm (measured with a spring scale)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "fixture.mass_g + ball.mass_g <= 160", "message": "the fixture and the ball together weigh at most 160 g, so that the left gripper can hold the fixture by its handle"},
+    {"expr": "ball.diameter_mm / 2 > 4 * 3", "message": "the ball's radius is more than four times the 3 mm that the open gate still stands above the floor, so it rolls over it"}
+  ]
+}

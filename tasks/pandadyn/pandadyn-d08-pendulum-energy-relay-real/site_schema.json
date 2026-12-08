@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-d08-pendulum-energy-relay-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "paddle", "pendulum", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-pair-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper carrying each paddle, e.g. linear two-finger gripper"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm (yam-0), for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm (yam-1), for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "paddle": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 150, "maximum": 260, "x-unit": "g", "x-prompt": true, "description": "mass of one paddle with its bracket (measured)"}}},
+    "pendulum": {"type": "object", "additionalProperties": false, "required": ["ball_diameter_mm", "mass_g"], "properties": {
+      "ball_diameter_mm": {"type": "number", "minimum": 48, "maximum": 56, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
+      "mass_g": {"type": "number", "minimum": 65, "maximum": 85, "x-unit": "g", "x-prompt": true, "description": "mass of the swinging part: rod, hub and ball (measured)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "pendulum.mass_g * 2 <= paddle.mass_g", "message": "the pendulum weighs at most half a paddle (simulation: 75 g and 200 g)"},
+    {"expr": "pendulum.ball_diameter_mm >= 18 + 2 * 15", "message": "the ball sticks out at least 15 mm beyond the 18 mm rod on each side, so that a blade meets the ball before the rod"}
+  ]
+}

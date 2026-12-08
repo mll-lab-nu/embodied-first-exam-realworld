@@ -1,0 +1,14 @@
+{
+ "manifest": "efe-mcp-manifest/1",
+ "kind": "rw",
+ "task": "pandadyn-d07-spring-gate-switchyard-real",
+ "protocol": "eai-standard/3.0",
+ "tools": [
+  "spec",
+  "observe",
+  "submit",
+  "finish",
+  "kinematics",
+  "reset"
+ ]
+}

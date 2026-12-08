@@ -1,0 +1,10 @@
+# The AI container's Python packages, pinned: the closure of `pip install requests numpy pillow scipy` on Python 3.12,
+# the same set as the simulation tasks of Embodied First Exam.
+certifi==2026.7.22
+charset-normalizer==3.5.2
+idna==3.20
+numpy==2.5.3
+pillow==12.3.0
+requests==2.34.2
+scipy==1.18.1
+urllib3==2.8.0

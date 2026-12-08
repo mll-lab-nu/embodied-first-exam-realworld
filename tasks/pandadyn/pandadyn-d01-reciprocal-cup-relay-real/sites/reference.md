@@ -1,0 +1,23 @@
+# Site: reference
+
+The task's values, the same for every lab; `scripts/make_task.py` fills them into `SOP.md` and `instruction.md` (slots
+marked ★ go into the AI's prompt). Units are in the "allowed" column; the coordinate frame is in section 1 of the task
+SOP. Only the task's author edits this file, then regenerates the task (docs/maintainers.md#tasks-and-checks).
+
+| slot | value | description | allowed |
+|---|---|---|---|
+| `site.name` | reference | site id, e.g. mylab-yam-pair-1 | text, ≤ 40 characters |
+| `robot.model` | I2RT YAM | ★ arm model (both arms) | text, ≤ 40 characters |
+| `robot.gripper` | YAM linear gripper, closed on the cup's grip block | ★ gripper holding each cup | text, ≤ 60 characters |
+| `robot.home_pose_left` | joints −0.159, 1.516, 1.086, −1.141, 0.000, −0.159 rad (±0.01) | start pose of the left arm, for the operator | text, ≤ 120 characters |
+| `robot.home_pose_right` | joints 0.000, 1.113, 0.419, −0.876, 0.000, 0.000 rad (±0.01) | start pose of the right arm, for the operator | text, ≤ 120 characters |
+| `robot.notes` |  | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
+| `cup.mass_g` | 150 | ★ mass of each cup with its adapter and grip block (measured) | 110 ~ 220 g |
+| `ball.diameter_mm` | 36 | ★ ball diameter | 34 ~ 40 mm |
+| `ball.mass_g` | 20 | ★ ball mass (measured) | 15 ~ 30 g |
+| `ball.source` | PLA print of a 36 mm sphere, 3 walls, 20 % infill, matte orange; or a bought foam-core or rubber ball of the same size and mass | how the ball is made or bought | text, ≤ 140 characters |
+| `cameras.model` | Intel RealSense D435 | model of the AI's two cameras | text, ≤ 40 characters |
+
+Also required:
+- the ball weighs at most a fifth of a cup (simulation: 20 g and 200 g)
+- the ball fits the release holder's 42 mm bore with at least 2 mm to spare

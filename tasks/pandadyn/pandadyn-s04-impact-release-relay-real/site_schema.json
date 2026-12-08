@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-s04-impact-release-relay-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "paddle", "cue", "ball", "controller", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper holding the paddle's grip block"},
+      "home_pose": {"type": "string", "maxLength": 140, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "paddle": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 50, "maximum": 200, "x-unit": "g", "x-prompt": true, "description": "mass of the paddle tool with its post and grip block (measured)"}}},
+    "cue": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "mass_g", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 29, "maximum": 31, "x-unit": "mm", "x-prompt": true, "description": "cue ball diameter"},
+      "mass_g": {"type": "number", "minimum": 38, "maximum": 52, "x-unit": "g", "x-prompt": true, "description": "cue ball mass (measured)"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the cue ball is made"}}},
+    "ball": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "mass_g", "source"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 35, "maximum": 37, "x-unit": "mm", "x-prompt": true, "description": "ball diameter"},
+      "mass_g": {"type": "number", "minimum": 26, "maximum": 38, "x-unit": "g", "x-prompt": true, "description": "ball mass (measured)"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the ball is made or bought"}}},
+    "controller": {"type": "object", "additionalProperties": false, "required": ["release_delay_s"], "properties": {
+      "release_delay_s": {"type": "number", "minimum": 0.3, "maximum": 1.5, "x-unit": "s", "x-prompt": true, "description": "beam broken to cue ball released (the controller's RELEASE_DELAY_MS / 1000)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "97 + cue.diameter_mm <= 135 - 5", "message": "the cue ball passes under the paddle at its start (deck top at z = 97, the paddle's lower edge at z = 135)"},
+    {"expr": "ball.diameter_mm <= 60 - 20", "message": "the ball fits the chute's 60 mm floor between its walls with room to roll"}
+  ]
+}

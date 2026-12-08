@@ -1,0 +1,14 @@
+{
+ "manifest": "efe-mcp-manifest/1",
+ "kind": "rw",
+ "task": "pandadyn-d11-moving-fixture-unlock-real",
+ "protocol": "eai-standard/3.0",
+ "tools": [
+  "spec",
+  "observe",
+  "submit",
+  "finish",
+  "kinematics",
+  "reset"
+ ]
+}

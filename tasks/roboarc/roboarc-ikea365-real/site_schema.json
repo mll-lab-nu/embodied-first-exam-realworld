@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roboarc-ikea365-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "site",
+    "robot",
+    "table",
+    "stand",
+    "screw",
+    "driver",
+    "bowl",
+    "top_camera",
+    "wrist_camera"
+  ],
+  "properties": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "site id, e.g. mylab-yam-1"
+        }
+      }
+    },
+    "robot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "gripper",
+        "base_spacing_mm",
+        "base_setback_mm",
+        "home_pose"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "arm model",
+          "x-prompt": true
+        },
+        "gripper": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "gripper, e.g. parallel two-finger gripper",
+          "x-prompt": true
+        },
+        "base_spacing_mm": {
+          "type": "number",
+          "minimum": 580,
+          "maximum": 640,
+          "x-unit": "mm",
+          "description": "distance between the two arm bases"
+        },
+        "base_setback_mm": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 70,
+          "x-unit": "mm",
+          "description": "arm base centres behind the table's front edge"
+        },
+        "home_pose": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "start pose, for the operator"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "robot notes for the AI that /spec cannot express (reviewed)",
+          "x-prompt": true
+        }
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "depth_mm",
+        "width_mm",
+        "surface"
+      ],
+      "properties": {
+        "depth_mm": {
+          "type": "number",
+          "minimum": 650,
+          "maximum": 1000,
+          "x-unit": "mm",
+          "description": "table top, front to back"
+        },
+        "width_mm": {
+          "type": "number",
+          "minimum": 1000,
+          "maximum": 1600,
+          "x-unit": "mm",
+          "description": "table top, left to right"
+        },
+        "surface": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "table top surface; plain, matte, contrasting with the wood, the bowl and the screwdriver"
+        }
+      }
+    },
+    "stand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "member_length_mm",
+        "member_width_mm",
+        "height_mm",
+        "member_mass_g"
+      ],
+      "properties": {
+        "product": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "the product bought"
+        },
+        "member_length_mm": {
+          "type": "number",
+          "minimum": 150,
+          "maximum": 165,
+          "x-unit": "mm",
+          "description": "length of each member, measured",
+          "x-prompt": true
+        },
+        "member_width_mm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 20,
+          "x-unit": "mm",
+          "description": "width of each member's bar, measured",
+          "x-prompt": true
+        },
+        "height_mm": {
+          "type": "number",
+          "minimum": 35,
+          "maximum": 55,
+          "x-unit": "mm",
+          "description": "height of a member standing on its end blocks, measured",
+          "x-prompt": true
+        },
+        "member_mass_g": {
+          "type": "number",
+          "minimum": 25,
+          "maximum": 60,
+          "x-unit": "g",
+          "description": "mass of one member, measured (the heavier)",
+          "x-prompt": true
+        }
+      }
+    },
+    "screw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "head_mm",
+        "length_mm",
+        "mass_g"
+      ],
+      "properties": {
+        "head_mm": {
+          "type": "number",
+          "minimum": 6,
+          "maximum": 10,
+          "x-unit": "mm",
+          "description": "screw head diameter, measured",
+          "x-prompt": true
+        },
+        "length_mm": {
+          "type": "number",
+          "minimum": 12,
+          "maximum": 30,
+          "x-unit": "mm",
+          "description": "screw length, head included, measured",
+          "x-prompt": true
+        },
+        "mass_g": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 6,
+          "x-unit": "g",
+          "description": "screw mass, measured",
+          "x-prompt": true
+        }
+      }
+    },
+    "driver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "length_mm",
+        "handle_mm",
+        "mass_g",
+        "colour"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "screwdriver type, never powered"
+        },
+        "length_mm": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 150,
+          "x-unit": "mm",
+          "description": "screwdriver length, tip to handle end",
+          "x-prompt": true
+        },
+        "handle_mm": {
+          "type": "number",
+          "minimum": 18,
+          "maximum": 26,
+          "x-unit": "mm",
+          "description": "screwdriver handle, across its flats",
+          "x-prompt": true
+        },
+        "mass_g": {
+          "type": "number",
+          "minimum": 15,
+          "maximum": 80,
+          "x-unit": "g",
+          "description": "screwdriver mass, measured",
+          "x-prompt": true
+        },
+        "colour": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "handle colour",
+          "x-prompt": true
+        }
+      }
+    },
+    "bowl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "colour",
+        "material",
+        "diameter_mm",
+        "height_mm",
+        "mass_g"
+      ],
+      "properties": {
+        "colour": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "bowl colour",
+          "x-prompt": true
+        },
+        "material": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "bowl material; unbreakable",
+          "x-prompt": true
+        },
+        "diameter_mm": {
+          "type": "number",
+          "minimum": 90,
+          "maximum": 130,
+          "x-unit": "mm",
+          "description": "bowl diameter across the rim",
+          "x-prompt": true
+        },
+        "height_mm": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 60,
+          "x-unit": "mm",
+          "description": "bowl height",
+          "x-prompt": true
+        },
+        "mass_g": {
+          "type": "number",
+          "minimum": 60,
+          "maximum": 250,
+          "x-unit": "g",
+          "description": "bowl mass, measured",
+          "x-prompt": true
+        }
+      }
+    },
+    "top_camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "position_mm",
+        "pitch_deg"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "top camera model"
+        },
+        "position_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-unit": "mm",
+          "description": "top camera position x, y, z"
+        },
+        "pitch_deg": {
+          "type": "number",
+          "minimum": 45,
+          "maximum": 75,
+          "x-unit": "°",
+          "description": "top camera pitch, down from horizontal, facing +y"
+        }
+      }
+    },
+    "wrist_camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "mount"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "wrist camera model"
+        },
+        "mount": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "how the wrist cameras are mounted"
+        }
+      }
+    }
+  },
+  "x-checks": [
+    {
+      "expr": "bowl.diameter_mm < stand.member_length_mm",
+      "message": "the bowl is narrower than a member is long, so that it rests on the stand and not on the table"
+    }
+  ]
+}

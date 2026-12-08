@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-s11-cylinder-rescue-route-deliver-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "tool", "cylinder", "lane", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, held open, the tray clamped on its housing"},
+      "home_pose": {"type": "string", "maxLength": 120, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "tool": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 170, "maximum": 230, "x-unit": "g", "x-prompt": true, "description": "mass of the tray with its adapter and clamp (measured)"}}},
+    "cylinder": {"type": "object", "additionalProperties": false, "required": ["diameter_mm", "length_mm", "mass_g"], "properties": {
+      "diameter_mm": {"type": "number", "minimum": 36, "maximum": 40, "x-unit": "mm", "x-prompt": true, "description": "cylinder diameter"},
+      "length_mm": {"type": "number", "minimum": 72, "maximum": 80, "x-unit": "mm", "x-prompt": true, "description": "cylinder length, end to end over the rounded ends"},
+      "mass_g": {"type": "number", "minimum": 30, "maximum": 45, "x-unit": "g", "x-prompt": true, "description": "cylinder mass (measured)"}}},
+    "lane": {"type": "object", "additionalProperties": false, "required": ["release_to_edge_s"], "properties": {
+      "release_to_edge_s": {"type": "number", "minimum": 0.9, "maximum": 1.5, "x-unit": "s", "x-prompt": true, "description": "time from the pad's press to the cylinder's centre passing the lane's end (measured, acceptance check (d))"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "cylinder.length_mm <= 110 - 15", "message": "the cylinder fits the tray lying left to right with at least 15 mm to spare (inside 110 mm)"},
+    {"expr": "cylinder.length_mm <= 150 - 30", "message": "the cylinder fits the pocket lying left to right with at least 30 mm to spare (inside 150 mm)"},
+    {"expr": "cylinder.diameter_mm < 60", "message": "the cylinder's top stays below the pocket's 60 mm rim"}
+  ]
+}

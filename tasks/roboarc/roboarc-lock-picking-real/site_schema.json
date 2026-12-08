@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roboarc-lock-picking-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "site",
+    "robot",
+    "table",
+    "lock",
+    "base",
+    "key",
+    "top_camera",
+    "wrist_camera"
+  ],
+  "properties": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "site id, e.g. mylab-yam-1"
+        }
+      }
+    },
+    "robot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "gripper",
+        "base_spacing_mm",
+        "base_setback_mm",
+        "home_pose"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "maxLength": 40,
+          "x-prompt": true,
+          "description": "arm model"
+        },
+        "gripper": {
+          "type": "string",
+          "maxLength": 60,
+          "x-prompt": true,
+          "description": "gripper, e.g. parallel two-finger gripper"
+        },
+        "base_spacing_mm": {
+          "type": "number",
+          "minimum": 580,
+          "maximum": 640,
+          "x-unit": "mm",
+          "description": "distance between the two arm bases"
+        },
+        "base_setback_mm": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 70,
+          "x-unit": "mm",
+          "description": "arm base centres behind the table's front edge"
+        },
+        "home_pose": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "start pose, for the operator"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "x-prompt": true,
+          "description": "robot notes for the AI that /spec cannot express (reviewed)"
+        }
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "depth_mm",
+        "width_mm"
+      ],
+      "properties": {
+        "depth_mm": {
+          "type": "number",
+          "minimum": 650,
+          "maximum": 1000,
+          "x-unit": "mm",
+          "description": "table top, front to back"
+        },
+        "width_mm": {
+          "type": "number",
+          "minimum": 1000,
+          "maximum": 1600,
+          "x-unit": "mm",
+          "description": "table top, left to right"
+        }
+      }
+    },
+    "lock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axis_height_mm"
+      ],
+      "properties": {
+        "axis_height_mm": {
+          "type": "number",
+          "minimum": 183,
+          "maximum": 187,
+          "x-unit": "mm",
+          "x-prompt": true,
+          "description": "the key axis through the plates, above the table top"
+        }
+      }
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "thickness_mm"
+      ],
+      "properties": {
+        "thickness_mm": {
+          "type": "number",
+          "minimum": 27,
+          "maximum": 29,
+          "x-unit": "mm",
+          "description": "base board thickness"
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "material",
+        "mass_g"
+      ],
+      "properties": {
+        "material": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "how the key is printed"
+        },
+        "mass_g": {
+          "type": "number",
+          "minimum": 70,
+          "maximum": 130,
+          "x-unit": "g",
+          "x-prompt": true,
+          "description": "key mass, measured"
+        }
+      }
+    },
+    "top_camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "position_mm",
+        "pitch_deg"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "top camera model"
+        },
+        "position_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-unit": "mm",
+          "description": "top camera position x, y, z"
+        },
+        "pitch_deg": {
+          "type": "number",
+          "minimum": 45,
+          "maximum": 75,
+          "x-unit": "°",
+          "description": "top camera pitch, down from horizontal, facing +y"
+        }
+      }
+    },
+    "wrist_camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "mount"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "wrist camera model"
+        },
+        "mount": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "how the wrist cameras are mounted"
+        }
+      }
+    }
+  },
+  "x-checks": [
+    {
+      "expr": "abs(lock.axis_height_mm - base.thickness_mm - 157) <= 1",
+      "message": "the printed stands and END post put the axis 157 mm above the board's top: the axis height minus the board's thickness is 157 ± 1 mm"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-s06-cube-flip-route-recover-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "tool", "cube", "chute", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper holding the pusher's grip block"},
+      "home_pose": {"type": "string", "maxLength": 140, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "tool": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 30, "maximum": 200, "x-unit": "g", "x-prompt": true, "description": "mass of the pusher tool with its adapter and grip block (measured)"}}},
+    "cube": {"type": "object", "additionalProperties": false, "required": ["size_mm", "mass_g", "source"], "properties": {
+      "size_mm": {"type": "number", "minimum": 43, "maximum": 45, "x-unit": "mm", "x-prompt": true, "description": "cube edge length"},
+      "mass_g": {"type": "number", "minimum": 40, "maximum": 60, "x-unit": "g", "x-prompt": true, "description": "cube mass (measured)"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the cube is made or bought"}}},
+    "chute": {"type": "object", "additionalProperties": false, "required": ["lining"], "properties": {
+      "lining": {"type": "string", "maxLength": 80, "description": "the chute floor's sliding surface (it must pass the slide check of files/BUILD.md §5)"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "cube.size_mm * 1.415 <= 70", "message": "the cube fits the chute's 100 mm inside width with room to turn (its diagonal at most 70 mm)"},
+    {"expr": "cube.size_mm + 4 <= 50", "message": "the blade (50 mm wide) covers a face of the cube with at least 2 mm to spare on each side"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pandadyn-s05-sliding-receive-align-deliver-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "tray", "block", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper holding the tray's grip block"},
+      "home_pose": {"type": "string", "maxLength": 140, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "tray": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
+      "mass_g": {"type": "number", "minimum": 120, "maximum": 220, "x-unit": "g", "x-prompt": true, "description": "mass of the tray tool with its adapter and film (measured)"}}},
+    "block": {"type": "object", "additionalProperties": false, "required": ["size_mm", "mass_g", "source"], "properties": {
+      "size_mm": {"type": "number", "minimum": 35, "maximum": 37, "x-unit": "mm", "x-prompt": true, "description": "cube edge"},
+      "mass_g": {"type": "number", "minimum": 30, "maximum": 40, "x-unit": "g", "x-prompt": true, "description": "cube mass with its PTFE tape (measured)"},
+      "source": {"type": "string", "maxLength": 120, "description": "how the cube is made"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "description": "model of the AI's two cameras"}}}
+  },
+  "x-checks": [
+    {"expr": "block.size_mm <= 50 - 8", "message": "the cube fits between the lane's guide strips (50 mm apart) with play"},
+    {"expr": "block.mass_g * 3 <= tray.mass_g", "message": "the cube weighs at most a third of the tray (simulation: 35 g and 200 g)"}
+  ]
+}
