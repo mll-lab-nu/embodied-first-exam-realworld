@@ -77,11 +77,11 @@ reference `/spec` that the repository's `instruction.md` is rendered from is
 are listed in [files/README.md](files/README.md).
 
 Open points a lab must check on its own robot:
-- The grip is marginal. The fixture with its ball weighs about 140 g, its centre of mass about 110 mm ahead of the
-  16 mm handle, and the YAM's fingers squeeze with only 9–14 N over their last 14 mm or so: the fingers just hold it
-  against tilting. The fixture is printed light (about 120 g instead of the simulation's 165 g) and the handle carries
-  rubber pads, but a lab must run the grip acceptance check (`files/BUILD.md`) before the trials; if the fixture tilts
-  in the fingers, the task cannot be run on that gripper as specified.
+- The grip. The fixture weighs 165 g as in the simulation (about 186 g with its ball), its centre of mass about
+  110 mm ahead of the 16 mm handle, so the fingers must hold it against tilting. I2RT publishes no rated gripping
+  force (its SDK limits the squeeze to 50 N by default), and how firmly the YAM's fingers hold this handle has not been
+  measured. The handle carries rubber pads, for a friction close to the simulation's rubber-like fingers, and a lab
+  runs the grip acceptance check (`files/BUILD.md`) before the trials.
 - The clamp bracket that fixes the peg to the YAM gripper's housing is specified by what it must do, not drawn
   (`files/BUILD.md`): its fit to the housing, and that the peg does not shift when it presses the latch, must be
   checked on the lab's gripper.

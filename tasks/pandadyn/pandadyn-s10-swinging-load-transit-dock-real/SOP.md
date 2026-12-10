@@ -72,7 +72,7 @@ height and the start pose are set for the YAM's reach with the gripper pointing 
 | | Requirement | This site |
 |---|---|---|
 | Arm | one arm, base as in section 1, bolted on the riser block | I2RT YAM |
-| Gripper | the stock linear_4310 parallel gripper with its stock fingers (stroke 94 mm as controlled; i2rt gives a 95 mm throw); a target narrower than the 30 mm bar grips it with a steady force (8–15 N, below the SDK's default force limit of 50 N; i2rt states no rated gripping force), and the bar does not slip when the carrier (about 115 g) swings; the fingertips reach 17 ± 2 mm below the TCP | linear two-finger gripper (parallel, 94 mm stroke) |
+| Gripper | the stock linear_4310 parallel gripper with its stock fingers (stroke 94 mm as controlled; i2rt gives a 95 mm throw); a target narrower than the 30 mm bar grips it with a steady force (8–15 N, as the simulation's cap of 15 N per finger; set and checked as in "Grip force setting" below), and the bar does not slip when the carrier (about 115 g) swings; the fingertips reach 17 ± 2 mm below the TCP | linear two-finger gripper (parallel, 94 mm stroke) |
 | Load | the carrier, about 115 g: about 6 % of the YAM's nominal payload of 2 kg (see Payload and grip sources below) | |
 | Reach | the TCP reaches the start, A, B and the dock down to z = 199 mm (the bar's height with the ball on the dock floor), gripper pointing down | |
 | Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 6 joint targets and the gripper opening. The driver smooths the targets for the arm's own controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a protective stop | |
@@ -85,6 +85,18 @@ Payload: 2 kg", "Gripper Throw: 95 mm" and "Max. workspace range: 750 mm". i2rt 
 SDK documentation (https://doc.i2rt.com/products/yam) says: "The SDK includes automatic gripper force limiting when the
 gripper is clogged (stalled against an object). This is enabled by default with `limit_gripper_force=50.0` N." It
 describes the linear_4310 gripper as having "Slightly more gripping force than the 3507".
+
+**Grip force setting.** The simulation limits each finger's drive to 15 N (`FINGER_FORCE` in the PandaDyn image's
+`robots/yam_limits.py`), so the part is squeezed with at most 15 N. On a YAM driven through I2RT's SDK, set its
+gripper force limit to 15 N: `limit_gripper_force=15.0` instead of the 50.0 that `get_yam_robot` passes
+(https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/get_robot.py#L610). The SDK turns this force F into a motor torque of F × 0.096 m / 6.57 rad + 0.3 N m
+(https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/utils.py#L807-L818, https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/utils.py#L924-L930, https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/config/linear_4310.yml#L55-L61):
+0.096 m is the jaws' whole stroke (both fingers together) over 6.57 rad of motor travel, so F is the squeeze between
+the jaws, the force with which each finger presses on the part, the same quantity as the simulation's cap per finger.
+The SDK applies the limit only once the gripper has stalled on an object, and it computes the torque from this model
+(the 0.3 N m is its allowance for friction) without measuring the force. So check it: close the gripper on a force
+gauge (a target narrower than the gauge); once steady it must read 8–15 N; if it does not, change
+`limit_gripper_force` until it does.
 
 **During the trial** the operator stands outside the robot's reach, next to the e-stop, and does not reach into the
 scene. Press the e-stop at once if the carrier is flung or falls towards a person, the arm moves towards anything

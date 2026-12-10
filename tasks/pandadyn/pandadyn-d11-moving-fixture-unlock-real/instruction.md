@@ -68,7 +68,7 @@ Rules:
 The left gripper (I2RT YAM linear gripper) has no tool; its value in the action is the opening between its fingertips.
 The right gripper carries the peg, fixed to the gripper's housing; the peg's adapter runs between the open fingers.
 That gripper stays fully open for the whole trial: the driver ignores the right gripper value of the action.
-The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so: the fixture, held by its handle, is near the limit of what they hold against tilting.
+Each gripper squeezes with up to about 50 N, the default force limit of I2RT's SDK (limit_gripper_force=50.0 N, doc.i2rt.com/products/yam); I2RT publishes no rated gripping force. Held by its handle, the fixture's centre of mass is about 110 mm ahead of the fingers.
 
 Positions are in mm, in the world frame (`### Observations`: x from the left arm towards the right arm; y to the left
 arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.
@@ -80,7 +80,7 @@ arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.
   Its tip = TCP position + R · (0.12, 0, 0.09) m, where R is the rotation of the right TCP quaternion; at the start the
   tip is at (80, 130, 230) and the peg's top at (80, 130, 300). A 12 mm bar joins the peg's top to the hand, between
   the open fingers.
-- **Fixture** (about 120 g with its latch): its frame has its origin at the centre of the channel
+- **Fixture** (about 165 g with its latch): its frame has its origin at the centre of the channel
   floor's top surface, x towards the outlet, z up. A channel 56 mm wide between two walls 12 mm thick and 45 mm high
   (x −68 to 68); its floor runs from x −70 to 20 and ends at the outlet. Behind it, a stem carries the handle, a block
   16 mm along x, 34 mm along y and 39 mm tall (x −120 to −104, from the floor's level up). Across the channel's end

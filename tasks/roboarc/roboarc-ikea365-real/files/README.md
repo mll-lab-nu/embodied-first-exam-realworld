@@ -22,7 +22,7 @@ shop items (SOP section 3).
   not IKEA's CAD.
 - The render shows two YAM arms, from the I2RT YAM model. The MuJoCo Menagerie version of that model (`i2rt_yam`) is
   under the MIT licence, copyright 2025 i2rt robotics; which version of the model the render used is not recorded.
-- The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
-  the public simulated task uses two Franka Panda arms. The differences are
-  listed in the benchmark's [README](../../README.md), "Changes from upstream".
+- The scene is the RoboARC task placed in front of two YAM arms. Its YAM twins in Embodied First Exam are
+  `roboarc-ikea-ikea365-i00` in the modes `-standard` and `-privileged` (`../task.toml`). The differences are listed in
+  the benchmark's [README](../../README.md), "Changes from upstream".
 - IKEA and IKEA 365+ are names of Inter IKEA Systems B.V.

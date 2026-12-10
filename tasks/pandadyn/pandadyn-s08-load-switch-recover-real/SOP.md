@@ -75,7 +75,7 @@ simulation.
 | | Requirement | This site |
 |---|---|---|
 | Arm | one 6-joint YAM, base as in section 1, clamped to the table top | I2RT YAM |
-| Gripper | the stock parallel two-finger gripper, stroke 94 mm, stock fingers; a target narrower than the 36 mm cube grips it with the gripper's own force (about 10 N), and the cube does not slip | I2RT linear gripper (parallel, 94 mm stroke) |
+| Gripper | the stock parallel two-finger gripper, stroke 94 mm, stock fingers; a target narrower than the 36 mm cube grips it with the gripper's own force (up to about 50 N, the default force limit of I2RT's SDK, https://doc.i2rt.com/products/yam; i2rt publishes no rated gripping force), and the cube does not slip | I2RT linear gripper (parallel, 94 mm stroke) |
 | Reach | the TCP reaches the start button, the part on the conveyor, the cart's entry lane, the switch's handle and the near lane up to y = 430, gripper pointing down; a fingertip presses the button's cap with 3 N | |
 | Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 6 joint targets and the gripper opening (m). The driver smooths the targets for the arm's own motor controllers (e.g. a jerk-limited filter), so that a sudden change cannot trip a motor's protection | |
 | State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the TCP, between the fingertips, 130 mm beyond the flange, in the frame of section 1), and in `joint_pos` the measured gripper opening (m) as the column `gripper`; the robot service refuses to start without `tcp_pose` | |

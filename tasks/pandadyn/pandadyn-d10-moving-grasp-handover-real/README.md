@@ -80,9 +80,9 @@ reference `/spec` that the repository's `instruction.md` is rendered from is
 are listed in [files/README.md](files/README.md).
 
 Uncertain points, to be confirmed on a real YAM pair:
-- The bar is 220 mm long and each gripper holds it at one place with 9–14 N on its last 14 mm or so of finger; held
-  far from its centre (the simulation's reference holds it 60 mm off), it may turn in the grip under its own weight
-  when it is carried fast. The 65 g bar keeps the turning moment small, but no real run has checked it.
+- The bar is 220 mm long and each gripper holds it at one place (I2RT publishes no rated gripping force; its SDK
+  limits the squeeze to 50 N by default); held far from its centre (the simulation's reference holds it 60 mm off), it
+  may turn in the grip under its own weight when it is carried fast. The 65 g bar keeps the turning moment small, but no real run has checked it.
 - The bar rides the belt for only about 2.2 s from the press before it falls off the belt's end, as in the
   simulation. Whether the YAM's left arm can follow and close on it within that time at half its speed limits is
   untested.

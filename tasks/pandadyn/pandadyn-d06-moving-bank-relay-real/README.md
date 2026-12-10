@@ -86,10 +86,12 @@ Not yet tried on hardware, and so uncertain:
   roll about as freely on a smooth, hard table (the acceptance check measures it, and the AI is told the measured
   glide), but its rolling resistance, its rebound off the moving board and its spin after an off-centre hit may differ
   from the simulation's.
-- The paddle mount: the YAM's linear gripper squeezes only about 10 N, so each paddle is held by a form fit
-  (fingertips in recesses of the grip block) and a saddle tied to the gripper housing. The housing's shape has to be
-  measured on the lab's gripper before the saddle is printed; if the paddle moves when pushed (BUILD.md section 5), the
-  mount must be made stiffer before any trial.
+- The paddle mount: in the simulation each paddle is fixed rigidly to its hand. To come close to that, each paddle is
+  held by a form fit (fingertips in recesses of the grip block) and a saddle tied to the gripper housing rather than by
+  finger friction alone, so that it sits at the same place in every trial and does not shift when hits, catches or brisk
+  swings load it (I2RT publishes no rated gripping force; its SDK limits the squeeze to 50 N by default). The housing's
+  shape has to be measured on the lab's gripper before the saddle is printed; if the paddle moves when pushed (BUILD.md
+  section 5), the mount must be made stiffer before any trial.
 - The deadline: the simulation's episode lasts 25 s of simulated time; here the judges allow 30 s of real time from the
   first motion, the common rule of this suite's real tasks. Whether the relay fits with the puck's real glide is
   untested.

@@ -77,7 +77,7 @@ except the latch (on its side, the gate flat on the bed) and the peg (on its sid
 
 | Part | Walls | Top / bottom layers | Infill | Supports | Notes |
 |---|---|---|---|---|---|
-| Fixture body | 2 | 3 / 3 | 8 % gyroid (handle and stem: 4 walls, 40 % via a modifier) | under the socket and the webs | target about 100 g; the grooves and the notch must stay clean: test-fit the latch |
+| Fixture body | 2 | 3 / 3 | gyroid, the same everywhere (no denser modifier), about 25 %: set it so that the slicer's estimate is 142 g | under the socket and the webs | target 142 g, so that the assembled fixture weighs 165 g as in the simulation, its mass spread as evenly as the simulation's; the grooves and the notch must stay clean: test-fit the latch |
 | Latch | 3 | 4 / 4 | 30 % | none (on its side) | about 18 g; before the springs are hooked in, it must drop by its own weight from its top stop to its down-stop |
 | Stand, chute legs | 3 | 3 / 3 | 15 % | none | |
 | Chute, basin | 3 | 4 / 4 | 20 % | none | the chute's floor smooth (top surface up) |
@@ -96,9 +96,15 @@ except the latch (on its side, the gate flat on the bed) and the peg (on its sid
 3. Check with the spring scale on the button: the latch rises by itself from any depth to its top stop; holding it
    17 down takes the force given in the SOP's objects table (± 0.3 N). With the latch 17 down, the gate's top is at
    most 3 above the floor.
-4. Stick a 1 mm rubber pad on each of the handle's two 34 × 39 faces. Draw the latch's white index line and the black
-   mark (section 1); draw the chute's centre line.
-5. Weigh the fixture with latch, springs, screws and pads (target in the SOP's objects table, ± 10 g).
+4. Stick a 1 mm rubber pad on each of the handle's two 34 × 39 faces. The simulation gives the fingers a rubber-like
+   friction (coefficient 1.2 static, 1.0 sliding, against 0.3 for the printed parts; PhysX averages the two, so about
+   0.75 on the handle); the pads give the real fingers a similar grip on the printed handle. Draw the latch's white
+   index line and the black mark (section 1); draw the chute's centre line.
+5. Weigh the fixture with latch, springs, screws and pads: 165 ± 5 g (the SOP's objects table), as the simulation's
+   fixture (140 g body, 25 g latch). Then find its balance point: laid across a rod (or a ruler's edge) running along y
+   under the channel floor, latch up and without the ball, it balances with the rod at x = −3 ± 5, about 109 ahead of
+   the handle's centre, as in the simulation. If the balance point is too far back, glue M4 nuts (about 1.3 g each)
+   under the floor near the gate until it is right; if the mass then exceeds 170 g, reprint the body with less infill.
 6. Tape the stand, the chute's legs (chute glued or taped on them, its floor's top at 62 and 45 at its two ends, its
    centre line on y = 50) and the basin (felt liner in) on their marks.
 7. Mount the peg (section 4), move the arms to the start pose, put the fixture on the stand and the ball against the
@@ -122,9 +128,9 @@ driver keeps it fully open.
 
 | Check | Target | How |
 |---|---|---|
-| Fixture | mass as in the SOP (± 10 g); latch free, rising by itself, force as in the SOP (± 0.3 N); open gate at most 3 above the floor | scale, spring scale, calipers |
+| Fixture | mass as in the SOP (± 5 g) and balance point at x = −3 ± 5 (section 3, step 5); latch free, rising by itself, force as in the SOP (± 0.3 N); open gate at most 3 above the floor | scale, spring scale, calipers |
 | Ball | Ø 32 ± 0.5, mass as in the SOP (± 2 g); placed on the channel floor of the fixture on its stand, it rolls against the gate and stays | calipers, scale, look |
-| Grip | with the ball in it, the fixture gripped by the YAM's left gripper by its handle (fingers fully closed on the 16 mm handle, fingertips about 14 deep), lifted 50 and moved 100 sideways at about 0.2 m/s and stopped: it tilts less than 3° in the fingers and does not slip. If it fails, the task cannot be run with this gripper (see the task README, Others) | the robot, by a short test program, before the trials |
+| Grip | with the ball in it, the fixture gripped by the YAM's left gripper by its handle (fingers fully closed on the 16 mm handle, fingertips about 14 deep), lifted 50 and moved 100 sideways at about 0.2 m/s and stopped: it tilts less than 3° in the fingers and does not slip. If it fails, check the pads, the fixture's mass and its balance point, and repeat; the trials start only after it passes | the robot, by a short test program, before the trials |
 | Delivery | fixture held by hand with the outlet over the chute's upper end, latch pressed: the ball runs down the chute into the basin and comes to rest there within 2 s | by hand, 5 times |
 | Peg at the start pose | as section 4, step 4 | steel rule, angle gauge |
 | Clearance | the right gripper's fingers do not touch the peg | look |

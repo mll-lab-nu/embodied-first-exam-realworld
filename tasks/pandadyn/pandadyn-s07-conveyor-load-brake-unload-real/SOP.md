@@ -71,12 +71,24 @@ I2RT YAM with its stock linear two-finger gripper (linear_4310), as in the simul
 | | Requirement | This site |
 |---|---|---|
 | Arm | one arm, base as in section 1, clamped to the table | I2RT YAM |
-| Gripper | parallel two-finger gripper with the stock fingers, stroke at least 60 mm; a target narrower than a 36 mm object grips it with a steady force (8–15 N), and the part does not slip when lifted; the fingertips reach 17 ± 2 mm below the TCP | linear two-finger gripper (parallel, 94 mm stroke) |
+| Gripper | parallel two-finger gripper with the stock fingers, stroke at least 60 mm; a target narrower than a 36 mm object grips it with a steady force (8–15 N, as the simulation's cap of 15 N per finger; set and checked as in "Grip force setting" below), and the part does not slip when lifted; the fingertips reach 17 ± 2 mm below the TCP | linear two-finger gripper (parallel, 94 mm stroke) |
 | Reach | the TCP reaches the belt (z = 90) along y −300 to −80, the carriage's handle and tray anywhere along y −160 to 290, and the dock down to z = 35, gripper pointing down | |
 | Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 6 joint targets and the gripper opening. The driver smooths the targets for the arm's own controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a protective stop | |
 | State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the TCP, between the fingers, 130 mm beyond the flange, in the frame of section 1) and the gripper opening (the state column "gripper", m); the robot service refuses to start without `tcp_pose` | |
 | Start pose | the same before every trial | joints −0.740, 1.669, 1.482, −1.383, 0.000, −0.740 rad (±0.01); gripper open 48 mm |
 | Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 2.75 rad/s for joints 1–3, 6.25 rad/s for joints 4–6, 0.1 m/s for the gripper; the TCP kept inside x −380 to 100, y −380 to 340, z 25 to 400 mm (the driver's `workspace`: a target outside it is not run); the YAM's motor current limits and collision detection on; an e-stop within the operator's reach | |
+
+**Grip force setting.** The simulation limits each finger's drive to 15 N (`FINGER_FORCE` in the PandaDyn image's
+`robots/yam_limits.py`), so the part is squeezed with at most 15 N. On a YAM driven through I2RT's SDK, set its
+gripper force limit to 15 N: `limit_gripper_force=15.0` instead of the 50.0 that `get_yam_robot` passes
+(https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/get_robot.py#L610). The SDK turns this force F into a motor torque of F × 0.096 m / 6.57 rad + 0.3 N m
+(https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/utils.py#L807-L818, https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/utils.py#L924-L930, https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/config/linear_4310.yml#L55-L61):
+0.096 m is the jaws' whole stroke (both fingers together) over 6.57 rad of motor travel, so F is the squeeze between
+the jaws, the force with which each finger presses on the part, the same quantity as the simulation's cap per finger.
+The SDK applies the limit only once the gripper has stalled on an object, and it computes the torque from this model
+(the 0.3 N m is its allowance for friction) without measuring the force. So check it: close the gripper on a force
+gauge (a target narrower than the gauge); once steady it must read 8–15 N; if it does not, change
+`limit_gripper_force` until it does. On another gripper, set its force so that the same check passes.
 
 **During the trial** the operator stands outside the robot's reach, next to the e-stop and the device controller, and
 does not reach into the scene. Press the e-stop at once if the arm moves towards anything outside the scene, the part

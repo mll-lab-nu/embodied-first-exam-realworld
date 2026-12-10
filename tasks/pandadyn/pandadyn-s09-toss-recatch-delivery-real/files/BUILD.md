@@ -59,9 +59,9 @@ PETG (PLA also works). 0.4 mm nozzle, 0.2 mm layers, 4 walls and 5 top / 5 botto
 The cup's frame (the centre of the cup floor's top, with the lining) must sit at (60, 400, 40) mm in the frame of the
 YAM's TCP (the point between the fingertips, 130 mm beyond the flange; TCP z along the fingers, TCP y the direction in
 which the fingers close), with the cup's z axis along −TCP z and its x axis (towards the open lip) along TCP x. With the
-gripper pointing down, the cup is level and hangs 400 mm to the side of the TCP, 40 mm below it. The YAM's grip
-(about 10 N) cannot hold a 400 mm lever, so the bar is clamped to the gripper's housing, and the fingers stay fully
-open (94 mm) and do not touch it.
+gripper pointing down, the cup is level and hangs 400 mm to the side of the TCP, 40 mm below it. Finger friction is
+not relied on to hold a 400 mm lever (I2RT publishes no rated gripping force; its SDK limits the squeeze to 50 N by
+default), so the bar is clamped to the gripper's housing, and the fingers stay fully open (94 mm) and do not touch it.
 
 1. Cut a 2 mm neoprene square 120 × 120 and stick it on the cup floor: the floor's top is then 5 mm above its underside
    and the walls stand 15 mm above it.

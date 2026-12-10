@@ -65,7 +65,8 @@ Caps per container.
 | `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
 | verifier | no cap | no cap | no cap | no GPU |
 
-- Robot: an I2RT YAM arm with its stock linear two-finger gripper (a steady 8–15 N grip), bolted on a 280 mm riser
+- Robot: an I2RT YAM arm with its stock linear two-finger gripper (a steady 8–15 N grip as SOP §2 requires, as in
+  the simulation: I2RT's SDK force limit set to 15 N and checked with a force gauge), bolted on a 280 mm riser
   block, that meets SOP §2, speed limits at most half the maker's, current limits and collision detection on; the
   driver reports the proprio group `tcp_pose` and the gripper opening (the service refuses to start without
   `tcp_pose`).

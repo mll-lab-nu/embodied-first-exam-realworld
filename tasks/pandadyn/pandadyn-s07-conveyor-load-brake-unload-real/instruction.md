@@ -68,7 +68,7 @@ z up; z = 0 at the table top). `/spec` and the state use metres.
 - **Robot**: base at (−480, 0, 0), facing +x. At the start the TCP (the point between the fingers, 130 mm beyond the
   flange) is at (−260, −200, 150), with the gripper pointing straight down; the fingertips reach 17 mm below the TCP.
   The fingers close along y and start 48 mm apart. The gripper value is the opening between the fingers (0 to 0.094 m);
-  a target narrower than the object grips it with a steady force of about 10 N.
+  a target narrower than the object grips it with a steady force of 8–15 N.
 - **Conveyor**: a dark belt, 100 mm wide, running along y with its top at z = 74; it carries from y = −330 to y = −70,
   its centre line at x = −260. Its frame spans x −340 to −180. Past y = −70 the part falls off the belt's end.
 - **Part**: an orange cube, 36 mm, about 35 g. At the start it lies still on the belt, its

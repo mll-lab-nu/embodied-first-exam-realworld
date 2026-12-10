@@ -17,6 +17,7 @@ drawn and labelled in the same frame.
   and the folded corner) come from its simulation, and are offered under the same MIT License.
 - The render shows two YAM arms, from the I2RT YAM model. The MuJoCo Menagerie version of that model (`i2rt_yam`) is
   under the MIT licence, copyright 2025 i2rt robotics.
-- The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
-  the public simulated task uses two ALOHA 2 arms. The differences are listed in the benchmark's
-  [README](../../README.md), "Changes from upstream".
+- The scene is the RoboARC task placed in front of two YAM arms. Its YAM twins in Embodied First Exam are
+  `roboarc-blanket-flatten-01-i01` in the modes `-standard`, `-privileged`, `-realtime` and `-realtime-sim`
+  (`../task.toml`, `[metadata.sim_twins]`). The differences are listed in the benchmark's [README](../../README.md),
+  "Changes from upstream".
