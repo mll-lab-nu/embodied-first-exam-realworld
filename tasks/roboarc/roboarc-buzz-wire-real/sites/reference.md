@@ -12,7 +12,7 @@ SOP. Only the task's author edits this file, then regenerates the task (docs/mai
 | `robot.base_spacing_mm` | 610 | distance between the two arm bases | 580 ~ 640 mm |
 | `robot.base_setback_mm` | 47 | arm base centres behind the table's front edge | 30 ~ 70 mm |
 | `robot.home_pose` | all 12 joints at 0 rad, grippers fully open | start pose, for the operator | text, ≤ 80 characters |
-| `robot.notes` | The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so. | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
+| `robot.notes` | Each gripper squeezes with up to about 50 N, the default force limit of I2RT's SDK (limit_gripper_force=50.0 N, doc.i2rt.com/products/yam); I2RT publishes no rated gripping force. Nominal payload 2 kg per arm. | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
 | `table.depth_mm` | 702 | table top, front to back | 650 ~ 1000 mm |
 | `table.width_mm` | 1100 | table top, left to right | 1000 ~ 1600 mm |
 | `deck.height_mm` | 142.5 | ★ deck top above the table top | 141.5 ~ 143.5 mm |

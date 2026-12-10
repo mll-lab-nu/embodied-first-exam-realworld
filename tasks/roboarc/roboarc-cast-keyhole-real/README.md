@@ -16,15 +16,16 @@ Two flat keyhole-shaped plates, one gold and one silver, lie on the table interl
 slot. There are two goals, and both must hold at the end:
 1. **Silver in the green square**: take the silver plate out of the gold one and lay it entirely inside the green
    square taped on the table.
-2. **Gold right of the blue line**: the whole gold plate must lie to the right of the blue line taped on the table.
-   At the start the gold plate lies across the blue line by about 15 mm, so you must move it to the right as well.
+2. **Gold left of the blue line**: the whole gold plate must lie to the left of the blue line taped on the table,
+   on the side away from the square. At the start the gold plate lies across the blue line by about 16 mm, so you
+   must move it to the left as well.
 3. Let go of both plates.
 
 ## Success criteria
 Two judges check the end of the last episode, seen from straight above (the judges' top camera and the final photo):
 1. the silver plate lies entirely inside the green square: it covers no part of the green tape; touching the tape's
    inner edge is allowed;
-2. the gold plate lies entirely right of the blue line: it neither touches nor covers the blue tape, overhanging parts
+2. the gold plate lies entirely left of the blue line: it neither touches nor covers the blue tape, overhanging parts
    included;
 3. both plates are released (neither gripper holds them) and at rest: no visible sliding, rocking or settling for at
    least 3 s in the 10 s recorded after the end.
@@ -51,7 +52,7 @@ Caps per container.
 - Cameras: `cam_top`, `cam_left_wrist`, `cam_right_wrist` for the AI (640 × 480, calibrated); the judges' top camera
   of SOP §4 (≥ 1920 × 1080, ≥ 25 fps) and a camera for the final photo.
 - Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial; the
-  two printed plates, the green and blue tapes, the table template and a steel ruler of SOP §3.
+  two Zamak 3 plates, the green and blue tapes, the table template, a steel ruler and a scale of SOP §3.
 
 ## Others
 The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
@@ -62,4 +63,4 @@ are listed in [files/README.md](files/README.md).
 ## License
 The task follows RoboARC's `cast_keyhole` (MIT License). Everything in this folder is under this repository's MIT
 licence; the renders in `files/images/` show the I2RT YAM model (MuJoCo Menagerie `i2rt_yam`, MIT). The puzzle is
-named after Hanayama's Cast Keyhole; print the plates only for this task ([files/README.md](files/README.md)).
+named after Hanayama's Cast Keyhole; make the plates only for this task ([files/README.md](files/README.md)).

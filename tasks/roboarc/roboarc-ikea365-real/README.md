@@ -78,8 +78,8 @@ Caps per container.
   of the simulated stand, a reconstruction from the assembly instructions; measure the real stand and its screw and
   enter them in [sites/reference.md](sites/reference.md) before the first trial. The screw's thread size and cross
   size are not known until a stand is in hand.
-- Whether a YAM gripper (9–14 N squeeze) grips the screwdriver's handle tightly enough to turn the screw home in
-  member A's insert, and picks the small screw up reliably, has not been tried. Both are within the gripper's stroke
+- Whether a YAM gripper (up to about 50 N squeeze) grips the screwdriver's handle tightly enough to turn the screw home
+  in member A's insert, and picks the small screw up reliably, has not been tried. Both are within the gripper's stroke
   and payload.
 - The operator's procedure is [SOP.md](SOP.md); the reference `/spec` that the repository's `instruction.md` is
   rendered from is [sites/reference_spec.json](sites/reference_spec.json); the files for the operator and the judges,

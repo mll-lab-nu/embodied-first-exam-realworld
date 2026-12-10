@@ -60,8 +60,8 @@ Caps per container.
   sources, are listed in [files/README.md](files/README.md).
 - Uncertain: the fleece's stiffness, friction and thickness differ from the simulated cloth (whose mass per area is not
   given in physical units); a stiffer or thicker blanket makes the corner easier to pinch, a thinner one harder. Fleece
-  stretches more than woven cloth, but the grippers' 9–14 N cannot stretch it by 15 %, so condition 3 should only fail
-  on damage. Untested.
+  stretches more than woven cloth; whether the grippers' pinch (up to about 50 N, the default limit of I2RT's SDK) can
+  stretch it by 15 % is untested, so condition 3 may fail by stretching as well as by damage.
 - Uncertain: how repeatably a person lays the fold; the crease marks and the tip dot keep it within a few millimetres,
   but a fold pressed in harder stays folded more readily. The scene SOP says to stroke it flat once and not to press the
   crease in.

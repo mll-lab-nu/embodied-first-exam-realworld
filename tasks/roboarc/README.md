@@ -26,7 +26,7 @@ families run in simulation in [Embodied First Exam](https://github.com/mll-lab-n
 - The renders in each task's `files/images/` show two YAM arms, from the I2RT YAM model; the MuJoCo Menagerie version
   of that model (`i2rt_yam`) is under the MIT licence, copyright 2025 i2rt robotics.
 - The IKEA 365+ serving stand is IKEA's product, bought as it is; IKEA is not involved in these tasks.
-- The cast-keyhole puzzle is modelled after Hanayama's Cast Keyhole (design by Vesa Timonen); print the plates only for
+- The cast-keyhole puzzle is modelled after Hanayama's Cast Keyhole (design by Vesa Timonen); make the plates only for
   this task.
 - Everything else here (3D-print models, templates, the touch-log check) is made for these tasks and is under this
   repository's MIT licence; each task's `files/README.md` lists the files and their sources.
@@ -84,10 +84,14 @@ What every task shares:
 
 - The separator: in the simulation it is an invisible plane, 5 mm beyond the gold piece's start position, so the gold
   piece need not move. Here it is a blue tape 30 mm from the square (the simulation's minimum distance) that crosses the
-  gold plate by about 15 mm, so the gold plate must be moved too, and the AI is told so.
+  gold plate by about 16 mm, so the gold plate must be moved too, and the AI is told so.
 - Release: required here (both plates released and at rest); the simulation allows the silver piece to be held.
-- Simulation twin: the simulated task runs on two ALOHA 2 arms only. The YAM placement that the scene and the renders
-  here come from is not yet a simulated task of its own, so this task's `task.toml` names no YAM twin.
+- Layout: the square, the puzzle and the arms are placed as in the YAM twin, with the plates as they rest once
+  settled. The twin starts the pair leaning at 45° and lets it settle in its first half second of simulated time to
+  the tilts of the SOP (gold about 15°, silver about 19°). The twin's square is a dashed outline whose outer edge is
+  the middle of the green tape here. The same puzzle also stays a simulated task on two ALOHA 2 arms.
+- Material: the plates are Zamak 3 (zinc alloy), the simulation's density of 6.6 g/cm³, so their masses (about 640
+  and 426 g) and centres of mass match the simulation's.
 
 ### `fiber_bundling`
 
@@ -213,7 +217,7 @@ camera or network fault, or a scene set up wrong, voids a trial; it is run again
 | [`roboarc-blanket-flatten-real`](roboarc-blanket-flatten-real/README.md) | `blanket_flatten` | unfold a blanket with one corner folded over, leave it flat, unstretched and still, let go | 16200 | `end` |
 | [`roboarc-buzz-wire-real`](roboarc-buzz-wire-real/README.md) | `buzz_wire_3d` | guide a ring along a bent wire without touching it, lay the wand at the finish | 27000 | `history` |
 | [`roboarc-cast-coil-real`](roboarc-cast-coil-real/README.md) | `cast_coil` | slide two comb-shaped pieces together into one cube, leave it on the table, let go | 10800 | `end` |
-| [`roboarc-cast-keyhole-real`](roboarc-cast-keyhole-real/README.md) | `cast_keyhole` | take two interlocked plates apart: silver in a taped square, gold right of a taped line | 10800 | `end` |
+| [`roboarc-cast-keyhole-real`](roboarc-cast-keyhole-real/README.md) | `cast_keyhole` | take two interlocked plates apart: silver in a taped square, gold left of a taped line | 10800 | `end` |
 | [`roboarc-fiber-bundling-real`](roboarc-fiber-bundling-real/README.md) | `fiber_bundling` | feed two fine fibers, tip first, and the front of a thick cable through a fixed ring, never touching a fiber with a gripper | 16200 | `history` |
 | [`roboarc-hedgehog-in-cage-real`](roboarc-hedgehog-in-cage-real/README.md) | `hedgehog_in_cage` | take a spiky ball out of a fixed cage with three windows, lay all of it inside a taped green square, let go | 10800 | `end` |
 | [`roboarc-horseshoe-ring-real`](roboarc-horseshoe-ring-real/README.md) | `horseshoe_ring` | free the copper ring from two linked horseshoes, lay it in a taped green square, horseshoes stay left of a blue line | 21600 | `end` |

@@ -68,6 +68,12 @@ may be enough: the simulation's reference solution does most of the work with on
 | Start pose | the same before every trial | {{ robot.home_pose }} |
 | Safety | software joint limits per the maker's safe ranges; one workspace box per arm so that the fingers never go below the table top; an e-stop within the operator's reach | |
 
+**Payload and grip sources.** The YAM's product page (https://i2rt.com/products/yam-6-dof-arm) states "Nominal
+Payload: 2 kg", "Gripper Throw: 95 mm" and "Max. workspace range: 750 mm". i2rt publishes no rated gripping force. Its
+SDK documentation (https://doc.i2rt.com/products/yam) says: "The SDK includes automatic gripper force limiting when the
+gripper is clogged (stalled against an object). This is enabled by default with `limit_gripper_force=50.0` N." It
+describes the linear_4310 gripper as having "Slightly more gripping force than the 3507".
+
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, no depth; calibrated in the frame of section 1)
 
 | Name | Mount | Position |

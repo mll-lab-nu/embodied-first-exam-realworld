@@ -12,12 +12,12 @@ SOP. Only the task's author edits this file, then regenerates the task (docs/mai
 | `robot.base_spacing_mm` | 610 | distance between the two arm bases | 580 ~ 640 mm |
 | `robot.base_setback_mm` | 47 | arm base centres behind the table's front edge | 30 ~ 70 mm |
 | `robot.home_pose` | all 12 joints at 0 rad, grippers fully open | start pose, for the operator | text, ≤ 80 characters |
-| `robot.notes` | The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so. | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
+| `robot.notes` | Each gripper squeezes with up to about 50 N, the default force limit of I2RT's SDK (limit_gripper_force=50.0 N, doc.i2rt.com/products/yam); I2RT publishes no rated gripping force. Nominal payload 2 kg per arm. | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
 | `table.depth_mm` | 702 | table top, front to back | 650 ~ 1000 mm |
 | `table.width_mm` | 1100 | table top, left to right | 1000 ~ 1600 mm |
-| `plates.material` | PLA, 100 % infill, printed flat | how the plates are made | text, ≤ 60 characters |
-| `plates.gold_mass_g` | 120 | ★ gold plate mass, measured | 100 ~ 140 g |
-| `plates.silver_mass_g` | 80 | ★ silver plate mass, measured | 65 ~ 95 g |
+| `plates.material` | Zamak 3, waterjet-cut from 9 mm plate | how the plates are made | text, ≤ 60 characters |
+| `plates.gold_mass_g` | 640 | ★ gold plate mass, measured | 610 ~ 670 g |
+| `plates.silver_mass_g` | 426 | ★ silver plate mass, measured | 406 ~ 446 g |
 | `tape.width_mm` | 4 | ★ width of the green and the blue tape | 3 ~ 5 mm |
 | `top_camera.model` | RGB camera, 640 × 480 | top camera model | text, ≤ 40 characters |
 | `top_camera.position_mm` | 9, −214, 954 | top camera position x, y, z | 3 numbers, mm |
@@ -26,4 +26,4 @@ SOP. Only the task's author edits this file, then regenerates the task (docs/mai
 | `wrist_camera.mount` | on link 6, at (0, 70, 73) mm in the link frame, as in the simulation | how the wrist cameras are mounted | text, ≤ 80 characters |
 
 Also required:
-- both plates printed alike: the gold plate weighs 1.5 ± 0.1 times the silver one (their volumes: 96.9 and 64.6 cm³)
+- both plates made alike: the gold plate weighs 1.5 ± 0.1 times the silver one (their volumes: 96.9 and 64.6 cm³)
