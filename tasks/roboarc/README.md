@@ -84,11 +84,13 @@ What every task shares:
 
 - The separator: in the simulation it is an invisible plane, 5 mm beyond the gold piece's start position, so the gold
   piece need not move. Here it is a blue tape 30 mm from the square (the simulation's minimum distance) that crosses the
-  gold plate by about 15 mm, so the gold plate must be moved too, and the AI is told so.
+  gold plate by about 16 mm, so the gold plate must be moved too, and the AI is told so.
 - Release: required here (both plates released and at rest); the simulation allows the silver piece to be held.
-- Simulation twin: the YAM twin places the puzzle in a pose of its own, the gold piece farther from the arms than the
-  silver piece and the goal square on the right; here the gold plate lies nearer the arms and the square is on the
-  left. The same puzzle also stays a simulated task on two ALOHA 2 arms.
+- Layout: the square, the puzzle and the arms are placed as in the YAM twin, with the plates as they rest once
+  settled. The twin starts the pair leaning at 45° and lets it settle in its first half second of simulated time to
+  the tilts of the SOP (gold about 15°, silver about 19°). The twin's square is a dashed outline whose outer edge is
+  the middle of the green tape here. The same puzzle also stays a simulated task on two ALOHA 2 arms.
+- The plates are printed in PLA, about 120 and 80 g; the simulation's pieces weigh about 640 and 426 g.
 
 ### `fiber_bundling`
 
@@ -214,7 +216,7 @@ camera or network fault, or a scene set up wrong, voids a trial; it is run again
 | [`roboarc-blanket-flatten-real`](roboarc-blanket-flatten-real/README.md) | `blanket_flatten` | unfold a blanket with one corner folded over, leave it flat, unstretched and still, let go | 16200 | `end` |
 | [`roboarc-buzz-wire-real`](roboarc-buzz-wire-real/README.md) | `buzz_wire_3d` | guide a ring along a bent wire without touching it, lay the wand at the finish | 27000 | `history` |
 | [`roboarc-cast-coil-real`](roboarc-cast-coil-real/README.md) | `cast_coil` | slide two comb-shaped pieces together into one cube, leave it on the table, let go | 10800 | `end` |
-| [`roboarc-cast-keyhole-real`](roboarc-cast-keyhole-real/README.md) | `cast_keyhole` | take two interlocked plates apart: silver in a taped square, gold right of a taped line | 10800 | `end` |
+| [`roboarc-cast-keyhole-real`](roboarc-cast-keyhole-real/README.md) | `cast_keyhole` | take two interlocked plates apart: silver in a taped square, gold left of a taped line | 10800 | `end` |
 | [`roboarc-fiber-bundling-real`](roboarc-fiber-bundling-real/README.md) | `fiber_bundling` | feed two fine fibers, tip first, and the front of a thick cable through a fixed ring, never touching a fiber with a gripper | 16200 | `history` |
 | [`roboarc-hedgehog-in-cage-real`](roboarc-hedgehog-in-cage-real/README.md) | `hedgehog_in_cage` | take a spiky ball out of a fixed cage with three windows, lay all of it inside a taped green square, let go | 10800 | `end` |
 | [`roboarc-horseshoe-ring-real`](roboarc-horseshoe-ring-real/README.md) | `horseshoe_ring` | free the copper ring from two linked horseshoes, lay it in a taped green square, horseshoes stay left of a blue line | 21600 | `end` |
