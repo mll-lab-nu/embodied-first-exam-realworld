@@ -7,10 +7,10 @@
   "required": ["site", "robot", "carrier", "pendulum", "cameras"],
   "properties": {
     "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
-      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-panda-1"}}},
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
     "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
       "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
-      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. Franka Hand (parallel, 80 mm stroke)"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. linear two-finger gripper (parallel, 94 mm stroke)"},
       "home_pose": {"type": "string", "maxLength": 120, "description": "start pose, for the operator"},
       "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
     "carrier": {"type": "object", "additionalProperties": false, "required": ["bar_mass_g"], "properties": {

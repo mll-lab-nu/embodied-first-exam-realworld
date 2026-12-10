@@ -4,15 +4,15 @@
 The tray rests with its two tabs in the two support forks, so the tray's position follows from the two TCPs. Fork frame
 of each arm (the centre of its cradle floor's top surface) = TCP position + R(q_tcp) . (0.120, 0, 0.040) m. Tray point
 = the midpoint of the two fork frames + 4 mm in z (the tray floor's top surface, the tabs seated). At the start: left
-fork (-75, 0, 220), right fork (215, 0, 220), tray point (70, 0, 224). This tool checks the tray point's path against
+fork (-75, -20, 96), right fork (215, -20, 94), tray point (70, -20, 99). This tool checks the tray point's path against
 the task's geometry. It cannot see the tray or the ball: the judges decide from the video whether the tray stays
 seated on both forks, the ball comes back near the tray centre after B and rests there, and the ball is discharged
 into the basin and at rest by the deadline. Positions are in mm in the world frame (origin on the table top, x forward,
 y left, z up), times in seconds.
 
 Input: a trial folder written by the robot service (robot_service/service.py):
-  spec.json       the column layout. The proprio group `tcp_pose` must hold 14 values: the left arm (panda-0) then the
-                  right arm (panda-1), each x, y, z (m), qw, qx, qy, qz.
+  spec.json       the column layout. The proprio group `tcp_pose` must hold 14 values: the left arm then the right arm,
+                  each x, y, z (m), qw, qx, qy, qz.
   proprio.csv     columns t (unix s), step, then spec.json proprio_layout. One row when the operator presses "Reset done",
                   one per control period of motion (or of watching), one after the episode ends. There are no rows while
                   the robots hold between the AI's calls.
@@ -40,21 +40,23 @@ Times:
                   moved).
 
 Checks, each {"ok", "t_s" (s since first_motion), "value"}, up to judged_until (nothing later counts):
-  waypoint_A     after first_motion the tray point comes within 25 of A (120, -40, 270). value: closest approach (mm);
+  waypoint_A     after first_motion the tray point comes within 25 of A (120, -60, 130). value: closest approach (mm);
                  t_s: first time within 25 (if never: the closest approach).
-  waypoint_B     then (after waypoint_A) within 25 of B (20, 80, 270). Same value and t_s.
-  exit           then (after waypoint_B) the tray point's horizontal distance to (120, 180) <= 40 (the basin edge).
+  waypoint_B     then (after waypoint_A) within 25 of B (20, 80, 130). Same value and t_s.
+  exit           then (after waypoint_B) the tray point's horizontal distance to (70, 0) <= 40 (beside the basin).
                  value: closest horizontal approach after B (mm); t_s: first time within 40.
-  tray_floor     tray point z >= 170 from the attempt's start to judged_until. value: the minimum z (mm); t_s: when.
+  tray_floor     tray point z >= 45 from the attempt's start to judged_until. value: the minimum z (mm); t_s: when.
   fork_spacing   a sanity flag only (the judges decide from the video whether both tabs stay seated): the distance
                  between the two fork frames stays within 240..350 (290 at the start) from the attempt's start to
-                 judged_until, and their heights differ by at most 60 until the tray point first enters the exit zone
-                 (horizontal <= 40 of (120, 180); up to judged_until if it never does). From then on the height
-                 difference is free: tilting the tray is how the ball is let out (the simulation's reference: up to
-                 ~120 mm, ~24 deg). value: {"distance_min_mm", "distance_max_mm", "dz_max_mm" (before the exit zone),
-                 "dz_max_after_exit_mm"}; t_s: the first time a limit is broken (null if never).
-  order          A, then B, then the first time in the exit zone (horizontal <= 40, after first_motion).
-                 value: {"A", "B", "exit_zone"} (their t_s); t_s: the exit-zone entry.
+                 judged_until, and their heights differ by at most 60 until the exit (as in "exit": the first time in
+                 the exit zone after B; up to judged_until if there is none). The tray starts inside the exit zone
+                 (its centre 20 from (70, 0)), so only an entry after B counts. From then on the height difference is
+                 free: tilting the tray is how the ball is let out (the simulation's reference rolls the tray about x
+                 by ~26 deg, its two forks level with each other). value: {"distance_min_mm", "distance_max_mm",
+                 "dz_max_mm" (before the exit), "dz_max_after_exit_mm"}; t_s: the first time a limit is broken (null if
+                 never).
+  order          A, then B, then the exit (the first time in the exit zone after B).
+                 value: {"A", "B", "exit_zone"} (their t_s); t_s: the exit.
   within_deadline  the exit (as in "exit") is reached no later than deadline - 1 s: state 5 needs the ball at rest in
                  the basin for at least 1 s after it. State 5 itself is judged on the video. value: seconds to spare
                  relative to deadline - 1 s (negative: late); t_s: the exit.
@@ -70,9 +72,9 @@ import numpy as np
 
 FORK_IN_TCP = np.array([0.120, 0.0, 0.040])     # m, fork frame in the TCP frame
 TRAY_ABOVE_FORKS = 4.0                           # mm: tray floor top above the cradle floors (tab bottom 4 below it)
-A, B, WAYPOINT_R = np.array([120.0, -40.0, 270.0]), np.array([20.0, 80.0, 270.0]), 25.0
-EXIT_XY, EXIT_R = np.array([120.0, 180.0]), 40.0
-FLOOR_Z = 170.0
+A, B, WAYPOINT_R = np.array([120.0, -60.0, 130.0]), np.array([20.0, 80.0, 130.0]), 25.0
+EXIT_XY, EXIT_R = np.array([70.0, 0.0]), 40.0
+FLOOR_Z = 45.0
 SPACING_MM, DZ_MAX = (240.0, 350.0), 60.0
 MOVED_MM, DEADLINE_S, REST_S = 2.0, 30.0, 1.0   # REST_S: state 5 = the ball at rest in the basin for 1 s
 EPS = 1e-6                                       # s, for comparing times
@@ -306,9 +308,9 @@ def main():
     # tray floor: the attempt up to judged_until
     k = int(np.argmin(tray[:, 2]))
     C["tray_floor"] = {"ok": bool(tray[k, 2] >= FLOOR_Z), "t_s": rel(t[k]), "value": r(tray[k, 2])}
-    # fork spacing (sanity flag): distance the attempt up to judged_until, height difference until the exit zone is first
-    # entered
-    t_zone, _ = first_within(T, hE, EXIT_R, strict=False)
+    # fork spacing (sanity flag): distance the attempt up to judged_until, height difference until the exit. The tray
+    # starts inside the exit zone, so the zone counts only once it is entered after B (t_exit)
+    t_zone = t_exit
     dist, dz = np.linalg.norm(fl - fr, axis=1), np.abs(fl[:, 2] - fr[:, 2])
     transport = t <= (t_zone if t_zone is not None else t[-1])
     broken = (dist < SPACING_MM[0]) | (dist > SPACING_MM[1]) | (transport & (dz > DZ_MAX))

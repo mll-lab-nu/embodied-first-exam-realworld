@@ -4,14 +4,14 @@
 |---|---|
 | Task ID | `pandadyn-s10-swinging-load-transit-dock-real` |
 | Benchmark | [Panda Dynamic Scenes](https://www.embodied-first-exam.ai/suite/pandadyn/) (Wang et al., 2026), upstream `mll-lab-nu/embodied-first-exam@b2280d8` |
-| Robot | One Franka Emika Panda (FER) with the Franka Hand, or any 7-joint Franka arm that meets SOP §2 (a Franka Research 3 qualifies) |
+| Robot | One I2RT YAM arm on a 280 mm riser, with its stock linear two-finger gripper (SOP §2); other arms do not qualify unless they have the same kinematics |
 | Mode | real |
 | Instance | `s10_swinging_load_transit_dock`, one start state |
 | Time limit | 1 h |
 | Reference solution | None |
 
 ## Task
-One real Franka Emika Panda (FER) arm with a Franka Hand (parallel, 80 mm stroke) stands at a table.
+One real I2RT YAM arm with its linear two-finger gripper (parallel, 94 mm stroke) stands on a riser at a table.
 A carrier rests on two small ledges just under the gripper's open fingers: a short bar with a pendulum (a rod ending in
 a ball) hanging from a hinge under the bar's centre. At the start the pendulum hangs still. In this order:
 1. Lower the hand onto the bar, grip the bar at its centre with both fingers, lift it off the ledges and let the
@@ -38,7 +38,7 @@ gripped in all of them. The bar's centre is the TCP; `files/tools/s10_record_che
 2. The bar's centre passes within 35 mm of waypoint A (−50, 40, 380) mm.
 3. The bar's centre within 35 mm of waypoint B (0, 150, 370) mm and slower than 25 mm/s, for 0.2 s.
 4. After state 3, settled again.
-5. For 1 s: the ball on the dock floor (the bar's centre within 3 mm of the height at which the ball touches the floor
+5. For 0.5 s: the ball on the dock floor (the bar's centre within 3 mm of the height at which the ball touches the floor
    with the rod hanging straight, and within 35 mm horizontally of the dock's centre), settled.
 
 The task succeeds when state 5 is complete within 30 s of the robot's first motion (the arm's or the gripper's) in the
@@ -65,14 +65,15 @@ Caps per container.
 | `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
 | verifier | no cap | no cap | no cap | no GPU |
 
-- Robot: a 7-joint Franka arm with a parallel two-finger gripper (stroke at least 40 mm, a steady 30–70 N grip) that
-  meets SOP §2, speed limits at most half the maker's, collision reflexes on; the driver reports the proprio group
-  `tcp_pose` (the service refuses to start without it).
+- Robot: an I2RT YAM arm with its stock linear two-finger gripper (a steady 8–15 N grip), bolted on a 280 mm riser
+  block, that meets SOP §2, speed limits at most half the maker's, current limits and collision detection on; the
+  driver reports the proprio group `tcp_pose` and the gripper opening (the service refuses to start without
+  `tcp_pose`).
 - Cameras: `overview` and `closeup` for the AI (Intel RealSense D435, 640 × 480, calibrated); the judges' two cameras
   of SOP §4 (≥ 1920 × 1080, 30 fps).
 - Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial next
-  to the e-stop; the carrier, pendulum, ledge stand, obstacle, dock and layout sheet of SOP §3 (3D prints,
-  `files/BUILD.md`).
+  to the e-stop; the riser block, carrier, pendulum, ledge stand, obstacle, dock and layout sheet of SOP §3 (3D
+  prints, `files/BUILD.md`).
 
 ## Others
 The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
@@ -82,5 +83,5 @@ are listed in [files/README.md](files/README.md).
 
 ## License
 The task follows Panda Dynamic Scenes S10, an original suite of Embodied First Exam (MIT License). Everything in this
-folder is under this repository's MIT licence; the simulation image in `files/images/` shows the Franka Panda model
-shipped with ManiSkill 3 (Apache License 2.0) ([files/README.md](files/README.md)).
+folder is under this repository's MIT licence; the simulation image in `files/images/` shows the I2RT YAM arm model
+(MIT License), rendered with ManiSkill 3 (Apache License 2.0) ([files/README.md](files/README.md)).

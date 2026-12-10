@@ -1,7 +1,7 @@
 # Swinging load transit and dock (real robot)
 
 ## Task
-One real Franka Emika Panda (FER) arm with a Franka Hand (parallel, 80 mm stroke) stands at a table.
+One real I2RT YAM arm with its linear two-finger gripper (parallel, 94 mm stroke) stands on a riser at a table.
 A carrier rests on two small ledges just under the gripper's open fingers: a short bar with a pendulum (a rod ending in
 a ball) hanging from a hinge under the bar's centre. At the start the pendulum hangs still. In this order:
 1. Lower the hand onto the bar, grip the bar at its centre with both fingers, lift it off the ledges and let the
@@ -33,11 +33,11 @@ The judges look for these five states, in this order, with the bar gripped in al
 | 2 | the bar's centre has passed within 35 mm of A |
 | 3 | the bar's centre is within 35 mm of B and slower than 25 mm/s, for 0.2 s |
 | 4 | after state 3, settled again |
-| 5 | the ball rests on the dock floor: the bar's centre within 3 mm of z = 199 and within 35 mm of the dock's centre (horizontally); settled; for 1 s |
+| 5 | the ball rests on the dock floor: the bar's centre within 3 mm of z = 199 and within 35 mm of the dock's centre (horizontally), for 0.5 s; settled |
 
 The cameras cannot see the ball touch the dock floor, so state 5's height is judged from the robot's record. The task
 succeeds when state 5 is complete within 30 s of the first motion. What the robot does after that is not judged, but
-hold state 5 for at least 1 s before you call `/finish`, open the gripper or lift.
+hold state 5 for at least 0.5 s before you call `/finish`, open the gripper or lift.
 
 - **Failure**:
   - the carrier slips out of the fingers or falls; the bar's centre goes below z = 160 at any time;
@@ -74,11 +74,12 @@ Rules:
 ## Robot Interface
 Positions are in mm, in the world frame (`### Observations`: x forward, away from the robot; y to the robot's left;
 z up; z = 0 at the table top). `/spec` and the state use metres.
-- **Robot**: base at (−550, 0, 0), facing +x. At the start the TCP (the point between the fingertips) is 50 mm
-  straight above the bar's centre, at (−30, −140, 410), with the gripper pointing straight down; the fingertips are
-  about 30 mm above the bar. The fingers close along y and start 40 mm apart: lowered 50 mm, they are around the 30 mm
-  wide bar. The gripper value is the opening between the fingers; a target narrower than the bar grips it with a
-  steady force.
+- **Arm**: its base frame is at (−300, 0, 280), facing +x, on a grey riser block 200 × 200 mm that stands on the
+  table (x −400 to −200, y −100 to 100, top at z = 280). At the start the TCP (the point between the fingertips, 130 mm
+  beyond the flange) is 50 mm straight above the bar's centre, at (−30, −140, 410), with the gripper pointing straight
+  down; the fingertips reach about 17 mm below the TCP, so they are about 24 mm above the bar. The fingers close along y
+  and start 40 mm apart: lowered 50 mm, they are around the 30 mm wide bar. The gripper value is the opening between
+  the fingers (0 to 94 mm); a target narrower than the bar grips it with a steady force.
 - **Carrier**: a blue-grey bar, 120 × 30 × 18 mm, about 55 g, its long side along x; a black line on
   both side faces marks its centre. The hinge axle runs along y, 12 mm below the bar's centre. The pendulum,
   about 60 g, is a grey 12 mm square rod ending in an orange ball 44 mm across;
@@ -93,7 +94,8 @@ z up; z = 0 at the table top). `/spec` and the state use metres.
 - **Waypoints** for the bar's centre (nothing marks them): A (−50, 40, 380) and B (0, 150, 370), each a sphere of
   radius 35 mm.
 - **Safe area**: the robot service does not run a row that would put the TCP outside x −250 to 250, y −300 to 350,
-  z 150 to 600; that row and the rest of the call are dropped (`meta.stopped` says why).
+  z 150 to 600; that row and the rest of the call are dropped (`meta.stopped` says why). The safe area does not keep
+  the arm off the riser.
 
 The robot is real hardware, run as a service you reach through its client or its MCP tools.
 
@@ -108,7 +110,7 @@ spec = r.spec()                               # action types and limits, cameras
 obs = r.get_obs(["overview"])                 # the frame of now: obs.last["overview"] -> uint8 (480, 640, 3)
 obs.meta["proprio"]["now"]                    # the robot's state now (columns: spec["proprio_layout"])
 obs = r.get_obs(last_s=1.0)                   # the frames recorded over the last 1 s (reading moves nothing)
-res = r.submit("joint_position", A, dt=0.01)  # A: (T, 8) joint targets; returns when the motion is done
+res = r.submit("joint_position", A, dt=0.01)  # A: (T, 7) joint targets; returns when the motion is done
 res.meta["clipped"], res.stopped, res.meta["steps_left"], res.frames
 res = r.hold(2.0)                             # 2 s pass with the robot holding its last target
 r.finish()                                    # done: the state now is judged
@@ -133,9 +135,9 @@ r.reset()                                     # a new episode from the start sta
 | `GET /spec` | — | this robot's description as JSON |
 | `GET /status` | — | the episode's counters, no images |
 | `POST /observe` | `cameras`, `last_s`, `video_fps` | `meta`, `frames` |
-| `POST /submit` | `type`, `actions` (T × 8), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
+| `POST /submit` | `type`, `actions` (T × 7), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
 | `POST /finish` | `{}` | ends the episode |
-| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `panda_hand_tcp`) |
+| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `yam_tcp`) |
 | `POST /reset` | `cameras` | the robot goes home, a person rebuilds the scene; the new start frame |
 
 - **HTTP, JSON** in and out at `$ROBOT_URL`; images are base64 JPEG (the client decodes them). A frame has `frame_step`,
@@ -156,29 +158,28 @@ r.reset()                                     # a new episode from the start sta
 - **Images**: at most 600 per call (cameras × frames).
 
 ### Actions
-`joint_position` (8): `franka-panda`'s joints in this order; rad; gripper: opening between the fingers in m, 0 = closed
-.. 0.08 = open; controlled at 100 Hz.
+`joint_position` (7): `i2rt-yam`'s joints in this order; rad; gripper: opening between the fingertips in m, 0 = closed
+.. 0.094 = open; controlled at 100 Hz.
 
 | # | Name | Min | Max | Max speed /s |
 |---|---|---|---|---|
-| 0 | `panda_joint1` | -2.9 | 2.9 | 1 |
-| 1 | `panda_joint2` | -1.76 | 1.76 | 1 |
-| 2 | `panda_joint3` | -2.9 | 2.9 | 1 |
-| 3 | `panda_joint4` | -3.07 | -0.0698 | 1 |
-| 4 | `panda_joint5` | -2.9 | 2.9 | 1.3 |
-| 5 | `panda_joint6` | -0.0175 | 3.75 | 1.3 |
-| 6 | `panda_joint7` | -2.9 | 2.9 | 1.3 |
-| 7 | `gripper` | 0 | 0.08 | 0.05 |
+| 0 | `joint1` | -2.62 | 3.14 | 2.75 |
+| 1 | `joint2` | 0 | 3.67 | 2.75 |
+| 2 | `joint3` | 0 | 3.14 | 2.75 |
+| 3 | `joint4` | -1.69 | 1.57 | 6.25 |
+| 4 | `joint5` | -1.57 | 1.57 | 6.25 |
+| 5 | `joint6` | -2.09 | 2.09 | 6.25 |
+| 6 | `gripper` | 0 | 0.094 | 0.1 |
 
 ### Observations
-**State** (`meta.proprio.now` and each frame's `proprio`, 22 values; names in
+**State** (`meta.proprio.now` and each frame's `proprio`, 20 values; names in
 `spec["proprio_layout"]`):
 
 | Group | Columns | Unit |
 |---|---|---|
-| `joint_pos` | 0–7 | rad, measured; the last value is the gripper opening in m |
-| `joint_vel` | 8–14 | rad/s, measured |
-| `tcp_pose` | 15–21 | m + quaternion wxyz: the hand's TCP (between the fingertips) in the world frame |
+| `joint_pos` | 0–6 | rad, measured; the last value is the gripper opening in m |
+| `joint_vel` | 7–12 | rad/s, measured |
+| `tcp_pose` | 13–19 | m + quaternion wxyz: the gripper's TCP (between the fingers, 130 mm beyond the flange; the fingertips reach 17 mm below it) in the world frame |
 
 **Cameras** (intrinsics in /spec):
 
@@ -187,8 +188,9 @@ r.reset()                                     # a new episode from the start sta
 | `overview` | 640 × 480 RGB | fixed; its `extrinsic_cv` is in /spec |
 | `closeup` | 640 × 480 RGB | fixed; its `extrinsic_cv` is in /spec |
 
-**World frame**: origin on the table top, 550 mm in front of the robot's base; x forward (away from the robot), y to the
-robot's left, z up; z = 0 at the table top; length in m, angle in rad; quaternions wxyz.
+**World frame**: origin on the table top, 300 mm in front of the arm's base and 280 mm below it (the arm stands on a
+riser); x forward (away from the arm), y to the arm's left, z up; z = 0 at the table top; length in m, angle in rad;
+quaternions wxyz.
 
 ## Limits
 - Time: 3600 s of wall-clock time from the start of your session. Everything counts, including waiting for the service.

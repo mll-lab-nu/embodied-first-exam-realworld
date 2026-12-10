@@ -89,6 +89,9 @@ tasks/<benchmark>/
 | `[metadata] end_judgement` | how the Goal is judged at `/finish` | `"end"`: only the end state counts; `"history"`: some steps count as they happen, the rest on the end state |
 | `[metadata] service_config` | the robot service's settings | `"service.json"` |
 | `[metadata] sim_twin` | optional: the simulated task this one follows | `"embodied-first-exam/<task>"`; never named in the README |
+| `[metadata] sim_twin_robot` | optional: the robot of the simulated twin | e.g. `"i2rt-yam-bimanual"`; required with `sim_twins` |
+| `[metadata.sim_twins]` | optional: the simulated twin in each mode | a table with exactly `standard`, `privileged`, `realtime`, `realtime_sim`, each `"embodied-first-exam/<base>-<mode>"` (`realtime_sim` → `-realtime-sim`), one `<base>` for all four; `sim_twin` equals `standard`; a name may be given before its simulated task exists; never named in the README |
+| `[metadata] sim_twin_note` | optional: why a task has `sim_twin_robot` but no `sim_twins` | a short text; required in that case |
 | `[metadata] initial_conditions` | optional: the initial conditions | a CSV in the task folder (`files/ic_table.csv`), or a short text ("one start state (SOP section 1)") |
 | `[metadata] judging_tool`, `target_picture` | optional: a judges' tool, a picture the AI gets | files of the task folder |
 | `[metadata] opponent` | optional: who plays against the AI | a short text |

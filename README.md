@@ -108,8 +108,8 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 | [roboarc-slotted-post-ring-real](tasks/roboarc/roboarc-slotted-post-ring-real/README.md) | two I2RT YAM arms |
 | [robopaint-kaishu-yong-real](tasks/robopaint/robopaint-kaishu-yong-real/README.md) | one Franka arm holding a Chinese brush |
 | [robopaint-enso-taido-real](tasks/robopaint/robopaint-enso-taido-real/README.md) | one Franka arm holding a Chinese brush |
-| [pandadyn-s10-swinging-load-transit-dock-real](tasks/pandadyn/pandadyn-s10-swinging-load-transit-dock-real/README.md) | one Franka Panda |
-| [pandadyn-d04-shared-tray-transport-discharge-real](tasks/pandadyn/pandadyn-d04-shared-tray-transport-discharge-real/README.md) | two Franka Pandas |
+| [pandadyn-s10-swinging-load-transit-dock-real](tasks/pandadyn/pandadyn-s10-swinging-load-transit-dock-real/README.md) | one I2RT YAM arm |
+| [pandadyn-d04-shared-tray-transport-discharge-real](tasks/pandadyn/pandadyn-d04-shared-tray-transport-discharge-real/README.md) | two I2RT YAM arms |
 | [pandadyn-d01-reciprocal-cup-relay-real](tasks/pandadyn/pandadyn-d01-reciprocal-cup-relay-real/README.md) | two I2RT YAM arms |
 | [pandadyn-d02-strike-catch-merge-real](tasks/pandadyn/pandadyn-d02-strike-catch-merge-real/README.md) | two I2RT YAM arms |
 | [pandadyn-d03-cooperative-puck-course-real](tasks/pandadyn/pandadyn-d03-cooperative-puck-course-real/README.md) | two I2RT YAM arms |
@@ -122,16 +122,16 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 | [pandadyn-d11-moving-fixture-unlock-real](tasks/pandadyn/pandadyn-d11-moving-fixture-unlock-real/README.md) | two I2RT YAM arms |
 | [pandadyn-d12-reciprocal-sliding-transfer-real](tasks/pandadyn/pandadyn-d12-reciprocal-sliding-transfer-real/README.md) | two I2RT YAM arms |
 | [pandadyn-d13-supported-cube-flip-relay-real](tasks/pandadyn/pandadyn-d13-supported-cube-flip-relay-real/README.md) | two I2RT YAM arms |
-| [pandadyn-s01-cup-route-delivery-real](tasks/pandadyn/pandadyn-s01-cup-route-delivery-real/README.md) | two I2RT YAM arms |
+| [pandadyn-s01-cup-route-delivery-real](tasks/pandadyn/pandadyn-s01-cup-route-delivery-real/README.md) | one I2RT YAM arm |
 | [pandadyn-s02-plate-catch-transport-release-real](tasks/pandadyn/pandadyn-s02-plate-catch-transport-release-real/README.md) | one I2RT YAM arm |
 | [pandadyn-s03-clear-gate-hockey-real](tasks/pandadyn/pandadyn-s03-clear-gate-hockey-real/README.md) | one I2RT YAM arm |
 | [pandadyn-s04-impact-release-relay-real](tasks/pandadyn/pandadyn-s04-impact-release-relay-real/README.md) | one I2RT YAM arm |
-| [pandadyn-s05-sliding-receive-align-deliver-real](tasks/pandadyn/pandadyn-s05-sliding-receive-align-deliver-real/README.md) | two I2RT YAM arms |
+| [pandadyn-s05-sliding-receive-align-deliver-real](tasks/pandadyn/pandadyn-s05-sliding-receive-align-deliver-real/README.md) | one I2RT YAM arm |
 | [pandadyn-s06-cube-flip-route-recover-real](tasks/pandadyn/pandadyn-s06-cube-flip-route-recover-real/README.md) | one I2RT YAM arm |
 | [pandadyn-s07-conveyor-load-brake-unload-real](tasks/pandadyn/pandadyn-s07-conveyor-load-brake-unload-real/README.md) | one I2RT YAM arm |
 | [pandadyn-s08-load-switch-recover-real](tasks/pandadyn/pandadyn-s08-load-switch-recover-real/README.md) | one I2RT YAM arm |
-| [pandadyn-s09-toss-recatch-delivery-real](tasks/pandadyn/pandadyn-s09-toss-recatch-delivery-real/README.md) | two I2RT YAM arms |
-| [pandadyn-s11-cylinder-rescue-route-deliver-real](tasks/pandadyn/pandadyn-s11-cylinder-rescue-route-deliver-real/README.md) | two I2RT YAM arms |
+| [pandadyn-s09-toss-recatch-delivery-real](tasks/pandadyn/pandadyn-s09-toss-recatch-delivery-real/README.md) | one I2RT YAM arm |
+| [pandadyn-s11-cylinder-rescue-route-deliver-real](tasks/pandadyn/pandadyn-s11-cylinder-rescue-route-deliver-real/README.md) | one I2RT YAM arm |
 | [pandadyn-s12-moving-bridge-puck-relay-real](tasks/pandadyn/pandadyn-s12-moving-bridge-puck-relay-real/README.md) | one I2RT YAM arm |
 
 ## License

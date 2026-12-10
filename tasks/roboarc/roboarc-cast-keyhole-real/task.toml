@@ -15,6 +15,8 @@ dynamics = "static"
 protocol = "eai-standard/3.0"
 end_judgement = "end"   # only the plates at the end of the last episode count (SOP section 4)
 sim_twin = "embodied-first-exam/roboarc-cast-keyhole-01-i01-standard"   # ALOHA 2 in simulation; differences in ../README.md
+sim_twin_robot = "aloha-2"
+sim_twin_note = "no YAM twin: the simulated task (standard and privileged modes) runs on ALOHA 2; a YAM port is pending"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "one start state (SOP section 1)"
 

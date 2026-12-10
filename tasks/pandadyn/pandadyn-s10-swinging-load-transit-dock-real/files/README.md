@@ -3,9 +3,9 @@
 | File | Content | Source |
 |---|---|---|
 | `BUILD.md` | how to build the carrier, the stand, the obstacle and the dock: parts list, print settings, assembly, acceptance checks | made for this task |
-| `print/layout_sheet_A2_1to1.pdf` | the A2 layout sheet, printed at 100 %: origin cross with x/y arrows, the stand-base, obstacle and dock footprints 1:1, the carrier and waypoint A/B projections, a 200 mm scale bar | made for this task |
-| `images/layout_top_view.png` | the top view shown in the SOP: robot base, stand, carrier at its start, obstacle, dock, waypoints A and B, 50 mm grid | made for this task |
-| `images/scene_simulation.jpg` | the scene in simulation at its start | rendered from the Panda Dynamic Scenes S10 environment (Embodied First Exam) |
+| `print/layout_sheet_A2_1to1.pdf` | the A2 layout sheet, printed at 100 %: origin cross with x/y arrows, the stand-base, obstacle and dock footprints 1:1, the carrier and waypoint A/B projections, the line of the riser's front face and the direction to the robot base, a 200 mm scale bar | made for this task |
+| `images/layout_top_view.png` | the top view shown in the SOP: the robot base on its riser, stand, carrier at its start, obstacle, dock, waypoints A and B, 50 mm grid | made for this task |
+| `images/scene_simulation.jpg` | the scene in simulation at its start | rendered from the simulated task, Panda Dynamic Scenes S10, on one YAM arm (Embodied First Exam) |
 | `stl/carrier_bar.stl` | the carrier bar, 120 × 30 × 18, with the hinge lugs, the underside slot, the 3.2 mm axle hole, the nut pocket and the engraved centre lines | made for this task |
 | `stl/pendulum_rod.stl` | the pendulum rod, 12 × 12, 150 from the axle to the ball's centre, pockets for two 683ZZ bearings, plug for the ball | made for this task |
 | `stl/pendulum_ball.stl` | the 44 mm ball, with the socket for the rod's plug | made for this task |
@@ -20,5 +20,6 @@ Every STL is in mm and already turned the way it lies on the print bed.
 **Sources and licences**
 - Files marked "made for this task" are under this repository's MIT licence. Their positions and sizes follow the
   simulation task, Panda Dynamic Scenes S10, a suite of the Embodied First Exam (MIT licence).
-- `images/scene_simulation.jpg` is rendered from that simulation task. It shows the Franka Panda model shipped with
+- `images/scene_simulation.jpg` is rendered from that simulation task. It shows the I2RT YAM arm model built from I2RT's
+  URDF and meshes ([i2rt](https://github.com/i2rt-robotics/i2rt), MIT License), rendered with
   [ManiSkill 3](https://github.com/haosulab/ManiSkill) (Apache License 2.0).

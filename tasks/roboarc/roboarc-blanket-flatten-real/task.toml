@@ -14,9 +14,16 @@ family = "blanket_flatten"
 dynamics = "static"
 protocol = "eai-standard/3.0"
 end_judgement = "end"   # only the blanket at the end of the last episode counts (SOP section 4)
-sim_twin = "embodied-first-exam/roboarc-blanket-flatten-01-i01-standard"   # two YAM arms in simulation; differences in ../README.md
+sim_twin = "embodied-first-exam/roboarc-blanket-flatten-01-i01-standard"   # the YAM twin in simulation; every mode in [metadata.sim_twins]; differences in ../README.md
+sim_twin_robot = "i2rt-yam-bimanual"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "one start state (SOP section 1)"
+
+[metadata.sim_twins]   # the simulated YAM twin in each mode of Embodied First Exam
+standard = "embodied-first-exam/roboarc-blanket-flatten-01-i01-standard"
+privileged = "embodied-first-exam/roboarc-blanket-flatten-01-i01-privileged"
+realtime = "embodied-first-exam/roboarc-blanket-flatten-01-i01-realtime"
+realtime_sim = "embodied-first-exam/roboarc-blanket-flatten-01-i01-realtime-sim"
 
 [verifier]
 timeout_sec = 600.0

@@ -5,31 +5,33 @@ Site: `reference`. This task's scene, robot, objects and success criteria. The p
 (console buttons, trial steps, judging, hand-in) is in [docs/protocol/sop.md](https://github.com/mll-lab-nu/embodied-first-exam-realworld/blob/main/docs/protocol/sop.md).
 
 **The task in one paragraph.** A carrier (a short bar with a pendulum hanging under it) rests on two ledges, just under
-the open fingers of one Panda. The robot must lower its hand onto the bar, grip the bar and lift it, carry it past an
+the open fingers of one YAM arm, which stands on a riser. The robot must lower its hand onto the bar, grip the bar and lift it, carry it past an
 obstacle through two points in the air, stop at the second point and cancel the swing that the stop causes, then lower
 it slowly until the pendulum's ball rests in a small box (the dock), all within 30 s of its first motion. The ball must
 hang still whenever the task says "settled".
 
 ## 1. Scene
 
-| Layout, seen from above, with the x-y axes | The same scene in simulation (Panda Dynamic Scenes S10, at its start; there the fingers start around the bar) |
+| Layout, seen from above, with the x-y axes | The same scene in simulation (Panda Dynamic Scenes S10 on one YAM arm, at its start; there the fingers start around the bar and the pendulum is already swinging) |
 |---|---|
 | ![Layout seen from above, with the x-y axes](files/images/layout_top_view.png) | ![The S10 scene in simulation](files/images/scene_simulation.jpg) |
 
 **Coordinate frame** (the simulation's own)
-- Origin: on the table top, 550 mm straight in front of the Panda's base frame.
+- Origin: on the table top, 300 mm straight in front of the YAM's base frame.
 - x forward (away from the robot), y to the robot's left, z up; z = 0 at the table top.
-- The Panda's base frame (the origin of its kinematic model, at the centre of the base's mounting face) is at
-  (−550, 0, 0): the base stands at the height of the table top (±2 mm) and faces +x.
+- The YAM's base frame (the origin of its kinematic model, at the centre of the base's mounting face) is at
+  (−300, 0, 280): the base is bolted on a riser block whose top is 280 mm above the table top (±2 mm), and faces +x.
+  The riser is bolted or clamped to the table, so the arm need not be levelled again between trials.
 - Print `files/print/layout_sheet_A2_1to1.pdf` (A2, 100 % scale; its scale bar must measure 200 ± 1 mm), tape it flat
   with its origin cross at the origin and its x arrow along +x. It carries the footprints of the stand, the obstacle
-  and the dock.
+  and the dock, and the line of the riser's front face.
 
 **Positions** (mm, at the start)
 
 | Object | x | y | z | Tolerance |
 |---|---|---|---|---|
-| Panda base frame | −550 | 0 | 0 | ±2 mm, facing +x ±0.5° |
+| YAM base frame | −300 | 0 | 280 | ±2 mm, facing +x ±0.5° |
+| Riser block (200 × 200 mm, top at z = 280) | −400 to −200 | −100 to 100 | 0 to 280 | ±3 mm, edges along the axes; top level ±0.2° |
 | Ledge tops (two, under the ends of the bar) | −83 and +23 | −222 to −132 | 351 | ±1 mm, level |
 | Carrier bar centre (resting on the ledges, long side along x) | −30 | −140 | 360 | ±2 mm, ±2° |
 | Robot TCP at the start pose (between the fingertips, 50 mm above the bar's centre) | −30 | −140 | 410 | ±2 mm |
@@ -47,14 +49,14 @@ differences listed in tasks/pandadyn/README.md, "Changes from upstream").
 or blue objects in any camera's view.
 
 **Setting the scene before every trial** (also after a `/reset`: the robot first drives back to its start pose)
-1. Check that the robot is at its start pose (joints −0.152, −0.074, −0.108, −1.942, −0.008, 1.869, 0.529 rad (±0.01); gripper open 40 mm) and stopped. After a
+1. Check that the robot is at its start pose (joints −0.478, 1.692, 1.428, −1.307, 0.000, −0.478 rad (±0.01); gripper open 40 mm) and stopped. After a
    `/reset` the gripper opens on the way home, so a carrier still held falls: wait until the robot has stopped, then
    pick the carrier up and check it (free-swing check (c) in `files/BUILD.md`); use the spare if a part is cracked
    or bent.
 2. Check that the stand, the obstacle and the dock sit on their marks on the layout sheet and that the sheet has not
    moved.
 3. Put the carrier on the ledges, bar along x, pendulum hanging down between the ledges. Hold the bar by its two ends,
-   bring it in from +y (the robot's left) under the open fingers (there are about 30 mm between the fingertips and the
+   bring it in from +y (the robot's left) under the open fingers (there are about 24 mm between the fingertips and the
    bar's top), and set it down: each end overhangs its ledge by 3 mm, and the bar's +y face is 7 mm beyond the ledge
    tips (±2 mm). Seen from the front and from the side, the bar's centre marks are straight under the gap between the
    fingertips. Nothing else touches it.
@@ -63,18 +65,26 @@ or blue objects in any camera's view.
 
 ## 2. Robot
 
-Any 7-joint Franka arm that meets the requirements below. Reference: a Franka Emika Panda (FER) with the Franka Hand,
-as in the simulation; a Franka Research 3 qualifies.
+Any I2RT YAM that meets the requirements below. Reference: an I2RT YAM with its stock linear two-finger gripper
+(linear_4310), as in the simulation. Other 6-joint arms do not qualify unless they have the same kinematics: the riser
+height and the start pose are set for the YAM's reach with the gripper pointing down.
 
 | | Requirement | This site |
 |---|---|---|
-| Arm | one arm, base as in section 1 | Franka Emika Panda (FER) |
-| Gripper | parallel two-finger gripper, stock fingers, stroke at least 40 mm; a target narrower than the 30 mm bar grips it with a steady force (30–70 N), and the bar does not slip | Franka Hand (parallel, 80 mm stroke) |
+| Arm | one arm, base as in section 1, bolted on the riser block | I2RT YAM |
+| Gripper | the stock linear_4310 parallel gripper with its stock fingers (stroke 94 mm as controlled; i2rt gives a 95 mm throw); a target narrower than the 30 mm bar grips it with a steady force (8–15 N, below the SDK's default force limit of 50 N; i2rt states no rated gripping force), and the bar does not slip when the carrier (about 115 g) swings; the fingertips reach 17 ± 2 mm below the TCP | linear two-finger gripper (parallel, 94 mm stroke) |
+| Load | the carrier, about 115 g: about 6 % of the YAM's nominal payload of 2 kg (see Payload and grip sources below) | |
 | Reach | the TCP reaches the start, A, B and the dock down to z = 199 mm (the bar's height with the ball on the dock floor), gripper pointing down | |
-| Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 7 joint targets and the gripper opening. The driver smooths the targets for the arm's own 1 kHz controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a reflex | |
-| State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the hand's TCP, between the fingertips, in the frame of section 1); the robot service refuses to start without it | |
-| Start pose | the same before every trial | joints −0.152, −0.074, −0.108, −1.942, −0.008, 1.869, 0.529 rad (±0.01); gripper open 40 mm |
-| Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 1.0 rad/s for joints 1–4, 1.3 rad/s for joints 5–7, 0.05 m/s for the gripper; the TCP kept inside x −250 to 250, y −300 to 350, z 150 to 600 mm (the driver's `workspace`: a target outside it is not run); Franka's collision reflexes on; an e-stop within the operator's reach | |
+| Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 6 joint targets and the gripper opening. The driver smooths the targets for the arm's own controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a protective stop | |
+| State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the TCP, between the fingers, 130 mm beyond the flange, in the frame of section 1) and the gripper opening (the state column "gripper", m); the robot service refuses to start without `tcp_pose` | |
+| Start pose | the same before every trial | joints −0.478, 1.692, 1.428, −1.307, 0.000, −0.478 rad (±0.01); gripper open 40 mm |
+| Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 2.75 rad/s for joints 1–3, 6.25 rad/s for joints 4–6, 0.1 m/s for the gripper; the TCP kept inside x −250 to 250, y −300 to 350, z 150 to 600 mm (the driver's `workspace`: a target outside it is not run); the YAM's motor current limits and collision detection on; an e-stop within the operator's reach | |
+
+**Payload and grip sources.** The YAM's product page (https://i2rt.com/products/yam-6-dof-arm) states "Nominal
+Payload: 2 kg", "Gripper Throw: 95 mm" and "Max. workspace range: 750 mm". i2rt publishes no rated gripping force. Its
+SDK documentation (https://doc.i2rt.com/products/yam) says: "The SDK includes automatic gripper force limiting when the
+gripper is clogged (stalled against an object). This is enabled by default with `limit_gripper_force=50.0` N." It
+describes the linear_4310 gripper as having "Slightly more gripping force than the 3507".
 
 **During the trial** the operator stands outside the robot's reach, next to the e-stop, and does not reach into the
 scene. Press the e-stop at once if the carrier is flung or falls towards a person, the arm moves towards anything
@@ -100,7 +110,8 @@ Build them per `files/BUILD.md`; the 3D-print files are in `files/stl/`.
 | Ledge stand | 1 | two ledges whose tops are level at z = 351 mm; rigid; only the two ledges reach under the bar's ends, the posts and base stay at least 30 mm from the swinging pendulum and the fingers | two 345 mm posts of 2020 aluminium extrusion, prints of `files/stl/stand_base.stl` and 2 × `files/stl/ledge_head.stl` |
 | Obstacle | 1 | box 80 × 120 × 110 mm, matte orange, fixed to the table | print of `files/stl/obstacle.stl`, or wood painted matte orange |
 | Dock | 1 | open box, inside 104 × 100 mm, inner floor top 15 mm above the table, rim 70 mm above the table, matte blue, fixed to the table | print of `files/stl/dock.stl` |
-| Table | 1 | flat and rigid, at least 1200 × 900 mm, matte light grey or white | lab's own |
+| Riser block | 1 | rigid block 280 ± 1 mm tall, top at least 200 × 200 mm, flat and level; bolted or clamped to the table at x −400 to −200, y −100 to 100; the YAM base bolted on top | the lab's own (aluminium plate and extrusion, or plywood box) |
+| Table | 1 | flat and rigid, at least 1240 × 960 mm, covering x −540 to 700 and y −480 to 480 (as in the simulation), matte light grey or white | lab's own |
 | Layout sheet | 1 + 1 spare | A2 matte paper; the scale bar must measure 200 ± 1 mm | print `files/print/layout_sheet_A2_1to1.pdf` |
 
 ## 4. Success
@@ -126,7 +137,7 @@ the deadline), and whether each of its checks holds. It judges nothing after `ju
 
 **Definitions**
 - **Gripped**: both fingers press the bar on its centre marks (±10 mm), closed with the TCP at the bar's centre height,
-  z = 360 ± 2 mm (`grip_height`; the fingertips' lower ends then are level with the bar's underside), and the bar does
+  z = 360 ± 2 mm (`grip_height`; the fingertips' lower ends then are about 8 mm below the bar's underside), and the bar does
   not slip in the fingers. The record check finds the height from the gripper opening; if the record has no "gripper"
   column, the judges check it in W2.
 - **Settled**: seen in W1 (the pendulum swings only along x, so W2 sees it end-on), the rod stays within ±2° of hanging
@@ -151,7 +162,7 @@ all of them.
 | 2 | the bar's centre has passed within 35 mm of waypoint A (`waypoint_A`) | record check |
 | 3 | the bar's centre has stopped within 35 mm of waypoint B: below 25 mm/s for 0.2 s (`braked_at_B`) | record check |
 | 4 | after state 3, settled again | video |
-| 5 | for 1 s: the ball on the dock floor (`dock_position`) and settled; it went into the dock slowly (`slow_dock_entry`) | record check + video |
+| 5 | for 0.5 s: the ball on the dock floor (`dock_position`), and settled; it went into the dock slowly (`slow_dock_entry`) | record check + video |
 
 The task succeeds at the moment state 5 is complete, if that is before the deadline. What the robot does after that is
 not judged.

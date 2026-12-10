@@ -25,9 +25,9 @@ Times:
                   differs by more than 1 mm from its value there (the TCP alone without a "gripper" column)
   deadline        first_motion + 30 s (state 5 must be complete by then)
   t_success       state 5 complete, as far as the record shows: after the end of braked_at_B's 0.2 s hold, the first
-                  interval of at least 1 s with the TCP's horizontal distance to the dock centre (70, 190) <= 35 and
+                  interval of at least 0.5 s with the TCP's horizontal distance to the dock centre (70, 190) <= 35 and
                   |dz| <= 3, dz = TCP z - the resting height 15 + ball/2 + length + 12 = 199 (the ball on the dock floor;
-                  the simulation requires the ball's height within +-3). t_success = that interval's start + 1 s. It is
+                  the simulation requires the ball's height within +-3). t_success = that interval's start + 0.5 s. It is
                   looked for to the end of the attempt, so it can be after the deadline (late). There is none without
                   braked_at_B (state 5 comes after state 3).
                   The judges decide from the video whether the ball rests on the floor and the pendulum is settled.
@@ -59,7 +59,7 @@ Checks, each {"ok", "t_s" (s since first_motion), "value"}, from first_motion to
                    = 79 and 77, and TCP z < 70 + 12 + length + ball/2 = 254: the ball's bottom below the dock rim), the
                    speed is at most 50 mm/s. value: the worst speed in the zone (mm/s; null if the zone was never
                    entered); t_s: when. Also "entered_s": the first time in the zone.
-  dock_position    the 1-s hold of t_success exists. value: {"horizontal_mm", "dz_mm"} at its start; t_s: its start;
+  dock_position    the 0.5 s hold of t_success exists (the simulation's dock hold). value: {"horizontal_mm", "dz_mm"} at its start; t_s: its start;
                    "hold_s": how long the TCP stayed within 35 and +-3 (s; the whole interval, which may go on after
                    judged_until: shown, not judged). Without the hold: value and t_s where max(horizontal / 35,
                    |dz| / 3) is smallest after braked_at_B's 0.2 s hold (after first_motion without braked_at_B),
@@ -88,7 +88,7 @@ FLOOR_Z = 160.0
 BAR_Z, BAR_W, GRIP_SHUT_MM, GRIP_DZ = 360.0, 30.0, 1.5, 2.0   # bar centre on the ledges, bar width, closed margin, tol
 DOCK_XY, DOCK_HALF, DOCK_RIM_Z, DOCK_FLOOR_Z = np.array([70.0, 190.0]), (57.0, 55.0), 70.0, 15.0  # outer half-sizes
 HINGE_MM = 12.0                          # hinge axis below the bar centre
-DOCK_SPEED, DOCK_R, DOCK_DZ, DOCK_HOLD_S = 50.0, 35.0, 3.0, 1.0
+DOCK_SPEED, DOCK_R, DOCK_DZ, DOCK_HOLD_S = 50.0, 35.0, 3.0, 0.5
 MOVED_MM, GRIP_MOVED_MM, DEADLINE_S, WINDOW_S, GRID_S = 2.0, 1.0, 30.0, 0.05, 0.01
 EPS = 1e-6                               # s, for comparing times
 N_TCP = 7
@@ -365,14 +365,14 @@ def main():
                                 "entered_s": rel(t_zone)}
     else:
         C["slow_dock_entry"] = {"ok": True, "t_s": None, "value": None, "note": "the dock zone was never entered"}
-    # dock position: the 1-s hold of state 5 (t_success), else the closest the TCP came to it
+    # dock position: the 0.5 s hold of state 5 (t_success), else the closest the TCP came to it
     if hold is not None:
         k = int(np.searchsorted(g, hold[0]))
         C["dock_position"] = {"ok": True, "t_s": rel(hold[0]), "value": {"horizontal_mm": r(hg[k]), "dz_mm": r(dzg[k])},
                               "hold_s": r(hold[1], 3)}
     else:
         m = g >= (t_fm if tB is None else tB + BRAKE_HOLD_S) - EPS
-        note = "no 1 s hold within 35 mm and ±3 mm" if tB is not None else \
+        note = f"no {DOCK_HOLD_S:g} s hold within 35 mm and ±3 mm" if tB is not None else \
             "braked_at_B not found: state 5 must come after it"
         if m.any():
             k = int(np.argmin(np.where(m, np.maximum(hg / DOCK_R, np.abs(dzg) / DOCK_DZ), np.inf)))
