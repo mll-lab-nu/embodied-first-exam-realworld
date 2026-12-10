@@ -248,9 +248,9 @@ What every task shares:
   it without standing in the ball's path. The swing comes from the robot's own motion, mainly from the stop at B.
 - "Settled" is judged on video, in the side camera W1: the rod within ±2° of hanging straight down (the ball within
   ±5 mm) for 1 s (simulation: hinge angle below 0.07 rad and rate below 0.18 rad/s for 0.35 s or 0.5 s, about ±3–4 mm
-  at the ball). States 1, 4 and 5 all hold for 1 s (simulation 0.35, 0.5 and 0.5 s). The positions and speeds of the
-  bar's centre (waypoints, braking, floor, slow dock entry) are checked from the robot's own record, where the bar's
-  centre is the TCP.
+  at the ball). States 1 and 4 hold for 1 s (simulation 0.35 and 0.5 s); the dock hold of state 5 lasts 0.5 s, as in
+  the simulation. The positions and speeds of the bar's centre (waypoints, braking, floor, slow dock entry) are checked
+  from the robot's own record, where the bar's centre is the TCP.
 - The YAM stands on a 280 mm riser, as in the YAM simulation (its pedestal), so that it reaches the bar from above.
 - The start pose is 50 mm higher, with the fingers 40 mm apart (simulation: the fingers around the bar, 32 mm apart).
   A person cannot set the carrier between the open fingers: along x, the only open way between them, its lugs and rod

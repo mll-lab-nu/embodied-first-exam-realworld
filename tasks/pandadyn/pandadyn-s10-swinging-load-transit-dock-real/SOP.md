@@ -72,13 +72,19 @@ height and the start pose are set for the YAM's reach with the gripper pointing 
 | | Requirement | This site |
 |---|---|---|
 | Arm | one arm, base as in section 1, bolted on the riser block | I2RT YAM |
-| Gripper | the stock linear_4310 parallel gripper with its stock fingers (stroke 94 mm); a target narrower than the 30 mm bar grips it with a steady force (8–15 N), and the bar does not slip when the carrier (about 115 g) swings; the fingertips reach 17 ± 2 mm below the TCP | linear two-finger gripper (parallel, 94 mm stroke) |
-| Load | the carrier, about 115 g, far below the YAM's rated payload | |
+| Gripper | the stock linear_4310 parallel gripper with its stock fingers (stroke 94 mm as controlled; i2rt gives a 95 mm throw); a target narrower than the 30 mm bar grips it with a steady force (8–15 N, below the SDK's default force limit of 50 N; i2rt states no rated gripping force), and the bar does not slip when the carrier (about 115 g) swings; the fingertips reach 17 ± 2 mm below the TCP | linear two-finger gripper (parallel, 94 mm stroke) |
+| Load | the carrier, about 115 g: about 6 % of the YAM's nominal payload of 2 kg (see Payload and grip sources below) | |
 | Reach | the TCP reaches the start, A, B and the dock down to z = 199 mm (the bar's height with the ball on the dock floor), gripper pointing down | |
 | Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 6 joint targets and the gripper opening. The driver smooths the targets for the arm's own controller (e.g. a jerk-limited filter), so that a sudden change cannot trip a protective stop | |
 | State | the driver reports the group `tcp_pose` (7 values: x, y, z, qw, qx, qy, qz of the TCP, between the fingers, 130 mm beyond the flange, in the frame of section 1) and the gripper opening (the state column "gripper", m); the robot service refuses to start without `tcp_pose` | |
 | Start pose | the same before every trial | joints −0.478, 1.692, 1.428, −1.307, 0.000, −0.478 rad (±0.01); gripper open 40 mm |
 | Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 2.75 rad/s for joints 1–3, 6.25 rad/s for joints 4–6, 0.1 m/s for the gripper; the TCP kept inside x −250 to 250, y −300 to 350, z 150 to 600 mm (the driver's `workspace`: a target outside it is not run); the YAM's motor current limits and collision detection on; an e-stop within the operator's reach | |
+
+**Payload and grip sources.** The YAM's product page (https://i2rt.com/products/yam-6-dof-arm) states "Nominal
+Payload: 2 kg", "Gripper Throw: 95 mm" and "Max. workspace range: 750 mm". i2rt publishes no rated gripping force. Its
+SDK documentation (https://doc.i2rt.com/products/yam) says: "The SDK includes automatic gripper force limiting when the
+gripper is clogged (stalled against an object). This is enabled by default with `limit_gripper_force=50.0` N." It
+describes the linear_4310 gripper as having "Slightly more gripping force than the 3507".
 
 **During the trial** the operator stands outside the robot's reach, next to the e-stop, and does not reach into the
 scene. Press the e-stop at once if the carrier is flung or falls towards a person, the arm moves towards anything
@@ -156,7 +162,7 @@ all of them.
 | 2 | the bar's centre has passed within 35 mm of waypoint A (`waypoint_A`) | record check |
 | 3 | the bar's centre has stopped within 35 mm of waypoint B: below 25 mm/s for 0.2 s (`braked_at_B`) | record check |
 | 4 | after state 3, settled again | video |
-| 5 | for 1 s: the ball on the dock floor (`dock_position`) and settled; it went into the dock slowly (`slow_dock_entry`) | record check + video |
+| 5 | for 0.5 s: the ball on the dock floor (`dock_position`), and settled; it went into the dock slowly (`slow_dock_entry`) | record check + video |
 
 The task succeeds at the moment state 5 is complete, if that is before the deadline. What the robot does after that is
 not judged.

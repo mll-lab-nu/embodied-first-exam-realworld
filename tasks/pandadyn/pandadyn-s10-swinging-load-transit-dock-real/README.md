@@ -38,7 +38,7 @@ gripped in all of them. The bar's centre is the TCP; `files/tools/s10_record_che
 2. The bar's centre passes within 35 mm of waypoint A (−50, 40, 380) mm.
 3. The bar's centre within 35 mm of waypoint B (0, 150, 370) mm and slower than 25 mm/s, for 0.2 s.
 4. After state 3, settled again.
-5. For 1 s: the ball on the dock floor (the bar's centre within 3 mm of the height at which the ball touches the floor
+5. For 0.5 s: the ball on the dock floor (the bar's centre within 3 mm of the height at which the ball touches the floor
    with the rod hanging straight, and within 35 mm horizontally of the dock's centre), settled.
 
 The task succeeds when state 5 is complete within 30 s of the robot's first motion (the arm's or the gripper's) in the

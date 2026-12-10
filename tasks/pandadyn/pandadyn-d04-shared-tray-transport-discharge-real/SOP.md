@@ -73,13 +73,19 @@ start poses are made for the YAM's kinematics and reach.
 | | Requirement | This site |
 |---|---|---|
 | Arms | two arms bolted or clamped to the table top, bases as in section 1, facing each other | I2RT YAM |
-| Grippers | each holds one support fork by its grip block, closed for the whole trial (`files/BUILD.md` section 4); the grippers are not part of the AI's action | YAM linear gripper, closed on the fork's grip block |
-| Load | each arm carries its fork (about 120 g) and half of the tray with the ball (about 140 g), far below the YAM's rated payload; the grip on the block holds the fork without turning when the tray is tilted 30° | |
+| Grippers | each holds one support fork by its grip block, closed for the whole trial (`files/BUILD.md` section 4) with the lab's usual close command, at most the SDK's default force limit of 50 N (i2rt states no rated gripping force); the grippers are not part of the AI's action | YAM linear gripper, closed on the fork's grip block |
+| Load | each arm carries its fork (about 120 g) and half of the tray with the ball (about 140 g), about 260 g in all: about 13 % of the YAM's nominal payload of 2 kg (see Payload and grip sources below); the grip on the block holds the fork without turning when the tray is tilted 30° | |
 | Reach | each fork reaches its start, A, B and the exit point at the heights the task needs (tray centre 45–200 mm), and the two forks can roll the tray about x by 30° at the exit point | |
 | Control | joint position targets at 100 Hz (control period 10 ms, as in the simulation); the action is the 12 joint targets, left arm first. The driver smooths the targets for the motors (e.g. a jerk-limited filter), so that a sudden change cannot make a joint jump | |
 | State | the driver reports the group `tcp_pose` (14 values: left then right TCP, between the fingertips, 130 mm beyond the flange, each x, y, z, qw, qx, qy, qz in the frame of section 1); the robot service refuses to start without it | |
 | Start pose | the same before every trial | left: joints 0.471, 1.624, 1.378, −1.325, 0.000, 0.471 rad (±0.01); right: joints 0.588, 1.701, 1.454, −1.324, 0.000, 0.588 rad (±0.01) |
 | Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most half the maker's: 2.75 rad/s for joints 1–3, 6.25 rad/s for joints 4–6; each TCP kept inside its box, left x −350 to 0, right x 140 to 520, both y −200 to 200 and z 70 to 400 mm (the driver's `workspace`: a target outside it is not run); the driver stops both arms (a fault) if the two TCPs come closer than 400 mm, so that the forks cannot meet; the YAM's current limits and collision detection on; one e-stop for both arms within the operator's reach | |
+
+**Payload and grip sources.** The YAM's product page (https://i2rt.com/products/yam-6-dof-arm) states "Nominal
+Payload: 2 kg", "Gripper Throw: 95 mm" and "Max. workspace range: 750 mm". i2rt publishes no rated gripping force. Its
+SDK documentation (https://doc.i2rt.com/products/yam) says: "The SDK includes automatic gripper force limiting when the
+gripper is clogged (stalled against an object). This is enabled by default with `limit_gripper_force=50.0` N." It
+describes the linear_4310 gripper as having "Slightly more gripping force than the 3507".
 
 **During the trial** the operator stands outside both robots' reach, next to the e-stop, and does not reach into the
 scene. Press the e-stop at once if the tray is flung or falls towards a person, the arms move towards each other or
@@ -101,7 +107,7 @@ Build them per `files/BUILD.md`; the 3D-print files of the tray, the ball and th
 
 | Object | Quantity | Specification | How to make / buy |
 |---|---|---|---|
-| Support forks | 2 | open cradle, inside 70 × 70 mm, 5 mm floor, 18 mm walls on three sides; grip block (the TCP when gripped) 120 mm behind the cradle's centre and 40 mm above its floor, with a saddle plate on top; about 120 g, at most 150 g each | PETG print (`files/BUILD.md` section 1) |
+| Support forks | 2 | open cradle, inside 70 × 70 mm, 5 mm floor, 18 mm walls on three sides; grip block (the TCP when gripped) 120 mm behind the cradle's centre and 40 mm above its floor, with a saddle plate on top; 120 ± 10 g each with its cable ties, as the simulation's fork (120 g) | PETG print (`files/BUILD.md` section 1) |
 | Tray | 1 | matte blue, inside 200 × 240 mm, rim 9 mm, floor 5 mm, a 90 mm circle marked on its floor around the centre; two tabs, 60 mm wide and 8 mm thick, sticking out 44 mm beyond the walls from the middle of the 240 mm sides; 250 ± 10 g with the tabs | prints of `files/stl/tray_body.stl` and 2 × `files/stl/tray_tab.stl`, joined with 4 M3 screws |
 | Ball | 1 (+1 spare) | matte orange, 36 mm, 30 ± 2 g, not bouncy | PLA print of `files/stl/ball_36mm.stl` at 100 % infill, matte orange; or a bought ball of the same size and mass |
 | Basin | 1 | open box, inside 200 × 200 × 45 mm deep, walls and floor 5 mm, matte blue, standing on the table (inner floor top 5 mm, rim 50 mm above it); fixed to the table | print of `files/stl/basin.stl` |

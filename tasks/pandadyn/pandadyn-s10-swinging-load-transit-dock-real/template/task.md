@@ -33,11 +33,11 @@ The judges look for these five states, in this order, with the bar gripped in al
 | 2 | the bar's centre has passed within 35 mm of A |
 | 3 | the bar's centre is within 35 mm of B and slower than 25 mm/s, for 0.2 s |
 | 4 | after state 3, settled again |
-| 5 | the ball rests on the dock floor: the bar's centre within 3 mm of z = {{ 15 + pendulum.ball_diameter_mm / 2 + pendulum.length_mm + 12 }} and within 35 mm of the dock's centre (horizontally); settled; for 1 s |
+| 5 | the ball rests on the dock floor: the bar's centre within 3 mm of z = {{ 15 + pendulum.ball_diameter_mm / 2 + pendulum.length_mm + 12 }} and within 35 mm of the dock's centre (horizontally), for 0.5 s; settled |
 
 The cameras cannot see the ball touch the dock floor, so state 5's height is judged from the robot's record. The task
 succeeds when state 5 is complete within 30 s of the first motion. What the robot does after that is not judged, but
-hold state 5 for at least 1 s before you call `/finish`, open the gripper or lift.
+hold state 5 for at least 0.5 s before you call `/finish`, open the gripper or lift.
 
 - **Failure**:
   - the carrier slips out of the fingers or falls; the bar's centre goes below z = 160 at any time;

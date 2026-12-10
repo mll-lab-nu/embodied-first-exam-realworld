@@ -64,7 +64,7 @@ file is drawn (its bottom face on the bed).
 
 | Part | Walls | Top / bottom layers | Infill | Supports | Notes |
 |---|---|---|---|---|---|
-| Support fork | 4 | 5 / 5 | 40 % gyroid | under the arm and the block | PETG; the cradle's bottom flat on the bed; about 110–130 g (simulation 120 g) |
+| Support fork | 4 | 5 / 5 | 40 % gyroid | under the arm and the block | PETG; the cradle's bottom flat on the bed; 110–130 g with the saddle and ties (simulation 120 g) |
 | Tray body | 3 | 4 / 4 | 30 % gyroid | **only** under the two tab stubs (5 above the bed): "support on build plate only" | needs a 256 × 256 bed (the part is 250 × 250). About 210 g; with the tabs and screws about 250 g |
 | Tray tab | 4 | 5 / 5 | 40 % | none | flat, countersunk holes on the bed side (as drawn) |
 | Ball | 4 | — | 100 % | tree supports under the lower half | sand off the support marks; about 30 g |
@@ -118,4 +118,4 @@ The fork is mounted once, before the trials, and stays mounted. The gripper is N
 | Basin floor | inner floor top 5 ± 1 above the table (rim 50 ± 1) | steel rule: rim height from the table, minus 45 (the inner depth, measured inside) |
 | Basin position | centre (70, −250) ± 3, sides along x and y | basin on its outline on the sheet |
 | Each fork, start pose | cradle floor top at z = 96 ± 2 (left) and 2 ± 1 lower (right), level ±1°, open sides facing each other, centre over (−75, −20) / (215, −20) ± 3 | Section 4, step 5 |
-| Each fork | about 120 g, at most 150 g; no crack between the arm and the cradle or the block; it does not move in the gripper when pushed (Section 4, step 4) | scale; look |
+| Each fork | 120 ± 10 g with its cable ties (the simulation's fork weighs 120 g); no crack between the arm and the cradle or the block; it does not move in the gripper when pushed (Section 4, step 4) | scale; look |
