@@ -46,7 +46,7 @@ Rules:
 The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so.
 
 Directions: left/right = world −x/+x; front = +y, away from the arms.
-- **Plates**: rigid, printed plastic, 9 mm thick. Gold: 209.3 × 90.0 mm, about 120 g. Silver:
+- **Plates**: rigid, printed plastic, 9 mm thick. Gold: 207.0 × 78.0 mm, about 120 g. Silver:
   207.0 × 78.0 mm, about 80 g. They start interlocked in front of the arms, right of the middle
   of the table, their long sides running front to back but turned about 15° (the far ends to the right): the gold plate
   farther out, the silver plate nearer the arms. Where they rest on each other they are tilted, the gold plate by about

@@ -9,7 +9,7 @@ drawn and labelled in the same frame.
 | `images/layout_top_view.png` | the start state seen from above, with the x-y axes, the tapes and both plates | made for this task |
 | `images/scene_simulation.jpg`, `images/scene_oblique.jpg` | the start state in simulation, from `cam_top` and from the robot's front right (the reference photos until real ones exist; no blue tape in the simulation) | rendered from the simulated YAM twin at its start, once the plates have settled (see below) |
 | `print/table_template_A3.pdf`, `_A4.pdf` | 1:1 table template: the green square, the blue separator, both plate outlines with their locating dots | made for this task |
-| `stl/keyhole_gold.stl` | the gold plate, 209.3 × 90.0 × 9.0 mm, in mm, oriented for printing, watertight | from the RoboARC model (see below) |
+| `stl/keyhole_gold.stl` | the gold plate, 207.0 × 78.0 × 9.0 mm, in mm, oriented for printing, watertight | from the RoboARC model, as the simulated YAM twin uses it (see below) |
 | `stl/keyhole_silver.stl` | the silver plate, 207.0 × 78.0 × 9.0 mm | from the RoboARC model (see below) |
 
 **Sources and licences**
@@ -22,6 +22,8 @@ drawn and labelled in the same frame.
   them only for this task.
 - The renders show two YAM arms, from the I2RT YAM model. The MuJoCo Menagerie version of that model (`i2rt_yam`) is
   under the MIT licence, copyright 2025 i2rt robotics.
+- `stl/keyhole_gold.stl` is the simulated YAM twin's gold piece: the union of its 32 collision prisms (all 9 mm
+  thick), extruded as one watertight body; its outline matches the earlier export of the RoboARC model to 0.001 mm.
 - The scene is the simulated YAM twin's (named in `task.toml`): the positions, the layout drawing and the templates
   are its start, with the plates as they rest once settled. The remaining differences are listed in the benchmark's
   [README](../../README.md), "Changes from upstream".

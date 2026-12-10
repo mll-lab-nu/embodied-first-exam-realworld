@@ -87,7 +87,7 @@ the e-stop, then "Fail".
 
 | Object | Quantity | Specification | How to make / buy |
 |---|---|---|---|
-| Gold plate | 1 + 1 spare | 209.3 × 90.0 × 9.0 mm, gold or yellow; {{ plates.gold_mass_g }} g | print `files/stl/keyhole_gold.stl` flat, 100 % infill, 0.2 mm layers, ≥ 3 perimeters, 100 % scale (about 120 g in PLA); no added mass |
+| Gold plate | 1 + 1 spare | 207.0 × 78.0 × 9.0 mm, gold or yellow; {{ plates.gold_mass_g }} g | print `files/stl/keyhole_gold.stl` flat, 100 % infill, 0.2 mm layers, ≥ 3 perimeters, 100 % scale (about 120 g in PLA); no added mass |
 | Silver plate | 1 + 1 spare | 207.0 × 78.0 × 9.0 mm, silver or grey; {{ plates.silver_mass_g }} g | print `files/stl/keyhole_silver.stl`, the same way (about 80 g) |
 | Slots and channel | — | slot widths as in the STL ±0.1 mm, everything else ±0.2 mm; the route's narrowest gaps: 1.125 mm at the channel entry, 4.36 mm at the key turn | sand off the first layer's bulge ("elephant's foot"); sand, never shim; then take the silver plate out by hand along the route once |
 | Green tape | about 1.1 m | {{ tape.width_mm }} mm wide, green, matte | vinyl pinstripe or floor-marking tape |
