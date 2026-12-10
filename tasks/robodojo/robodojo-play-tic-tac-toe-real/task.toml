@@ -3,21 +3,28 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 
 [task]
 name = "embodied-first-exam-realworld/robodojo-play-tic-tac-toe-real"
-description = "REAL ROBOT: RoboDojo play_tic_tac_toe on two arms, against a person who plays the crosses by a fixed rule. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
-keywords = ["robotics", "robodojo", "real-robot", "bimanual", "arx-x5", "long-horizon"]
+description = "REAL ROBOT: RoboDojo play_tic_tac_toe on two I2RT YAM arms, against a person who plays the crosses by a fixed rule. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
+keywords = ["robotics", "robodojo", "real-robot", "bimanual", "i2rt-yam", "long-horizon"]
 
 [metadata]
 task_type = "trajectory"
 simulator = "none"
-robot = "arx-x5-bimanual"
+robot = "i2rt-yam-bimanual"
 family = "play_tic_tac_toe"
 dynamics = "static"
 protocol = "eai-standard/3.0"
 end_judgement = "history"
-sim_twin = "embodied-first-exam/robodojo-play-tic-tac-toe-i00-standard"
+sim_twin = "embodied-first-exam/robodojo-yam-play-tic-tac-toe-i00-standard"   # two YAM arms in simulation; every mode below, differences in ../README.md
+sim_twin_robot = "i2rt-yam-bimanual"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "files/ic_table.csv"
 opponent = "the operator, by hand, by the rule on the IC card"
+
+[metadata.sim_twins]   # the simulated YAM twin in each mode of Embodied First Exam
+standard = "embodied-first-exam/robodojo-yam-play-tic-tac-toe-i00-standard"
+privileged = "embodied-first-exam/robodojo-yam-play-tic-tac-toe-i00-privileged"
+realtime = "embodied-first-exam/robodojo-yam-play-tic-tac-toe-i00-realtime"
+realtime_sim = "embodied-first-exam/robodojo-yam-play-tic-tac-toe-i00-realtime-sim"
 
 [verifier]
 timeout_sec = 600.0

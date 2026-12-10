@@ -1,8 +1,7 @@
 # Swap blocks (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
-{{ robot.notes }}
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand side by side at a table.
 
 Two identical red blocks stand on two of three mats; the third mat is empty. Swap the two blocks, using the empty mat
 as a parking spot, and press the button after each move:
@@ -43,6 +42,8 @@ The judges look for these, in this order:
 The judges decide from the recordings and the button's log after the episode.
 
 ## Robot Interface
+{{ robot.notes }}
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Mats**: three round light-wood discs, {{ mats.diameter_mm }} mm across and {{ mats.thickness_mm }} mm thick, in a
   left-to-right row in front of you, 115 mm apart centre to centre. They are fixed to the table.

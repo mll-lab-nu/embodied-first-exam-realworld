@@ -86,13 +86,13 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 
 | Task | Robot |
 |---|---|
-| [robodojo-cover-blocks-real](tasks/robodojo/robodojo-cover-blocks-real/README.md) | two ARX X5 arms |
-| [robodojo-stack-blocks-real](tasks/robodojo/robodojo-stack-blocks-real/README.md) | two ARX X5 arms |
-| [robodojo-stack-bowls-real](tasks/robodojo/robodojo-stack-bowls-real/README.md) | two ARX X5 arms |
-| [robodojo-push-t-real](tasks/robodojo/robodojo-push-t-real/README.md) | two ARX X5 arms |
-| [robodojo-swap-blocks-real](tasks/robodojo/robodojo-swap-blocks-real/README.md) | two ARX X5 arms |
-| [robodojo-play-tic-tac-toe-real](tasks/robodojo/robodojo-play-tic-tac-toe-real/README.md) | two ARX X5 arms |
-| [robodojo-arrange-largest-number-real](tasks/robodojo/robodojo-arrange-largest-number-real/README.md) | two ARX X5 arms |
+| [robodojo-cover-blocks-real](tasks/robodojo/robodojo-cover-blocks-real/README.md) | two I2RT YAM arms |
+| [robodojo-stack-blocks-real](tasks/robodojo/robodojo-stack-blocks-real/README.md) | two I2RT YAM arms |
+| [robodojo-stack-bowls-real](tasks/robodojo/robodojo-stack-bowls-real/README.md) | two I2RT YAM arms |
+| [robodojo-push-t-real](tasks/robodojo/robodojo-push-t-real/README.md) | two I2RT YAM arms |
+| [robodojo-swap-blocks-real](tasks/robodojo/robodojo-swap-blocks-real/README.md) | two I2RT YAM arms |
+| [robodojo-play-tic-tac-toe-real](tasks/robodojo/robodojo-play-tic-tac-toe-real/README.md) | two I2RT YAM arms |
+| [robodojo-arrange-largest-number-real](tasks/robodojo/robodojo-arrange-largest-number-real/README.md) | two I2RT YAM arms |
 | [roboarc-buzz-wire-real](tasks/roboarc/roboarc-buzz-wire-real/README.md) | two I2RT YAM arms |
 | [roboarc-cast-keyhole-real](tasks/roboarc/roboarc-cast-keyhole-real/README.md) | two I2RT YAM arms |
 | [roboarc-knot-untying-real](tasks/roboarc/roboarc-knot-untying-real/README.md) | two I2RT YAM arms |

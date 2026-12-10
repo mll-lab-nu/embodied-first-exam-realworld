@@ -1,8 +1,7 @@
 # Push T (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
-{{ robot.notes }}
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand side by side at a table.
 
 1. Push the red T-shaped block across the table, without lifting it, until it lies exactly on the grey T printed on
    the table: same position, same orientation.
@@ -25,6 +24,8 @@ At the end of the episode, all of these must hold:
 The judges measure the end state from a camera straight above the table, after the episode.
 
 ## Robot Interface
+{{ robot.notes }}
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **T block**: a red plastic T, 15 mm thick, lying flat. Its crossbar is 60 × 20 mm and its stem 60 × 20 mm, so the T
   is 80 mm long (from the crossbar's outer edge to the stem's tip) and 60 mm across the crossbar. It starts somewhere

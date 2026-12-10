@@ -7,12 +7,14 @@
   "required": ["site", "robot", "digits", "mats", "head_camera", "wrist_camera"],
   "properties": {
     "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
-      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-arx-1"}}},
-    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "base_spacing_mm", "home_pose"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "gripper_spec", "base_spacing_mm", "mount", "home_pose"], "properties": {
       "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
       "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper, e.g. parallel two-finger gripper"},
+      "gripper_spec": {"type": "string", "maxLength": 100, "description": "gripper opening and grip force, for the operator"},
       "base_spacing_mm": {"type": "number", "minimum": 500, "maximum": 800, "x-unit": "mm", "description": "distance between the two arm bases"},
-      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "mount": {"type": "string", "maxLength": 60, "description": "how the arm bases are fixed"},
+      "home_pose": {"type": "string", "maxLength": 160, "description": "start pose, for the operator"},
       "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
     "digits": {"type": "object", "additionalProperties": false, "required": ["height_mm", "thickness_mm", "colour", "source"], "properties": {
       "height_mm": {"type": "number", "minimum": 45, "maximum": 56, "x-unit": "mm", "x-prompt": true, "description": "numeral height (of the 8, the tallest)"},

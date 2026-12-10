@@ -1,8 +1,7 @@
 # Stack bowls (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
-{{ robot.notes }}
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand side by side at a table.
 
 1. Stack the three bowls into one stack, nested in each other, anywhere on the table. Any bowl may be at the bottom,
    in the middle or on top.
@@ -26,6 +25,8 @@ The judges look at the scene at the end of the episode, once the robot has stopp
 The judges decide from the recordings after the episode.
 
 ## Robot Interface
+{{ robot.notes }}
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Bowls**: three identical {{ bowls.colour }} bowls, {{ bowls.diameter_mm / 10 }} cm across the rim and
   {{ bowls.height_mm / 10 }} cm tall, standing upright (opening up) and apart on the table in front of the arms,

@@ -1,8 +1,7 @@
 # Stack blocks (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
-{{ robot.notes }}
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand side by side at a table.
 
 1. Stack the three cubes on top of each other into one tower, anywhere on the table. Any cube may be at the bottom,
    in the middle or on top.
@@ -24,6 +23,8 @@ The judges look at the scene at the end of the episode, once the robot has stopp
 The judges decide from the recordings after the episode.
 
 ## Robot Interface
+{{ robot.notes }}
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Cubes**: three cubes of the same size, {{ blocks.size_mm }} mm on each edge, each with a different look:
   {{ blocks.looks }}.
