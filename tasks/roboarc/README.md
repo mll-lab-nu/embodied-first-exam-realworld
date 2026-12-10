@@ -86,8 +86,9 @@ What every task shares:
   piece need not move. Here it is a blue tape 30 mm from the square (the simulation's minimum distance) that crosses the
   gold plate by about 15 mm, so the gold plate must be moved too, and the AI is told so.
 - Release: required here (both plates released and at rest); the simulation allows the silver piece to be held.
-- Simulation twin: the simulated task runs on two ALOHA 2 arms only. The YAM placement that the scene and the renders
-  here come from is not yet a simulated task of its own, so this task's `task.toml` names no YAM twin.
+- Simulation twin: the YAM twin places the puzzle in a pose of its own, the gold piece farther from the arms than the
+  silver piece and the goal square on the right; here the gold plate lies nearer the arms and the square is on the
+  left. The same puzzle also stays a simulated task on two ALOHA 2 arms.
 
 ### `fiber_bundling`
 

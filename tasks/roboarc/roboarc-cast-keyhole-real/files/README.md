@@ -22,6 +22,6 @@ drawn and labelled in the same frame.
   them only for this task.
 - The renders show two YAM arms, from the I2RT YAM model. The MuJoCo Menagerie version of that model (`i2rt_yam`) is
   under the MIT licence, copyright 2025 i2rt robotics; which version of the model the renders used is not recorded.
-- The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
-  the public simulation task (`roboarc-cast-keyhole-01-i01-standard`) uses two ALOHA 2 arms. The differences are
-  listed in the benchmark's [README](../../README.md), "Changes from upstream".
+- The scene is the RoboARC task placed in front of two YAM arms. The simulated YAM twin (named in `task.toml`) places
+  the puzzle in its own pose on the simulated YAM station. The differences are listed in the benchmark's
+  [README](../../README.md), "Changes from upstream".
