@@ -72,6 +72,17 @@ enough: one hand holds the gold plate still while the other takes the silver pla
 | Start pose | the same before every trial | {{ robot.home_pose }} |
 | Safety | software joint limits per the maker's safe ranges; one workspace box per arm so that the fingers never go below the table top; an e-stop within the operator's reach | |
 
+**Payload and grip sources.** The YAM's product page (https://i2rt.com/products/yam-6-dof-arm) states "Nominal
+Payload: 2 kg", "Gripper Throw: 95 mm" and "Max. workspace range: 750 mm". i2rt publishes no rated gripping force. Its
+SDK documentation (https://doc.i2rt.com/products/yam) says: "The SDK includes automatic gripper force limiting when the
+gripper is clogged (stalled against an object). This is enabled by default with `limit_gripper_force=50.0` N." It
+describes the linear_4310 gripper as having "Slightly more gripping force than the 3507".
+
+**Grip on the plates.** In the simulated twin each finger drive is limited to 30 N, and in the reference solution the
+hand that holds the gold plate squeezes with about 18 N (the twin's grasp is assisted: once both fingers touch, the part
+follows the gripper). On the real plates two jaws at 18 N with friction about 0.3 hold about 11 N, at the SDK's 50 N
+about 30 N, against the gold plate's weight of 6.3 N: a firm pinch holds it.
+
 **Cameras** (part of the robot; the AI sees only these; 640 × 480 RGB, no depth; calibrated in the frame of section 1)
 
 | Name | Mount | Position |

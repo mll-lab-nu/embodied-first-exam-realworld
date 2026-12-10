@@ -48,7 +48,7 @@ Rules:
   is not run, nor any row after it. A collision that triggers the robot's protective stop ends the episode as a failure.
 
 ## Robot Interface
-The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so.
+Each gripper squeezes with up to about 50 N, the default force limit of I2RT's SDK (limit_gripper_force=50.0 N, doc.i2rt.com/products/yam); I2RT publishes no rated gripping force. Nominal payload 2 kg per arm.
 
 Directions: left/right = world −x/+x; front = +y, away from the arms. Heights are above the table top.
 - **The line**: the cradle, the cable's front end and the ring lie on one horizontal line 240 mm above

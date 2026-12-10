@@ -59,9 +59,9 @@ reference `/spec` that the repository's `instruction.md` is rendered from is
 are listed in [files/README.md](files/README.md).
 
 Not yet tried on a real robot:
-- The printed hedgehog weighs about 150 g; the simulated one is denser (about 330 g). Held by one spike with the
-  YAM's 9–14 N, it may turn in the fingers under its own weight; held across the ball it is secure. Whether a light
-  grip is enough has not been tested.
+- The printed hedgehog weighs about 150 g; the simulated one is denser (about 330 g). Held by one spike (the YAM pinches
+  with up to about 50 N), it may turn in the fingers under its own weight; held across the ball it is secure. Whether a
+  light grip is enough has not been tested.
 - Laying the hedgehog in its start pose by hand (on three spike tips, ±5 mm at every tip) is expected to be
   repeatable, because it rests on three points, but the 3-minute reset has not been timed.
 - The cage halves are glued at the posts (24 × 9 mm joints with steel pins). The robot may push against the cage; the

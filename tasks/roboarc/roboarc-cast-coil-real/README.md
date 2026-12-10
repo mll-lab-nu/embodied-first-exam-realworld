@@ -55,8 +55,9 @@ Caps per container.
   reference `/spec` that the repository's `instruction.md` is rendered from is
   [sites/reference_spec.json](sites/reference_spec.json); the files for the operator and the judges, with their
   sources, are listed in [files/README.md](files/README.md).
-- Not yet tried on real hardware: how much sanding a printed pair needs to slide together with the gripper's 9–14 N
-  (the simulation's play is about 0.3 mm per side, which a well-tuned printer holds, but layer seams can bind). Real
+- Not yet tried on real hardware: how much sanding a printed pair needs to slide together with the gripper's pinch
+  (up to about 50 N; the simulation's play is about 0.3 mm per side, which a well-tuned printer holds, but layer seams
+  can bind). Real
   PLA pieces are much lighter (88 and 74 g) than the simulation's cast-metal pieces (about 470 and 400 g), so they are
   easier to carry and easier to push away.
 - The silver piece stands on its block with its centre of mass only about 1.5 mm inside the block's edge (as in the
