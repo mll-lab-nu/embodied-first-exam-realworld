@@ -80,7 +80,7 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 | `agent_side/` | the AI container's side: `rw_client.py` (the AI's client), `efe_mcp/server.py` (the robot's MCP tools, `efe-robot`), `test_mcp.py` (their test, with the fake robot), `hooks/` (operator messages in assisted trials), `test_agent.py` (the scripted test agent) |
 | `live_board/` | a live page of a running trial, on the AI computer |
 | [testbed/](testbed/README.md) | a MuJoCo stand-in for a robot PC, to test the whole pipeline |
-| `tasks/<benchmark>/<task>/` | one folder per task: `README.md` overview, `SOP.md` operator procedure, `instruction.md` the AI's prompt ([format](docs/protocol/tasks.md)) |
+| `tasks/<benchmark>/<task>/` | one folder per task: `README.md` overview, `SOP.md` operator procedure, `instruction.md` the AI's prompt ([format](docs/protocol/tasks.md)), `instruction.with_sim.md` the prompt with a practice simulator first (tasks with a realtime-sim twin) |
 
 ## Tasks
 

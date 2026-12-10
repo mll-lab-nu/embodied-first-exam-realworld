@@ -183,6 +183,22 @@ The task succeeds at the moment the puck crosses the goal line as in state 5, if
   the bridge, the kicker, the gate, the backstop, the table; `paddle_clearance` points to the moments to look at);
 - a state is missing or out of order, or state 5 is not complete by the deadline (`within_deadline`).
 
+## 5. With simulator access
+
+Only in a trial with simulator access, where the AI first practises on a simulated copy of this task. Everything else is
+as in every trial.
+
+1. Start the practice service of the twin `pandadyn-s12-moving-bridge-puck-relay-i00-realtime-sim` (Embodied First
+   Exam), where the AI container can reach it, and give its address to the trial: `RW_PRACTICE_URL` for
+   `scripts/run_trial.py`.
+2. The AI gets `instruction.with_sim.md` as its prompt instead of `instruction.md` (`run_trial.py` does this when
+   `RW_PRACTICE_URL` is set). It may practise on the twin for as long as it likes, within its time limit.
+3. Then the real clock: set the scene and press "Reset done" as in every trial; the live clock starts at the AI's first
+   request to the robot service. Once it has started, stop the practice service.
+4. After the trial, record its two times apart in the trial sheet's notes: `prep_s`, from the AI's first practice
+   request to its first request to the robot service (the `first_request` event), and `live_s`, the trial's
+   `agent_time_s`.
+
 ## Others
 The devices run on fixed programs from the start, so the bridge's angle and the gate's angle at any time after the
 start are the same in every trial (within the stepper's and the servos' accuracy). A device that misses its start, a
