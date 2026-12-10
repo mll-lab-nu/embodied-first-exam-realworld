@@ -3,8 +3,7 @@
 ## Overview
 
 Twenty-five tasks of Panda Dynamic Scenes, MLL Lab's suite of continuous, multi-stage dynamic manipulation tasks, run
-on real arms: two on Franka Panda arms (D04, S10) and twenty-three on I2RT YAM arms, the twelve D tasks on two YAM arms
-and the eleven S tasks on one. In each, something moves by itself or is set moving (a falling or flying ball, a sliding
+on real I2RT YAM arms: the thirteen D tasks on two YAM arms and the twelve S tasks on one. In each, something moves by itself or is set moving (a falling or flying ball, a sliding
 puck, a moving cart, a conveyor, a pendulum, a swinging gate), and the AI must finish a sequence of states in order
 within 30 s of real time from the robot's first motion. Each task keeps the simulated task's scene, waypoints and goal
 geometry, stated for two judges who score the trial from its recordings and from the robot's own record of its TCPs.
@@ -14,7 +13,7 @@ The same families run in simulation in [Embodied First Exam](https://github.com/
 | | |
 |---|---|
 | upstream | [Panda Dynamic Scenes](https://www.embodied-first-exam.ai/suite/pandadyn/) (Wang et al., 2026), in `mll-lab-nu/embodied-first-exam` at `b2280d8` |
-| robot | per task, the arms that meet its SOP §2: Franka Emika Panda (FER) with Franka Hands (D04, S10), two I2RT YAM arms (D01–D13 but D04) or one I2RT YAM arm (S01–S12 but S10), each YAM gripper holding or carrying the task's printed tool; joint position targets at 100 Hz |
+| robot | per task, the arms that meet its SOP §2: two I2RT YAM arms (D01–D13) or one I2RT YAM arm (S01–S12), each YAM gripper holding or carrying the task's printed tool; joint position targets at 100 Hz |
 | mode | `real`: live episodes on the robot, ended by the AI; 3 resets, only the last episode judged |
 | instance | one start state per task, the simulation's frozen instance (SOP §1) |
 | score | two blind judges, from the recordings and the task's record check (`files/tools/`), by the task's SOP §4 |
@@ -23,10 +22,10 @@ The same families run in simulation in [Embodied First Exam](https://github.com/
 
 - Upstream: Panda Dynamic Scenes, an original suite of Embodied First Exam
   ([mll-lab-nu/embodied-first-exam](https://github.com/mll-lab-nu/embodied-first-exam) at `b2280d8`), MIT License.
-- The simulation images in each task's `files/images/` are rendered from the simulated task. D04 and S10 show the
-  Franka Panda model shipped with [ManiSkill 3](https://github.com/haosulab/ManiSkill) (Apache License 2.0); the
-  other tasks show the I2RT YAM model from [i2rt](https://github.com/i2rt-robotics/i2rt) (MIT License), in the YAM
-  version of each simulated task (not part of the public release).
+- The simulation images in each task's `files/images/` are rendered from the simulated task. They show the I2RT YAM
+  model from [i2rt](https://github.com/i2rt-robotics/i2rt) (MIT License), in the YAM version of each simulated task
+  (not part of the public release), rendered with [ManiSkill 3](https://github.com/haosulab/ManiSkill) (Apache
+  License 2.0).
 - Everything else here (3D-print models, layout sheets, record checks) is made for these tasks and is under this
   repository's MIT licence; each task's `files/README.md` lists the files and their sources.
 
@@ -42,8 +41,8 @@ What every task shares:
   0.3 s or 0.5 s (each task's block below).
 - **Resets.** 3, as in the simulation, but a person rebuilds the scene while the AI's clock keeps running. On `/reset`
   the arms drive straight home, so the AI is told how to leave the scene first.
-- **Robot.** D04 and S10 run on Franka Pandas, as their public simulated tasks do. The other tasks follow the YAM
-  version of their simulated task: the arms' bases (on risers where the simulation has them), the tools and the scene
+- **Robot.** Every task follows the YAM version of its simulated task (the public simulated tasks run on Franka
+  Pandas): the arms' bases (on risers where the simulation has them), the tools and the scene
   are placed as there, in the simulation's own world frame. Each tool (cup, paddle, scoop, tray, channel, pusher) is a
   printed part that the gripper holds or that is clamped to the gripper housing; where the gripper only holds its
   tool, its value is not in the action or is ignored (each task's instruction says which).
@@ -90,8 +89,11 @@ What every task shares:
   send it), and after B the arms must bring it back to the centre and hold it there at rest for 1 s.
 - The ball's states are judged on video; the tray's path (waypoints, exit point, floor) is checked from the robots' own
   record, where the tray's centre is the midpoint of the two forks.
-- Grippers: in the simulation each fork is fixed to its hand and the action has 16 values (two grippers included).
-  Here each Franka Hand clamps its fork for the whole trial, and the action is the 14 arm joints.
+- Both YAM bases stand on the table and the basin stands on the table on the tray's −y side, as in the YAM
+  simulation; the ball is let out by rolling the tray about x over its −y wall.
+- Grippers: in the simulation each fork is fixed to its gripper's housing and the action has 14 values (two grippers
+  included). Here each YAM gripper is closed on its fork's grip block for the whole trial, and the action is the 12
+  arm joints.
 - Holds: states 1, 3 and 5 each last 1 s (simulation 0.35 s, 0.4 s and 0.7 s); in state 3 the ball moves less than 5 mm
   relative to the tray (simulation: below 0.07 m/s relative to the tray).
 - The right fork starts 2 mm lower than the left (the simulation's forks are level), so that the tray slopes slightly
@@ -249,6 +251,7 @@ What every task shares:
   at the ball). States 1, 4 and 5 all hold for 1 s (simulation 0.35, 0.5 and 0.5 s). The positions and speeds of the
   bar's centre (waypoints, braking, floor, slow dock entry) are checked from the robot's own record, where the bar's
   centre is the TCP.
+- The YAM stands on a 280 mm riser, as in the YAM simulation (its pedestal), so that it reaches the bar from above.
 - The start pose is 50 mm higher, with the fingers 40 mm apart (simulation: the fingers around the bar, 32 mm apart).
   A person cannot set the carrier between the open fingers: along x, the only open way between them, its lugs and rod
   hit the ledges, and from below the bar does not fit between the ledges. So the operator slides it in under the
@@ -281,9 +284,7 @@ What every task shares:
 
 The AI reaches the robot service on the robot PC through `/opt/tools/rw_client.py` over HTTP, or through the MCP
 tools `efe-robot` ([docs/protocol/robot_api.md](../../docs/protocol/robot_api.md)).
-- Actions: `joint_position` at 100 Hz, rows `dt` apart (a multiple of 0.01 s), at most 10 s per call. D04: 14 values,
-  the left arm's 7 joints then the right arm's (the grippers stay closed on the forks). S10: 8 values, the 7 joints and
-  the gripper opening in m. YAM tasks: each arm's 6 joints, with the gripper opening in m (0 to 0.094) for an arm whose
+- Actions: `joint_position` at 100 Hz, rows `dt` apart (a multiple of 0.01 s), at most 10 s per call. Each arm's 6 joints, with the gripper opening in m (0 to 0.094) for an arm whose
   gripper is used; 6 to 14 values, as each task's `/spec` lists them. Targets outside the joint limits are clipped; a row faster than a joint's speed limit or
   outside the safe area is not run, nor any row after it.
 - Observations: cameras `overview` and `closeup` (fixed, 640 × 480 RGB, calibrated); the proprioception `joint_pos`,

@@ -14,10 +14,17 @@ family = "d08_pendulum_energy_relay"
 dynamics = "dynamic"
 protocol = "eai-standard/3.0"
 end_judgement = "history"   # the five states count as they happen (SOP section 4)
-sim_twin = "embodied-first-exam/pandadyn-d08-pendulum-energy-relay-i00-standard"
+sim_twin = "embodied-first-exam/pandadyn-d08-pendulum-energy-relay-i00-standard"   # the YAM twin in simulation; every mode in [metadata.sim_twins]
+sim_twin_robot = "i2rt-yam-bimanual"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "one start state (SOP section 1)"
 judging_tool = "files/tools/d08_record_check.py"
+
+[metadata.sim_twins]   # the simulated YAM twin in each mode of Embodied First Exam
+standard = "embodied-first-exam/pandadyn-d08-pendulum-energy-relay-i00-standard"
+privileged = "embodied-first-exam/pandadyn-d08-pendulum-energy-relay-i00-privileged"
+realtime = "embodied-first-exam/pandadyn-d08-pendulum-energy-relay-i00-realtime"
+realtime_sim = "embodied-first-exam/pandadyn-d08-pendulum-energy-relay-i00-realtime-sim"
 
 [verifier]
 timeout_sec = 600.0

@@ -7,12 +7,12 @@
   "required": ["site", "robot", "tray", "ball", "cameras"],
   "properties": {
     "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
-      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-panda-pair-1"}}},
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-pair-1"}}},
     "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose_left", "home_pose_right"], "properties": {
       "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model (both arms)"},
-      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper holding each fork, e.g. Franka Hand"},
-      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm (panda-0), for the operator"},
-      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm (panda-1), for the operator"},
+      "gripper": {"type": "string", "maxLength": 60, "x-prompt": true, "description": "gripper holding each fork"},
+      "home_pose_left": {"type": "string", "maxLength": 120, "description": "start pose of the left arm, for the operator"},
+      "home_pose_right": {"type": "string", "maxLength": 120, "description": "start pose of the right arm, for the operator"},
       "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
     "tray": {"type": "object", "additionalProperties": false, "required": ["mass_g"], "properties": {
       "mass_g": {"type": "number", "minimum": 190, "maximum": 310, "x-unit": "g", "x-prompt": true, "description": "mass of the tray with its two tabs (measured)"}}},

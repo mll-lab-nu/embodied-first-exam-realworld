@@ -32,7 +32,7 @@ judged.
 
 - **Failure**:
   - the ball leaves the tray before state 4, or lands anywhere but the basin;
-  - the tray falls out of a fork, or the tray's centre goes below z = 170 at any time;
+  - the tray falls out of a fork, or the tray's centre goes below z = 45 at any time;
   - the arms or forks touch each other; any part of a robot other than the forks touches the tray or the ball; a part
     of a robot or a fork touches the basin or the table;
   - a state is missing or out of order, or state 5 is not complete within 30 s of the first motion;
@@ -49,34 +49,34 @@ Rules:
   Before you call it, bring both forks back level, near their start positions.
 
 ## Robot Interface
-Each hand ({{ robot.gripper }}) holds a support fork, a small open cradle. The grippers stay
-closed on the forks for the whole trial and are not part of your action.
+Each hand ({{ robot.gripper }}) holds a support fork, a small open cradle.
+The grippers stay closed on the forks for the whole trial and are not part of your action.
 {{ robot.notes }}
 
 Positions are in mm, in the world frame (`### Observations`: x from the left arm towards the right arm; y to the left
 arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.
-- **Arms**: the left arm (`panda-0`, the first 7 action values) has its base at (−550, −220, 0), facing +x; the right
-  arm (`panda-1`, the last 7) at (740, 220, 0), facing −x. At the start both grippers point straight down; the TCPs
-  (between the fingertips, on the forks' grip blocks) are at (−195, 0, 260) and (335, 0, 258).
+- **Arms**: both bases stand on the table top. The left arm (the first 6 action values) has its base at (−450, −150, 0),
+  facing +x; the right arm (the last 6) at (590, 150, 0), facing −x. At the start both grippers point straight down;
+  the TCPs (between the fingertips, on the forks' grip blocks) are at (−195, −20, 136) and (335, −20, 134).
 - **Forks**: each a square cradle, inside 70 × 70 mm, with a 5 mm floor and 18 mm walls on three sides, open towards
   the other arm. The fork point (the centre of the cradle floor's top surface) is fixed to the hand: fork point = TCP
   position + R · (0.12, 0, 0.04) m, where R is the rotation of the TCP quaternion. At the start the fork points are at
-  (−75, 0, 220) and (215, 0, 218), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
+  (−75, −20, 96) and (215, −20, 94), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
   slightly towards +x.
 - **Tray**: blue, about {{ tray.mass_g }} g, inside 200 (x) × 240 (y) mm, walls 5 mm, rim 9 mm above its floor; a 90 mm
   circle is drawn on the floor around its centre. A tab, 60 mm wide and 8 mm thick, sticks out 44 mm from the middle
   of each 240 mm side, its bottom 4 mm below the tray floor's top. Each tab lies loose in one cradle. The tray's centre
   (the centre of its floor's top surface) is the midpoint of the two fork points, 4 mm higher; at the start it is at
-  (70, 0, 223).
+  (70, −20, 99).
 - **Ball**: orange, {{ ball.diameter_mm }} mm, about {{ ball.mass_g }} g. At the start it lies on the tray floor against the
   middle of the +x wall (the right arm's side), leaning on the rim's top edge, its centre at about
-  ({{ 170 - (9 * ball.diameter_mm - 81) ** 0.5 }}, 0, {{ 223 + ball.diameter_mm / 2 }}).
-- **Basin**: a blue open box on a riser, inside x 195 to 405 and y 80 to 280 (centre (300, 180)), inner floor top at
-  z = 80, rim at z = 160.
-- **Goal points** for the tray's centre (nothing marks them): waypoint A (120, −40, 270) and waypoint B (20, 80, 270),
-  each a sphere of radius 25 mm; the exit point (120, 180), within 40 mm horizontally, at any height.
-- **Safe area**: the robot service does not run a row that would put the left TCP outside x −400 to −20 or the right
-  TCP outside x 200 to 500, or either TCP outside y −150 to 300 or z 180 to 500; that row and the rest of the call are
-  dropped (`meta.stopped` says why). The TCPs are 120 mm behind and 40 mm above their fork points, so tipping the tray
-  lowers the TCP on the low side: with both forks tilted 30° with the tray, the right TCP is about 100 mm below the
-  tray's centre. If the two TCPs come closer than 400 mm, the driver stops both arms and the episode ends as a failure.
+  ({{ 170 - (ball.diameter_mm ** 2 / 4 - 81) ** 0.5 }}, −20, {{ 99 + ball.diameter_mm / 2 }}).
+- **Basin**: a blue open box standing on the table on the tray's −y side, inside x −30 to 170 and y −350 to −150
+  (centre (70, −250)), walls 5 mm, inner floor top at z = 5, rim at z = 50. Seen from above, its +y wall lies under the
+  tray's −y wall at the start.
+- **Goal points** for the tray's centre (nothing marks them): waypoint A (120, −60, 130) and waypoint B (20, 80, 130),
+  each a sphere of radius 25 mm; the exit point (70, 0), within 40 mm horizontally, at any height.
+- **Safe area**: the robot service does not run a row that would put the left TCP outside x −350 to 0 or the right TCP
+  outside x 140 to 520, or either TCP outside y −200 to 200 or z 70 to 400; that row and the rest of the call are
+  dropped (`meta.stopped` says why). The safe area does not keep the forks off the basin or the table. If the two TCPs
+  come closer than 400 mm, the driver stops both arms and the episode ends as a failure.

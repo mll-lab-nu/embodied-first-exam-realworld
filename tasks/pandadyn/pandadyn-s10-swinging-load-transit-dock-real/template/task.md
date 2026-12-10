@@ -1,7 +1,7 @@
 # Swinging load transit and dock (real robot)
 
 ## Task
-One real {{ robot.model }} arm with a {{ robot.gripper }} stands at a table.
+One real {{ robot.model }} arm with its {{ robot.gripper }} stands on a riser at a table.
 A carrier rests on two small ledges just under the gripper's open fingers: a short bar with a pendulum (a rod ending in
 a ball) hanging from a hinge under the bar's centre. At the start the pendulum hangs still. In this order:
 1. Lower the hand onto the bar, grip the bar at its centre with both fingers, lift it off the ledges and let the
@@ -66,11 +66,12 @@ Rules:
 
 Positions are in mm, in the world frame (`### Observations`: x forward, away from the robot; y to the robot's left;
 z up; z = 0 at the table top). `/spec` and the state use metres.
-- **Robot**: base at (−550, 0, 0), facing +x. At the start the TCP (the point between the fingertips) is 50 mm
-  straight above the bar's centre, at (−30, −140, 410), with the gripper pointing straight down; the fingertips are
-  about 30 mm above the bar. The fingers close along y and start 40 mm apart: lowered 50 mm, they are around the 30 mm
-  wide bar. The gripper value is the opening between the fingers; a target narrower than the bar grips it with a
-  steady force.
+- **Arm**: its base frame is at (−300, 0, 280), facing +x, on a grey riser block 200 × 200 mm that stands on the
+  table (x −400 to −200, y −100 to 100, top at z = 280). At the start the TCP (the point between the fingertips, 130 mm
+  beyond the flange) is 50 mm straight above the bar's centre, at (−30, −140, 410), with the gripper pointing straight
+  down; the fingertips reach about 17 mm below the TCP, so they are about 24 mm above the bar. The fingers close along y
+  and start 40 mm apart: lowered 50 mm, they are around the 30 mm wide bar. The gripper value is the opening between
+  the fingers (0 to 94 mm); a target narrower than the bar grips it with a steady force.
 - **Carrier**: a blue-grey bar, 120 × 30 × 18 mm, about {{ carrier.bar_mass_g }} g, its long side along x; a black line on
   both side faces marks its centre. The hinge axle runs along y, 12 mm below the bar's centre. The pendulum,
   about {{ pendulum.mass_g }} g, is a grey 12 mm square rod ending in an orange ball {{ pendulum.ball_diameter_mm }} mm across;
@@ -85,4 +86,5 @@ z up; z = 0 at the table top). `/spec` and the state use metres.
 - **Waypoints** for the bar's centre (nothing marks them): A (−50, 40, 380) and B (0, 150, 370), each a sphere of
   radius 35 mm.
 - **Safe area**: the robot service does not run a row that would put the TCP outside x −250 to 250, y −300 to 350,
-  z 150 to 600; that row and the rest of the call are dropped (`meta.stopped` says why).
+  z 150 to 600; that row and the rest of the call are dropped (`meta.stopped` says why). The safe area does not keep
+  the arm off the riser.

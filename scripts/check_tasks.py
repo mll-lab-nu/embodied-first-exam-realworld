@@ -29,8 +29,11 @@ SERVICE_KEYS = {"name", "time_limit_s", "step_limit", "resets", "max_chunk_s", "
                 "assistance", "record_fps", "record_after_end_s", "reset_timeout_s", "required_proprio", "buffer_s"}
 SERVICE_REQUIRED = ("name", "time_limit_s", "step_limit")
 METADATA_REQUIRED = ("task_type", "simulator", "robot", "family", "dynamics", "protocol", "end_judgement", "service_config")
-METADATA_OPTIONAL = ("sim_twin", "initial_conditions", "judging_tool", "target_picture", "opponent",
-                     "expert_time_estimate_hours")
+METADATA_OPTIONAL = ("sim_twin", "sim_twins", "sim_twin_robot", "sim_twin_note", "initial_conditions", "judging_tool",
+                     "target_picture", "opponent", "expert_time_estimate_hours")
+SIM_TWIN_MODES = {"standard": "standard", "privileged": "privileged", "realtime": "realtime",
+                  "realtime_sim": "realtime-sim"}     # [metadata.sim_twins] key -> the twin directory's suffix
+SIM_TWIN_NAME = re.compile(r"embodied-first-exam/([a-z0-9][a-z0-9_.-]*)")
 METADATA_PATHS = ("judging_tool", "target_picture")        # files of the task folder
 METADATA_COPIED = ("mode", "reset_budget", "slowdown", "tier", "network", "time_limit_s", "step_limit", "resets")
 OTHER_PROTOCOL = re.compile(r"efe-robot/\d|eai-standard/(?!3\.0\b)[\d.]+")
@@ -48,6 +51,39 @@ class Out:
         self.lines.append(f"{level}  {where}: [{rule}] {msg}")
         if level == "FAIL":
             self.fails.setdefault(where, []).append(rule)
+
+
+def check_sim_twins(md, fail):
+    """[metadata] sim_twin, sim_twins, sim_twin_robot, sim_twin_note (docs/protocol/tasks.md)."""
+    for k in ("sim_twin", "sim_twin_robot", "sim_twin_note"):
+        if k in md and not (isinstance(md[k], str) and md[k].strip()):
+            fail("task.toml", f"[metadata] {k} must be a non-empty string")
+    if isinstance(md.get("sim_twin"), str) and not SIM_TWIN_NAME.fullmatch(md["sim_twin"]):
+        fail("task.toml", '[metadata] sim_twin must be "embodied-first-exam/<task>"')
+    tw = md.get("sim_twins")
+    if tw is None:
+        if "sim_twin_robot" in md and "sim_twin_note" not in md:
+            fail("task.toml", "[metadata] sim_twin_robot without [metadata.sim_twins] needs a sim_twin_note saying why")
+        return
+    if not isinstance(tw, dict):
+        fail("task.toml", "[metadata] sim_twins must be a table ([metadata.sim_twins])")
+        return
+    if set(tw) != set(SIM_TWIN_MODES):
+        fail("task.toml", f"[metadata.sim_twins] keys must be exactly {list(SIM_TWIN_MODES)} (has {list(tw)})")
+    if "sim_twin_robot" not in md:
+        fail("task.toml", "[metadata.sim_twins] needs [metadata] sim_twin_robot (the twins' robot)")
+    bases = set()
+    for k, v in tw.items():
+        m = SIM_TWIN_NAME.fullmatch(v) if isinstance(v, str) else None
+        suf = SIM_TWIN_MODES.get(k)
+        if not m or not suf or not m.group(1).endswith(f"-{suf}"):
+            fail("task.toml", f'[metadata.sim_twins] {k} must be "embodied-first-exam/<base>-{suf or k}" (is {v!r})')
+            continue
+        bases.add(m.group(1)[: -len(suf) - 1])
+    if len(bases) > 1:
+        fail("task.toml", f"[metadata.sim_twins] names more than one base: {sorted(bases)}")
+    if "sim_twin" in md and md["sim_twin"] != tw.get("standard"):
+        fail("task.toml", "[metadata] sim_twin must equal [metadata.sim_twins] standard")
 
 
 def norm(t):
@@ -148,6 +184,7 @@ def check_task(t, out, all_tasks):
             fail("task.toml", '[metadata] dynamics must be "static" or "dynamic"')
         if "end_judgement" in md and md["end_judgement"] not in M.AGENT_END:
             fail("task.toml", f"[metadata] end_judgement must be one of {list(M.AGENT_END)}")
+        check_sim_twins(md, fail)
         for k in METADATA_PATHS + (("initial_conditions",) if str(md.get("initial_conditions", "")).endswith(".csv") else ()):
             if md.get(k) and not os.path.isfile(p(md[k])):
                 fail("task.toml", f"[metadata] {k}: no file {md[k]} in the task folder")
@@ -292,8 +329,8 @@ def check_task(t, out, all_tasks):
         if others:
             fail("readme", f"names other tasks: {others}")
         sims = set(EFE_TASK_NAME.findall(rd))
-        if md.get("sim_twin") and md["sim_twin"].split("/")[-1] in rd:
-            sims.add(md["sim_twin"].split("/")[-1])
+        twins = [md.get("sim_twin")] + list((md.get("sim_twins") if isinstance(md.get("sim_twins"), dict) else {}).values())
+        sims |= {t.split("/")[-1] for t in twins if isinstance(t, str) and t.split("/")[-1] in rd}
         if sims:
             fail("readme", f"names simulation tasks: {sorted(set(sims))}")
         if re.search(r"eai-standard/|efe-robot/\d", rd):

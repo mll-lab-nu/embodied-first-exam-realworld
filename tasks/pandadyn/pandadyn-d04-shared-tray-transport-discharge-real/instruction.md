@@ -1,7 +1,7 @@
 # Shared tray transport and discharge (real robot)
 
 ## Task
-Two real Franka Emika Panda (FER) arms face each other across a table, each holding a support fork; the two forks
+Two real I2RT YAM arms face each other across a table, each holding a support fork; the two forks
 hold one tray between them, with a ball in it. Working together, in this order:
 1. Hold the tray steadily, both forks supporting it.
 2. Carry it through waypoint A, then waypoint B, both forks supporting it.
@@ -32,7 +32,7 @@ judged.
 
 - **Failure**:
   - the ball leaves the tray before state 4, or lands anywhere but the basin;
-  - the tray falls out of a fork, or the tray's centre goes below z = 170 at any time;
+  - the tray falls out of a fork, or the tray's centre goes below z = 45 at any time;
   - the arms or forks touch each other; any part of a robot other than the forks touches the tray or the ball; a part
     of a robot or a fork touches the basin or the table;
   - a state is missing or out of order, or state 5 is not complete within 30 s of the first motion;
@@ -59,36 +59,36 @@ Rules:
   is not run, nor any row after it. A collision that triggers the robot's protective stop ends the episode as a failure.
 
 ## Robot Interface
-Each hand (Franka Hand, closed on the fork's grip block) holds a support fork, a small open cradle. The grippers stay
-closed on the forks for the whole trial and are not part of your action.
+Each hand (YAM linear gripper, closed on the fork's grip block) holds a support fork, a small open cradle.
+The grippers stay closed on the forks for the whole trial and are not part of your action.
 
 Positions are in mm, in the world frame (`### Observations`: x from the left arm towards the right arm; y to the left
 arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.
-- **Arms**: the left arm (`panda-0`, the first 7 action values) has its base at (−550, −220, 0), facing +x; the right
-  arm (`panda-1`, the last 7) at (740, 220, 0), facing −x. At the start both grippers point straight down; the TCPs
-  (between the fingertips, on the forks' grip blocks) are at (−195, 0, 260) and (335, 0, 258).
+- **Arms**: both bases stand on the table top. The left arm (the first 6 action values) has its base at (−450, −150, 0),
+  facing +x; the right arm (the last 6) at (590, 150, 0), facing −x. At the start both grippers point straight down;
+  the TCPs (between the fingertips, on the forks' grip blocks) are at (−195, −20, 136) and (335, −20, 134).
 - **Forks**: each a square cradle, inside 70 × 70 mm, with a 5 mm floor and 18 mm walls on three sides, open towards
   the other arm. The fork point (the centre of the cradle floor's top surface) is fixed to the hand: fork point = TCP
   position + R · (0.12, 0, 0.04) m, where R is the rotation of the TCP quaternion. At the start the fork points are at
-  (−75, 0, 220) and (215, 0, 218), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
+  (−75, −20, 96) and (215, −20, 94), the cradle floors level: the right one is 2 mm lower, so that the tray slopes
   slightly towards +x.
 - **Tray**: blue, about 250 g, inside 200 (x) × 240 (y) mm, walls 5 mm, rim 9 mm above its floor; a 90 mm
   circle is drawn on the floor around its centre. A tab, 60 mm wide and 8 mm thick, sticks out 44 mm from the middle
   of each 240 mm side, its bottom 4 mm below the tray floor's top. Each tab lies loose in one cradle. The tray's centre
   (the centre of its floor's top surface) is the midpoint of the two fork points, 4 mm higher; at the start it is at
-  (70, 0, 223).
+  (70, −20, 99).
 - **Ball**: orange, 36 mm, about 30 g. At the start it lies on the tray floor against the
   middle of the +x wall (the right arm's side), leaning on the rim's top edge, its centre at about
-  (154.4, 0, 241).
-- **Basin**: a blue open box on a riser, inside x 195 to 405 and y 80 to 280 (centre (300, 180)), inner floor top at
-  z = 80, rim at z = 160.
-- **Goal points** for the tray's centre (nothing marks them): waypoint A (120, −40, 270) and waypoint B (20, 80, 270),
-  each a sphere of radius 25 mm; the exit point (120, 180), within 40 mm horizontally, at any height.
-- **Safe area**: the robot service does not run a row that would put the left TCP outside x −400 to −20 or the right
-  TCP outside x 200 to 500, or either TCP outside y −150 to 300 or z 180 to 500; that row and the rest of the call are
-  dropped (`meta.stopped` says why). The TCPs are 120 mm behind and 40 mm above their fork points, so tipping the tray
-  lowers the TCP on the low side: with both forks tilted 30° with the tray, the right TCP is about 100 mm below the
-  tray's centre. If the two TCPs come closer than 400 mm, the driver stops both arms and the episode ends as a failure.
+  (154.4, −20, 117).
+- **Basin**: a blue open box standing on the table on the tray's −y side, inside x −30 to 170 and y −350 to −150
+  (centre (70, −250)), walls 5 mm, inner floor top at z = 5, rim at z = 50. Seen from above, its +y wall lies under the
+  tray's −y wall at the start.
+- **Goal points** for the tray's centre (nothing marks them): waypoint A (120, −60, 130) and waypoint B (20, 80, 130),
+  each a sphere of radius 25 mm; the exit point (70, 0), within 40 mm horizontally, at any height.
+- **Safe area**: the robot service does not run a row that would put the left TCP outside x −350 to 0 or the right TCP
+  outside x 140 to 520, or either TCP outside y −200 to 200 or z 70 to 400; that row and the rest of the call are
+  dropped (`meta.stopped` says why). The safe area does not keep the forks off the basin or the table. If the two TCPs
+  come closer than 400 mm, the driver stops both arms and the episode ends as a failure.
 
 The robot is real hardware, run as a service you reach through its client or its MCP tools.
 
@@ -103,7 +103,7 @@ spec = r.spec()                               # action types and limits, cameras
 obs = r.get_obs(["overview"])                 # the frame of now: obs.last["overview"] -> uint8 (480, 640, 3)
 obs.meta["proprio"]["now"]                    # the robot's state now (columns: spec["proprio_layout"])
 obs = r.get_obs(last_s=1.0)                   # the frames recorded over the last 1 s (reading moves nothing)
-res = r.submit("joint_position", A, dt=0.01)  # A: (T, 14) joint targets; returns when the motion is done
+res = r.submit("joint_position", A, dt=0.01)  # A: (T, 12) joint targets; returns when the motion is done
 res.meta["clipped"], res.stopped, res.meta["steps_left"], res.frames
 res = r.hold(2.0)                             # 2 s pass with the robot holding its last target
 r.finish()                                    # done: the state now is judged
@@ -128,9 +128,9 @@ r.reset()                                     # a new episode from the start sta
 | `GET /spec` | — | this robot's description as JSON |
 | `GET /status` | — | the episode's counters, no images |
 | `POST /observe` | `cameras`, `last_s`, `video_fps` | `meta`, `frames` |
-| `POST /submit` | `type`, `actions` (T × 14), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
+| `POST /submit` | `type`, `actions` (T × 12), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
 | `POST /finish` | `{}` | ends the episode |
-| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `left_hand_tcp`, `right_hand_tcp`) |
+| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `left_yam_tcp`, `right_yam_tcp`) |
 | `POST /reset` | `cameras` | the robot goes home, a person rebuilds the scene; the new start frame |
 
 - **HTTP, JSON** in and out at `$ROBOT_URL`; images are base64 JPEG (the client decodes them). A frame has `frame_step`,
@@ -151,36 +151,34 @@ r.reset()                                     # a new episode from the start sta
 - **Images**: at most 600 per call (cameras × frames).
 
 ### Actions
-`joint_position` (14): `franka-panda-bimanual`'s joints in this order; rad; left arm (panda-0) joints 1-7, then right
-arm (panda-1) joints 1-7; the grippers stay closed on the forks; controlled at 100 Hz.
+`joint_position` (12): `i2rt-yam-bimanual`'s joints in this order; rad; left arm (yam-0) joints 1-6, then right arm
+(yam-1) joints 1-6; the grippers stay closed on the tools' grip blocks; controlled at 100 Hz.
 
 | # | Name | Min | Max | Max speed /s |
 |---|---|---|---|---|
-| 0 | `left_joint1` | -2.9 | 2.9 | 1 |
-| 1 | `left_joint2` | -1.76 | 1.76 | 1 |
-| 2 | `left_joint3` | -2.9 | 2.9 | 1 |
-| 3 | `left_joint4` | -3.07 | -0.0698 | 1 |
-| 4 | `left_joint5` | -2.9 | 2.9 | 1.3 |
-| 5 | `left_joint6` | -0.0175 | 3.75 | 1.3 |
-| 6 | `left_joint7` | -2.9 | 2.9 | 1.3 |
-| 7 | `right_joint1` | -2.9 | 2.9 | 1 |
-| 8 | `right_joint2` | -1.76 | 1.76 | 1 |
-| 9 | `right_joint3` | -2.9 | 2.9 | 1 |
-| 10 | `right_joint4` | -3.07 | -0.0698 | 1 |
-| 11 | `right_joint5` | -2.9 | 2.9 | 1.3 |
-| 12 | `right_joint6` | -0.0175 | 3.75 | 1.3 |
-| 13 | `right_joint7` | -2.9 | 2.9 | 1.3 |
+| 0 | `left_joint1` | -2.62 | 3.14 | 2.75 |
+| 1 | `left_joint2` | 0 | 3.67 | 2.75 |
+| 2 | `left_joint3` | 0 | 3.14 | 2.75 |
+| 3 | `left_joint4` | -1.69 | 1.57 | 6.25 |
+| 4 | `left_joint5` | -1.57 | 1.57 | 6.25 |
+| 5 | `left_joint6` | -2.09 | 2.09 | 6.25 |
+| 6 | `right_joint1` | -2.62 | 3.14 | 2.75 |
+| 7 | `right_joint2` | 0 | 3.67 | 2.75 |
+| 8 | `right_joint3` | 0 | 3.14 | 2.75 |
+| 9 | `right_joint4` | -1.69 | 1.57 | 6.25 |
+| 10 | `right_joint5` | -1.57 | 1.57 | 6.25 |
+| 11 | `right_joint6` | -2.09 | 2.09 | 6.25 |
 
 ### Observations
-**State** (`meta.proprio.now` and each frame's `proprio`, 44 values; names in
+**State** (`meta.proprio.now` and each frame's `proprio`, 40 values; names in
 `spec["proprio_layout"]`):
 
 | Group | Columns | Unit |
 |---|---|---|
-| `joint_pos` | 0–13 | rad, measured; left arm then right arm |
-| `joint_vel` | 14–27 | rad/s, measured |
-| `tcp_pose` | 28–41 | m + quaternion wxyz: each hand's TCP (between the fingertips) in the world frame, left then right |
-| `gripper_opening` | 42–43 | m, measured: the fingers on the forks' grip blocks, left then right |
+| `joint_pos` | 0–11 | rad, measured; left arm then right arm |
+| `joint_vel` | 12–23 | rad/s, measured |
+| `tcp_pose` | 24–37 | m + quaternion wxyz: each arm's TCP (between the fingertips, 130 mm beyond the flange) in the world frame, left then right |
+| `gripper_opening` | 38–39 | m, measured: the fingers on the tools' grip blocks, left then right |
 
 **Cameras** (intrinsics in /spec):
 
@@ -189,7 +187,7 @@ arm (panda-1) joints 1-7; the grippers stay closed on the forks; controlled at 1
 | `overview` | 640 × 480 RGB | fixed; its `extrinsic_cv` is in /spec |
 | `closeup` | 640 × 480 RGB | fixed; its `extrinsic_cv` is in /spec |
 
-**World frame**: origin on the table top, 550 mm in front of the left arm's base and 220 mm to its left; x from the left
+**World frame**: origin on the table top, 450 mm in front of the left arm's base and 150 mm to its left; x from the left
 arm towards the right arm, y to the left arm's left, z up; z = 0 at the table top; length in m, angle in rad;
 quaternions wxyz.
 
