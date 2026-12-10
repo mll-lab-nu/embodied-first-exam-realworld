@@ -24,8 +24,8 @@ The task and its values are the same for every lab: one SOP per task. Only the r
 - **Templates** read the values through placeholders such as `{{ blocks.spacing_mm / 10 }}`, Python expressions
   written by the task's author. Numbers are rounded to one decimal.
 
-After editing a template or the values, regenerate the task's `SOP.md`, `instruction.md` and MCP tool list
-(`environment/efe_mcp/manifest.json`):
+After editing a template or the values, regenerate the task's `SOP.md`, `instruction.md` (and
+`instruction.with_sim.md`) and MCP tool list (`environment/efe_mcp/manifest.json`):
 
 ```bash
 python3 scripts/make_task.py tasks/<benchmark>/<task> --spec <reference /spec> --in-place
@@ -42,6 +42,7 @@ tasks/<benchmark>/
     task.toml               Harbor's task file, with the fields below
     service.json            the robot service's settings for this task
     instruction.md          what the AI reads; generated, never edited by hand
+    instruction.with_sim.md with a realtime_sim twin only: the same, with a practice simulator first; generated
     README.md               for people; never given to the AI
     SOP.md                  the operator's procedure; generated, never edited by hand
     template/task.md        the instruction's template
@@ -178,6 +179,24 @@ line and then exactly these sections, in this order:
   (with a reset budget: "the last episode is graded when the step limit or the time limit is reached or your session
   ends; that ends the whole trial, and no reset is possible after it.").
 
+## `instruction.with_sim.md`
+
+A task whose `[metadata.sim_twins]` names a `realtime_sim` twin has a second prompt, for a trial with simulator access:
+the AI may first practise on that twin, as in the `-realtime-sim` mode of Embodied First Exam. `make_task.py` writes it
+from `instruction.md`, for every such task and no other; it is `instruction.md` with:
+- a `### Practice simulator` section in Robot Interface, just before `### Client`. In plain words: before the live
+  episode the AI may practise on a simulated copy of this task, the twin, named by its directory; it is perturbed and a
+  simulation, so it does not match the scene exactly; it is pausable, with resets as often as the AI likes; it never
+  shows success and is never graded; it is reached with the same client at `$PRACTICE_URL`; it closes when the live
+  clock starts (the AI's first request to the robot service); practising counts against the time limit, and the
+  practice time and the live time are recorded apart;
+- the Time line counts the practice simulator, and says that `time_left_s` does not count it; the Network line adds
+  the practice simulator.
+
+Its SOP has the section `## 5. With simulator access`, generated (never in `template/SOP.md`): start the twin's
+practice service, give the AI this prompt (`run_trial.py` with `RW_PRACTICE_URL`, `make_task.py --out
+--practice-url`), the live clock, and the two times, `prep_s` and `live_s`, recorded apart.
+
 ## `template/task.md`
 
 The instruction's source: a `# ` title (the instruction's, and with ": operator SOP" the SOP's), then `## Task`,
@@ -246,11 +265,14 @@ safety limits; the robot's cameras that the AI sees (name, mount, position).
 ## 4. Success
 The judges' cameras (position, what they show); states checked in order; failure cases.
 
+## 5. With simulator access        (generated, for a task with a realtime_sim twin only)
+How the operator runs a trial with simulator access (instruction.with_sim.md, above).
+
 ## Others        (optional)
 Anything the operator or the judges need that fits no other section; left out when empty.
 ```
 
-`template/SOP.md` has the same title and sections.
+`template/SOP.md` has the same title and sections, without section 5.
 
 ## The benchmark README
 
@@ -289,7 +311,8 @@ line per failure, `FAIL <task>: [<rule>] ...`, and its rule names are those in b
 | `service.json`: known keys only, the required ones; `name` is the directory; `time_limit_s` equals `[agent] timeout_sec`; `assistance` is `none` | the task-structure check `[service.json]`; the robot service refuses an unknown or missing key |
 | `instruction.md`: the sections in order; the agent-end paragraph of `end_judgement`; No cheating first; the mode line and the Finish line; `### Client`, then `### MCP tools`; sub-headings only in Robot Interface; the Limits lines in order, the Time and Finish lines; no `/tests/` | the task-structure check `[instruction]` |
 | `template/task.md`: its sections in order; no rendered words; the same title | the task-structure check `[template]` |
-| `instruction.md`, `SOP.md` and `environment/efe_mcp/manifest.json` are what `make_task.py` renders from the templates, the values and the reference `/spec` | `scripts/make_task.py --check` |
+| `instruction.md`, `SOP.md` and `environment/efe_mcp/manifest.json` (and `instruction.with_sim.md`) are what `make_task.py` renders from the templates, the values and the reference `/spec` | `scripts/make_task.py --check` |
+| A task with a `realtime_sim` twin has `instruction.with_sim.md`, with the `instruction.md` rules, one `### Practice simulator` just before `### Client`, the twin's name, and equal to `instruction.md` with the practice simulator; its `SOP.md` has section 5 as generated. A task without one has neither, and `template/SOP.md` never has section 5 | the task-structure check `[with_sim]` |
 | The MCP server's tools work against the robot service (every tool, a pending call, the episode's end) | `agent_side/test_mcp.py` (with the fake robot, in `check_repo.sh`) |
 | `README.md`: the title, the key-table rows in order and the derived ones (Task ID, Mode, Instance, Time limit, Reference solution); the sections in order; `## Task` verbatim; the `main` caps row; no other task's name, no protocol version. A Benchmark row without a pinned upstream is a warning | the task-structure check `[readme]` |
 | `SOP.md` and `template/SOP.md`: the generated-file comment, the title, the sections in order | the task-structure check `[sop]` |

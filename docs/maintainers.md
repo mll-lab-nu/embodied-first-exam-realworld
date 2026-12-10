@@ -30,6 +30,8 @@ AI with Harbor; ends the trial if the AI's session ends without `/finish` (reaso
 
 - `oracle` instead of an agent and model: the dry run with the scripted test agent.
 - `RW_BOARD_PORT=8090`: also the live board (below). Other settings: `python3 scripts/run_trial.py --help`.
+- `RW_PRACTICE_URL=http://<host>:<port>`: a trial with simulator access, for a task with a realtime-sim twin: the AI
+  gets `instruction.with_sim.md` and the twin's practice service at that address (the task SOP's section 5).
 - Harbor's reward is 0 for every real-robot trial, a placeholder (`pending_judges`): the judges decide.
 - A lab's own implementation of the API has no console: `run_trial.py` cannot wait for "Reset done" or collect the
   trial folder there. Run `make_task.py --spec-url ... --out` and `harbor run` by hand, and agree on the hand-in.

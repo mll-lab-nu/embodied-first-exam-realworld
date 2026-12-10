@@ -16,6 +16,8 @@ Environment:
   RW_ROBOT_URL      the AI's API, default http://ROBOT_PC:8000;  RW_CONSOLE_URL  the console, default http://ROBOT_PC:8080
   RW_RUNS           default runs;  RW_HARBOR_ARGS  more `harbor run` arguments, e.g. "--ak reasoning_summary=detailed"
   RW_BOARD_PORT     also start the live board (live_board/live_board.py) on this port, e.g. 8090
+  RW_PRACTICE_URL   a trial with simulator access: the twin's practice service (the task SOP's section "With simulator
+                    access"); the AI gets instruction.with_sim.md and this address as PRACTICE_URL
 Standard library only.
 """
 import argparse, csv, json, os, secrets, shlex, shutil, subprocess, sys, tarfile, threading, time, urllib.error, urllib.request
@@ -77,7 +79,8 @@ def main():
 
     # 2. the task, from this robot's /spec
     subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "make_task.py"), a.task, "--spec-url", robot + "/spec",
-                    "--out", os.path.join(W, "task")] + (["--test-agent"] if a.agent == "oracle" else []), check=True)
+                    "--out", os.path.join(W, "task")] + (["--test-agent"] if a.agent == "oracle" else [])
+                   + (["--practice-url", os.environ["RW_PRACTICE_URL"]] if os.environ.get("RW_PRACTICE_URL") else []), check=True)
 
     board = None
     if os.environ.get("RW_BOARD_PORT"):
@@ -135,7 +138,8 @@ def main():
     cols = open(os.path.join(ROOT, "docs", "protocol", "trial_sheet.csv")).readline().strip().split(",")
     row = {"trial_id": trial, "task": name, "date": time.strftime("%Y-%m-%d", t0), "start_time": time.strftime("%H:%M", t0),
            "agent": a.agent, "model": a.model or "", "assistance": final.get("assistance", ""), "end_reason": final.get("reason", ""),
-           "operator_verdict": final.get("operator_verdict") or "", "operator_note": final.get("operator_note") or ""}
+           "operator_verdict": final.get("operator_verdict") or "", "operator_note": final.get("operator_note") or "",
+           "notes": "with simulator access" if os.environ.get("RW_PRACTICE_URL") else ""}
     new = not os.path.exists(sheet)
     with open(sheet, "a", newline="") as f:
         w = csv.DictWriter(f, cols, extrasaction="ignore")
