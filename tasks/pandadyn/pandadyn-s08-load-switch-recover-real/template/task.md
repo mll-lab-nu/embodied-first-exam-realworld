@@ -65,7 +65,8 @@ z up; z = 0 at the table top). `/spec` and the state use metres.
 - **Robot**: base at (−290, 60, 0) on the table top, facing +x. At the start the TCP (between the fingertips, 130 mm
   beyond the flange) is at (−130, −130, 200), the gripper pointing straight down, the fingers closing along y and
   fully open (94 mm). The gripper value is the opening between the fingers in m; a target narrower than the part grips
-  it with the gripper's own force (about 10 N).
+  it with the gripper's own force (up to about 50 N, the default force limit of I2RT's SDK; I2RT publishes no rated
+  gripping force).
 - **Part**: an orange cube, {{ part.size_mm }} mm, about {{ part.mass_g }} g. At the start it rests on the conveyor,
   its centre at (−160, −180, {{ 115 + part.size_mm / 2 }}).
 - **Conveyor**: a grey belt 80 mm wide along y, its centre line at x = −160, its top at z = 115, from y = −255 to its

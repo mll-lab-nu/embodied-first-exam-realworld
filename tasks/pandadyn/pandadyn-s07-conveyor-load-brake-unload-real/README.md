@@ -61,9 +61,10 @@ Caps per container.
 | `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
 | verifier | no cap | no cap | no cap | no GPU |
 
-- Robot: a 6-joint arm with a parallel two-finger gripper (stroke at least 60 mm, a steady 8–15 N grip) that meets
-  SOP §2, speed limits at most half the maker's, collision detection on; the driver reports the proprio group
-  `tcp_pose` (the service refuses to start without it) and the gripper opening.
+- Robot: a 6-joint arm with a parallel two-finger gripper (stroke at least 60 mm, a steady 8–15 N grip as SOP §2
+  requires, as in the simulation; on a YAM, I2RT's SDK force limit is set to 15 N and checked with a force gauge)
+  that meets SOP §2, speed limits at most half the maker's, collision detection on; the driver reports the proprio
+  group `tcp_pose` (the service refuses to start without it) and the gripper opening.
 - Cameras: `overview` and `closeup` for the AI (Intel RealSense D435, 640 × 480, calibrated); the judges' two cameras
   of SOP §4 (≥ 1920 × 1080, 30 fps).
 - Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial next

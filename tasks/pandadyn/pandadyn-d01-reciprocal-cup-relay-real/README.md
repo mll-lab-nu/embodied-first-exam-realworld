@@ -79,10 +79,12 @@ reference `/spec` that the repository's `instruction.md` is rendered from is
 are listed in [files/README.md](files/README.md).
 
 Not yet tried on hardware, and so uncertain:
-- The cup mount: the YAM's linear gripper squeezes only about 10 N, so each cup is held by a form fit (fingertips in
-  recesses of the grip block) and a saddle tied to the gripper housing. The housing's shape has to be measured on the
-  lab's gripper before the saddle is printed; if the cup still moves when pushed (BUILD.md section 4), the mount must
-  be made stiffer before any trial.
+- The cup mount: in the simulation each cup is fixed rigidly to its hand. To come close to that, each cup is held by a
+  form fit (fingertips in recesses of the grip block) and a saddle tied to the gripper housing rather than by finger
+  friction alone, so that it sits at the same place in every trial and does not shift when hits, catches or brisk swings
+  load it (I2RT publishes no rated gripping force; its SDK limits the squeeze to 50 N by default). The housing's shape
+  has to be measured on the lab's gripper before the saddle is printed; if the cup still moves when pushed (BUILD.md
+  section 4), the mount must be made stiffer before any trial.
 - The release holder's beam is 900 mm above the table, above the TCPs' safe area (z ≤ 650 mm), but the YAM's elbow can
   rise higher in some poses; the operator watches for it (SOP §2).
 - The ball falls straight down from the holder (in the simulation it comes in on an arc from +x at 0.35 m/s), and

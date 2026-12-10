@@ -61,7 +61,7 @@ Rules:
 ## Robot Interface
 Each arm has its bare I2RT linear parallel gripper, no tool; each arm's gripper opening is the 7th value of its part of the
 action (0 = closed .. 0.094 m = open).
-The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so.
+Each gripper squeezes with up to about 50 N, the default force limit of I2RT's SDK (limit_gripper_force=50.0 N, doc.i2rt.com/products/yam); I2RT publishes no rated gripping force.
 
 Positions are in mm, in the world frame (`### Observations`: x from the left arm towards the right arm; y to the left
 arm's left; z up; z = 0 at the table top). `/spec` and the state use metres.

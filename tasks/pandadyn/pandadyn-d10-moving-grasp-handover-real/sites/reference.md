@@ -11,7 +11,7 @@ SOP. Only the task's author edits this file, then regenerates the task (docs/mai
 | `robot.gripper` | I2RT linear parallel gripper | ★ gripper of each arm, e.g. parallel two-finger gripper | text, ≤ 60 characters |
 | `robot.home_pose_left` | joints 0.000, 0.791, 0.776, −1.032, 0.000, 0.000 rad (±0.01), gripper open 48 mm (±2) | start pose of the left arm (yam-0), for the operator | text, ≤ 120 characters |
 | `robot.home_pose_right` | joints 0.000, 0.854, 1.000, −1.193, 0.000, 0.000 rad (±0.01), gripper open 48 mm (±2) | start pose of the right arm (yam-1), for the operator | text, ≤ 120 characters |
-| `robot.notes` | The grippers squeeze with only 9–14 N, and the fingers hold only with their last 14 mm or so. | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
+| `robot.notes` | Each gripper squeezes with up to about 50 N, the default force limit of I2RT's SDK (limit_gripper_force=50.0 N, doc.i2rt.com/products/yam); I2RT publishes no rated gripping force. | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
 | `conveyor.belt_width_mm` | 110 | ★ width of the conveyor belt | 100 ~ 140 mm |
 | `conveyor.speed_mm_s` | 80 | ★ belt speed once started (measured) | 75 ~ 85 mm/s |
 | `bar.mass_g` | 65 | ★ mass of the bar (measured) | 55 ~ 75 g |

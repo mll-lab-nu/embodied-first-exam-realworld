@@ -75,11 +75,13 @@ reference `/spec` that the repository's `instruction.md` is rendered from is
 are listed in [files/README.md](files/README.md).
 
 Not yet tried on hardware, and so uncertain:
-- The channel mount: the YAM's linear gripper squeezes only about 10 N, so each tool is held by a form fit (fingertips
-  in recesses of the grip block) and a saddle tied to the gripper housing. The channel hangs 200 mm to the side of the
-  hand and swings briskly, so its grip carries a torque of roughly 0.5 N m. The housing's shape has to be measured on
-  the lab's gripper before the saddle is printed; if a tool moves when pushed (BUILD.md section 3), the mount must be
-  made stiffer before any trial.
+- The channel mount: in the simulation each tool is fixed rigidly to its hand. To come close to that, each tool is held
+  by a form fit (fingertips in recesses of the grip block) and a saddle tied to the gripper housing rather than by
+  finger friction alone, so that it sits at the same place in every trial and does not shift when hits, catches or brisk
+  swings load it (I2RT publishes no rated gripping force; its SDK limits the squeeze to 50 N by default). The channel
+  hangs 200 mm to the side of the hand and swings briskly, so its mount carries a torque of roughly 0.5 N m. The
+  housing's shape has to be measured on the lab's gripper before the saddle is printed; if a tool moves when pushed
+  (BUILD.md section 3), the mount must be made stiffer before any trial.
 - The simulation's channel weighs 350 g; the printed one is lighter (about 190 g), which only eases the arm's load.
 - Whether the YAM can swing the channel at 100 mm/s at the outlet and make both catches within 30 s on the real arms is
   untested (the simulation allows 32 s).

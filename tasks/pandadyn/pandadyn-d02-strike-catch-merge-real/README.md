@@ -75,11 +75,13 @@ reference `/spec` that the repository's `instruction.md` is rendered from is
 are listed in [files/README.md](files/README.md).
 
 Not yet tried on hardware, and so uncertain:
-- The tool mount: the YAM's linear gripper squeezes only about 10 N, so each tool is held by a form fit (fingertips in
-  recesses of the grip block) and a saddle tied to the gripper housing. The housing's shape has to be measured on the
-  lab's gripper before the saddle is printed. The paddle hangs 140 mm below the hand on its side adapter, so a strike
-  loads the mount with a torque; if the paddle moves when pushed (BUILD.md section 4), the mount must be made stiffer
-  before any trial.
+- The tool mount: in the simulation each tool is fixed rigidly to its hand. To come close to that, each tool is held by
+  a form fit (fingertips in recesses of the grip block) and a saddle tied to the gripper housing rather than by finger
+  friction alone, so that it sits at the same place in every trial and does not shift when hits, catches or brisk swings
+  load it (I2RT publishes no rated gripping force; its SDK limits the squeeze to 50 N by default). The housing's shape
+  has to be measured on the lab's gripper before the saddle is printed. The paddle hangs 140 mm below the hand on its
+  side adapter, so a strike loads the mount with a torque; if the paddle moves when pushed (BUILD.md section 4), the
+  mount must be made stiffer before any trial.
 - The balls: the simulation's balls are 32 mm, 12 g; a printed or bought ball of that size and mass may bounce more or
   roll differently, which changes where it leaves the lane and how a strike sends it.
 - Whether the YAM's paddle can meet a ball leaving the lane at about 1 m/s, and the cup make both catches, within 30 s

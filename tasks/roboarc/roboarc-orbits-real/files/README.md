@@ -19,6 +19,7 @@ drawn and labelled in the same frame.
   the handle's end face, where the real cord leaves the handle.
 - The render shows two YAM arms, from the I2RT YAM model. The MuJoCo Menagerie version of that model (`i2rt_yam`) is
   under the MIT licence, copyright 2025 i2rt robotics; which version of the model the render used is not recorded.
-- The scene is the RoboARC task placed in front of two YAM arms. That YAM version is not part of the public release;
-  the public simulation task (`roboarc-orbits-01-i01-standard`) uses two ALOHA 2 arms. The differences are listed in
-  the benchmark's [README](../../README.md), "Changes from upstream".
+- The scene is the RoboARC task placed in front of two YAM arms. Its YAM twins in Embodied First Exam are
+  `roboarc-orbits-01-i01` in the modes `-standard`, `-privileged`, `-realtime` and `-realtime-sim` (`../task.toml`,
+  `[metadata.sim_twins]`). The differences are listed in the benchmark's [README](../../README.md), "Changes from
+  upstream".
