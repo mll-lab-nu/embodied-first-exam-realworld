@@ -26,7 +26,7 @@ families run in simulation in [Embodied First Exam](https://github.com/mll-lab-n
 - The renders in each task's `files/images/` show two YAM arms, from the I2RT YAM model; the MuJoCo Menagerie version
   of that model (`i2rt_yam`) is under the MIT licence, copyright 2025 i2rt robotics.
 - The IKEA 365+ serving stand is IKEA's product, bought as it is; IKEA is not involved in these tasks.
-- The cast-keyhole puzzle is modelled after Hanayama's Cast Keyhole (design by Vesa Timonen); print the plates only for
+- The cast-keyhole puzzle is modelled after Hanayama's Cast Keyhole (design by Vesa Timonen); make the plates only for
   this task.
 - Everything else here (3D-print models, templates, the touch-log check) is made for these tasks and is under this
   repository's MIT licence; each task's `files/README.md` lists the files and their sources.
@@ -90,7 +90,8 @@ What every task shares:
   settled. The twin starts the pair leaning at 45° and lets it settle in its first half second of simulated time to
   the tilts of the SOP (gold about 15°, silver about 19°). The twin's square is a dashed outline whose outer edge is
   the middle of the green tape here. The same puzzle also stays a simulated task on two ALOHA 2 arms.
-- The plates are printed in PLA, about 120 and 80 g; the simulation's pieces weigh about 640 and 426 g.
+- Material: the plates are Zamak 3 (zinc alloy), the simulation's density of 6.6 g/cm³, so their masses (about 640
+  and 426 g) and centres of mass match the simulation's.
 
 ### `fiber_bundling`
 

@@ -52,7 +52,7 @@ Caps per container.
 - Cameras: `cam_top`, `cam_left_wrist`, `cam_right_wrist` for the AI (640 × 480, calibrated); the judges' top camera
   of SOP §4 (≥ 1920 × 1080, ≥ 25 fps) and a camera for the final photo.
 - Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial; the
-  two printed plates, the green and blue tapes, the table template and a steel ruler of SOP §3.
+  two Zamak 3 plates, the green and blue tapes, the table template, a steel ruler and a scale of SOP §3.
 
 ## Others
 The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
@@ -63,4 +63,4 @@ are listed in [files/README.md](files/README.md).
 ## License
 The task follows RoboARC's `cast_keyhole` (MIT License). Everything in this folder is under this repository's MIT
 licence; the renders in `files/images/` show the I2RT YAM model (MuJoCo Menagerie `i2rt_yam`, MIT). The puzzle is
-named after Hanayama's Cast Keyhole; print the plates only for this task ([files/README.md](files/README.md)).
+named after Hanayama's Cast Keyhole; make the plates only for this task ([files/README.md](files/README.md)).

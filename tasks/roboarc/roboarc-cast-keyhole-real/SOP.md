@@ -52,7 +52,7 @@ other green, blue, gold or silver objects on the table.
 1. Check that the robot is at its start pose and stopped.
 2. Take the silver plate out and interlock it with the gold one by hand along the reverse route: slide it in along the
    channel, turn it back a quarter turn, lay the pair down.
-3. Look for cracks, whitening at the slots and burrs; replace a damaged plate. Every 10 trials measure the slot widths
+3. Look for dents, bent edges and burrs; replace a damaged plate. Every 10 trials measure the slot widths
    (±0.1 mm of the STL).
 4. Lay the pair on its locating dots, gold farther from the arms (±2 mm, ±1°). Let go and wait 5 s: the pair must
    rest without moving.
@@ -88,14 +88,25 @@ the e-stop, then "Fail".
 
 | Object | Quantity | Specification | How to make / buy |
 |---|---|---|---|
-| Gold plate | 1 + 1 spare | 207.0 × 78.0 × 9.0 mm, gold or yellow; 120 g | print `files/stl/keyhole_gold.stl` flat, 100 % infill, 0.2 mm layers, ≥ 3 perimeters, 100 % scale (about 120 g in PLA); no added mass |
-| Silver plate | 1 + 1 spare | 207.0 × 78.0 × 9.0 mm, silver or grey; 80 g | print `files/stl/keyhole_silver.stl`, the same way (about 80 g) |
-| Slots and channel | — | slot widths as in the STL ±0.1 mm, everything else ±0.2 mm; the route's narrowest gaps: 1.125 mm at the channel entry, 4.36 mm at the key turn | sand off the first layer's bulge ("elephant's foot"); sand, never shim; then take the silver plate out by hand along the route once |
+| Gold plate | 1 + 1 spare | 207.0 × 78.0 × 9.0 mm, zinc alloy Zamak 3, gold or yellow; 640 g, accepted at 640 ± 30 g | waterjet- or laser-cut from 9 mm Zamak 3 plate, or cast in Zamak 3, from `files/stl/keyhole_gold.stl` at 100 % scale; deburr every edge; colour with paint or tape only, no added mass |
+| Silver plate | 1 + 1 spare | 207.0 × 78.0 × 9.0 mm, zinc alloy Zamak 3, silver or grey; 426 g, accepted at 426 ± 20 g | from `files/stl/keyhole_silver.stl`, made the same way |
+| Slots and channel | — | slot widths as in the STL ±0.1 mm, everything else ±0.2 mm; the route's narrowest gaps: 1.125 mm at the channel entry, 4.36 mm at the key turn | file or sand to size, never shim; then take the silver plate out by hand along the route once |
 | Green tape | about 1.1 m | 4 mm wide, green, matte | vinyl pinstripe or floor-marking tape |
 | Blue tape | one table depth | 4 mm wide, blue, matte | the same kind of tape |
 | Table | 1 | top 702 × 1100 mm (front to back × left to right), flat, matte, neither green nor blue | lab's own |
 | Table template | 1 | printed at 100 %; the scale bars must measure 100 ± 0.5 mm | `files/print/table_template_A3.pdf` (2 × 2 tiles) or `_A4.pdf` (3 × 2 tiles) |
 | Steel ruler | 1 | ≥ 500 mm, for the final photo | lab's own |
+| Scale | 1 | 0–2 kg, readable to 1 g | lab's own |
+
+The plates are metal because the simulation's pieces are: Zamak 3 has the simulated pieces' density, 6.6 g/cm³, so
+their masses (about 640 and 426 g) and centres of mass match. A plate printed in plastic from the same STL (about 120 or
+80 g) may be used to check the fit of the slots and the route, but never in a recorded trial.
+
+**Acceptance (once, and for every new or spare plate)**
+1. Weigh each plate: gold 640 ± 30 g, silver 426 ± 20 g. A plate outside its range is not used. Enter the measured
+   masses in the site file (`plates.gold_mass_g`, `plates.silver_mass_g`).
+2. Measure the slot widths (±0.1 mm of the STL) and the outline (±0.2 mm); no burrs, no sharp edges.
+3. Take the silver plate out of the gold one by hand along the route and put it back once.
 
 ## 4. Success
 
