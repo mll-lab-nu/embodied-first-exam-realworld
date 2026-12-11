@@ -40,10 +40,13 @@ each of these tasks has a twin on the same YAM, brush and adapter.
 
 What every task shares:
 - **Robot and brush.** One I2RT YAM on a 100 mm riser, its base 300 mm behind the main sheet's centre. Its linear 4310
-  gripper closes at 9–14 N on a printed 20 × 24 × 30 mm adapter with the brush glued in (a Palette Exchange RS-5000
-  Mini, size 1: 30 mm tuft, 190 mm handle), the tip 295 mm below the gripper's mounting face. The simulated twins
-  model the same arm, gripper force, adapter and brush. Each real brush is calibrated (TCP, width curve, ink load; SOP
-  §2) to the simulation's brush model (mark width about 1.187 × press − 0.3 mm, no wider beyond a 15 mm press).
+  gripper closes on a printed 20 × 24 × 30 mm adapter with the brush glued in (a Palette Exchange RS-5000 Mini, size
+  1: 30 mm tuft, 190 mm handle), the tip 295 mm below the gripper's mounting face. The grip is a steady 8–12 N, as the
+  simulation's squeeze of 12 N: I2RT publishes no rated gripping force, so its SDK force limit is set to 12 N
+  (`limit_gripper_force=12.0`, not the default 50.0) and checked with a force gauge (SOP §2). Brush and adapter weigh
+  about 31 g, about 1.5 % of the YAM's nominal payload of 2 kg. The simulated twins model the same arm, gripper force,
+  adapter and brush. Each real brush is calibrated (TCP, width curve, ink load; SOP §2) to the simulation's brush model
+  (mark width about 1.187 × press − 0.3 mm, no wider beyond a 15 mm press).
 - **Scene.** The suite's sheets, ink and target pictures, on a 600 × 400 mm writing board that the YAM reaches with
   the brush vertical; the simulation holds the ink on a plate, here a dish on a riser.
 - **Ink.** Every episode starts with the brush inked (dipped and blotted by the operator; in the simulation the brush

@@ -52,7 +52,8 @@ one, inked as below.
 2. Lift the previous trial's last main sheet by its tape onto the drying rack and write its trial id and episode
    number on its back at the far-left corner (e.g. `T016 e2`). Replace the practice sheet. Wipe any ink off the board.
 3. Top up the ink in the dish to the ink line.
-4. Fit a calibrated brush: open the gripper with the arm's own tools, seat the adapter at its mark, close the gripper.
+4. Fit a calibrated brush: open the gripper with the arm's own tools, seat the adapter at its mark and close the
+   gripper with its force limit at 12 N (on a YAM, `limit_gripper_force=12.0`; "Grip force setting" in section 2).
    Start the robot service with this brush's number (section 2) and write it on the trial sheet. Rinse the used brush
    in clean water, blot it and hang it tip down.
 5. Ink the brush (above).
@@ -77,7 +78,8 @@ Any 6-joint arm with a parallel gripper that meets the requirements below. Refer
 | | Requirement | This site |
 |---|---|---|
 | Arm | one arm with 6 joints; base on the riser as in section 1 | I2RT YAM |
-| Brush holder | the gripper closes on the brush adapter (section 3; 20 mm between its finger faces) at 9–14 N (12 N in the simulation; the friction then holds about 19 N against a few N of hair force); the brush vertical, pointing down, coaxial within 0.5°; the brush tip 295 mm below the gripper's mounting face; it must not turn or slide when pressed | linear 4310 gripper, closed on a printed brush adapter |
+| Brush holder | the gripper closes on the brush adapter (section 3; 20 mm between its finger faces) with a steady force (8–12 N, as the simulation's squeeze of 12 N; set and checked as in "Grip force setting" below; the friction then holds about 13–19 N against a few N of hair force); the brush vertical, pointing down, coaxial within 0.5°; the brush tip 295 mm below the gripper's mounting face; it must not turn or slide when pressed | linear 4310 gripper, closed on a printed brush adapter |
+| Load | the brush in its adapter, about 31 g (brush 15 g, printed adapter about 16 g): about 1.5 % of the YAM's nominal payload of 2 kg (see Payload and grip sources below) | |
 | Reach | the brush tip reaches the main sheet, the practice sheet and the ink dish with the brush vertical, from 16 mm below the paper to 160 mm above it | |
 | Control | joint position targets at 20 Hz (control period 50 ms, as in the simulation); the action is the 6 joint targets, the gripper is not part of it. The driver smooths the targets for the motors (e.g. a jerk-limited filter), so that a sudden change cannot trip a fault | |
 | State | the group `tcp_pose` (7 values: the brush tip's pose in the frame of section 1), plus `joint_pos`, `joint_vel`, `joint_effort`; the robot service refuses to start without `tcp_pose` | |
@@ -85,6 +87,24 @@ Any 6-joint arm with a parallel gripper that meets the requirements below. Refer
 | Brush number | the driver takes the brush number as an argument (e.g. `--driver-args '{"brush": "B03"}'`) and loads that brush's TCP from its calibration | |
 | Start pose | the same before every episode | joints (0.1, 120.3, 119.3, -89.0, 0, -59.9) deg +-0.5, gripper closed on the adapter |
 | Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most 2.75 rad/s for joints 1–3 and 6.25 rad/s for joints 4–6 (half the motors' maxima); safe area (`workspace` in the driver's `info()`) for `brush_tip`: x −300 to 300, y −200 to 200, z ≥ −15.7 mm (16 mm below the paper: marks stop widening at a 15 mm press, the handle reaches the paper at about 30 mm), so deeper rows are refused; and for the gripper's mounting face (link `gripper`): z ≥ 255 mm, which keeps the brush within about 23° of vertical near the paper (the reference solution's stays above 280 mm); motor current limits on; an e-stop within the operator's reach | |
+
+**Payload and grip sources.** The YAM's product page (https://i2rt.com/products/yam-6-dof-arm) states "Nominal
+Payload: 2 kg", "Gripper Throw: 95 mm" and "Max. workspace range: 750 mm". i2rt publishes no rated gripping force. Its
+SDK documentation (https://doc.i2rt.com/products/yam) says: "The SDK includes automatic gripper force limiting when the
+gripper is clogged (stalled against an object). This is enabled by default with `limit_gripper_force=50.0` N." It
+describes the linear_4310 gripper as having "Slightly more gripping force than the 3507".
+
+**Grip force setting.** The simulation squeezes the adapter between the two fingers with 12 N (`grip.force_n` in the
+RoboPaint image's `rcb_brush.py`), a modelled value, not a measured one. On a YAM driven through I2RT's SDK, set its
+gripper force limit to 12 N: `limit_gripper_force=12.0` instead of the 50.0 that `get_yam_robot` passes
+(https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/get_robot.py#L610). The SDK turns this force F into a motor torque of F × 0.096 m / 6.57 rad + 0.3 N m
+(https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/utils.py#L807-L818, https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/utils.py#L924-L930, https://github.com/i2rt-robotics/i2rt/blob/efd1e43186abfc5a9659d8d50823dbc900198447/i2rt/robots/config/linear_4310.yml#L55-L61):
+0.096 m is the jaws' whole stroke (both fingers together) over 6.57 rad of motor travel, so F is the squeeze between
+the jaws, the force with which each finger presses on the adapter, the same quantity as the simulation's 12 N.
+The SDK applies the limit only once the gripper has stalled on an object, and it computes the torque from this model
+(the 0.3 N m is its allowance for friction) without measuring the force. So check it: close the gripper on a force
+gauge (a target narrower than the gauge); once steady it must read 8–12 N; if it does not, change
+`limit_gripper_force` until it does. On another gripper, set its force so that the same check passes.
 
 The reference solution presses up to 15.03 mm; the 16 mm bound leaves it about 1 mm to spare.
 

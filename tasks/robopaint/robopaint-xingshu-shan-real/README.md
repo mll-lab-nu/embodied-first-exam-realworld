@@ -58,7 +58,8 @@ Caps per container.
 | verifier | no cap | no cap | no cap | no GPU |
 
 - Robot: one 6-joint arm that meets SOP §2, on a 100 mm riser, its parallel gripper closed on a printed adapter that
-  holds the brush vertical (the linear 4310 gripper at 9–14 N on the reference robot), calibrated per brush (TCP,
+  holds the brush vertical (a steady 8–12 N grip as SOP §2 requires, as in the simulation; on a YAM, I2RT's SDK force
+  limit is set to 12 N and checked with a force gauge), calibrated per brush (TCP,
   width curve, ink load); the driver reports the proprio group `tcp_pose` (the brush tip; the service refuses to start
   without it) and serves `fk()`/`ik()` for `brush_tip` and `fk()` for the gripper's mounting face.
 - Cameras: `canvas_cam`, `scene_cam`, `side_cam`, `practice_cam` for the AI (fixed, calibrated); the judges' two
