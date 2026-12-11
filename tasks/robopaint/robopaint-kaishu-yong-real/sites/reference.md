@@ -6,14 +6,14 @@ SOP. Only the task's author edits this file, then regenerates the task (docs/mai
 
 | slot | value | description | allowed |
 |---|---|---|---|
-| `site.name` | reference | site id, e.g. mylab-franka-1 | text, ≤ 40 characters |
-| `robot.model` | Franka Emika Panda (FER) | ★ arm model | text, ≤ 40 characters |
-| `robot.gripper` | stock Franka Hand, closed on a printed brush adapter | ★ how the arm holds the brush | text, ≤ 80 characters |
-| `robot.home_pose` | joints (0, 22.5, 0, -112.5, 0, 135, 45) deg +-0.5, gripper closed on the adapter | start pose, for the operator | text, ≤ 80 characters |
+| `site.name` | reference | site id, e.g. mylab-yam-1 | text, ≤ 40 characters |
+| `robot.model` | I2RT YAM | ★ arm model | text, ≤ 40 characters |
+| `robot.gripper` | linear 4310 gripper, closed on a printed brush adapter | ★ how the arm holds the brush | text, ≤ 80 characters |
+| `robot.home_pose` | joints (0.1, 120.3, 119.3, -89.0, 0, -59.9) deg +-0.5, gripper closed on the adapter | start pose, for the operator | text, ≤ 100 characters |
 | `robot.notes` |  | ★ robot notes for the AI that /spec cannot express (reviewed) (may be empty) | text, ≤ 300 characters |
 | `brush.tuft_mm` | 30 | ★ free tuft length | 25 ~ 35 mm |
-| `brush.tip_below_flange_mm` | 180 | brush tip below the flange, along the flange axis | 170 ~ 190 mm |
-| `brush.source` | large regular-script (大楷) brush, mixed hair (兼毫), ~9 mm at the ferrule | which brush | text, ≤ 120 characters |
+| `brush.tip_below_flange_mm` | 295 | brush tip below the gripper's mounting face (link `gripper`), along the brush axis | 285 ~ 305 mm |
+| `brush.source` | Palette Exchange RS-5000 Mini (short handle), size 1: 190 mm handle, 8 mm across | which brush | text, ≤ 120 characters |
 | `paper.surface_z_mm` | 0.3 | ★ height of the main sheet's surface above the board top (measured) | 0 ~ 1.5 mm |
 | `paper.kind` | smooth drawing or watercolour paper, 200-250 g/m2 | paper of the main and practice sheets | text, ≤ 80 characters |
 | `dish.inner_diameter_mm` | 40 | ★ ink dish inner diameter | 40 ~ 56 mm |

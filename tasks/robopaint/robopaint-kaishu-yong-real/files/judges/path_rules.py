@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """path_rules.py: count the strokes on the main sheet and check the path rules, from a trial's robot record.
 
-    python3 path_rules.py --trial <data>/<trial id> --instance instance.json --surface-z 0.3 [--out result_path.json]
+    python3 path_rules.py --trial <data>/<trial id> --instance instance.json --surface-z 0.3 [--episode N] [--out result_path.json]
 
 Reads the trial folder's proprio.csv (the robot state at every control period of motion) and spec.json (which columns
-hold the brush-tip pose, `tcp_pose`). The rules and the brush model come from instance.json ("target"/"success" and
-"brush"). --surface-z is the main sheet's surface height in mm (the site table's `paper.surface_z_mm`).
+hold the brush-tip pose, `tcp_pose`). With resets, events.jsonl splits the trial into episodes at each `reset_done`:
+--episode N takes episode N (1 = the first); the default is the last one, the judged episode. The rules and the brush
+model come from instance.json ("target"/"success" and "brush"). --surface-z is the main sheet's surface height in mm
+(the site table's `paper.surface_z_mm`).
 
 Definitions (task frame of the SOP, mm):
   press      = surface_z - tip z (how far the tip of the unbent tuft is below the paper surface).
@@ -33,8 +35,18 @@ import numpy as np
 CONTACT_MM = 0.5
 
 
-def load_tip(trial: str):
-    """(t, x, y, z) of the brush tip in mm, from proprio.csv; columns from spec.json's proprio_groups (or brush_tip_x/y/z)."""
+def episode_starts(trial: str) -> list:
+    """Wall times at which each episode after the first begins (the `reset_done` events of events.jsonl)."""
+    path = os.path.join(trial, "events.jsonl")
+    if not os.path.exists(path):
+        return []
+    evs = [json.loads(ln) for ln in open(path) if ln.strip()]
+    return [float(e["t"]) for e in evs if e.get("ev") == "reset_done"]
+
+
+def load_tip(trial: str, episode: int | None = None):
+    """(t, x, y, z) of the brush tip in mm, from proprio.csv; columns from spec.json's proprio_groups (or brush_tip_x/y/z);
+    only the rows of `episode` (1-based; None = the last episode)."""
     with open(os.path.join(trial, "proprio.csv"), newline="") as f:
         rows = list(csv.reader(f))
     head, body = rows[0], [r for r in rows[1:] if r]
@@ -47,6 +59,11 @@ def load_tip(trial: str):
     if cols is None:
         cols = [head.index(n) for n in ("brush_tip_x", "brush_tip_y", "brush_tip_z")]
     a = np.array([[float(r[0])] + [float(r[c]) for c in cols] for r in body])
+    bounds = [-math.inf] + episode_starts(trial) + [math.inf]
+    k = len(bounds) - 1 if episode is None else episode
+    if not 1 <= k <= len(bounds) - 1:
+        sys.exit(f"episode {episode}: the trial has {len(bounds) - 1}")
+    a = a[(a[:, 0] >= bounds[k - 1]) & (a[:, 0] < bounds[k])]
     return a[:, 0], a[:, 1] * 1000.0, a[:, 2] * 1000.0, a[:, 3] * 1000.0
 
 
@@ -111,13 +128,15 @@ def main() -> int:
     ap.add_argument("--trial", required=True, help="the trial folder (proprio.csv, spec.json)")
     ap.add_argument("--instance", required=True, help="the graders' instance.json")
     ap.add_argument("--surface-z", type=float, required=True, help="main sheet surface height, mm (site table)")
-    ap.add_argument("--out", help="result file (default: <trial>/path_rules.json)")
+    ap.add_argument("--episode", type=int, help="with resets: the episode, 1 = the first (default: the last, the judged one)")
+    ap.add_argument("--out", help="result file (default: <trial>/path_rules.json, with --episode N path_rules_eN.json)")
     a = ap.parse_args()
     inst = json.load(open(a.instance))
     s0 = inst["sheets"][0]
     half = s0["rows"] * s0["px_m"] * 1000.0 / 2
-    res = analyse(*load_tip(a.trial), inst["target"]["success"], inst["brush"], half, a.surface_z)
-    out = a.out or os.path.join(a.trial, "path_rules.json")
+    res = analyse(*load_tip(a.trial, a.episode), inst["target"]["success"], inst["brush"], half, a.surface_z)
+    res["episode"] = a.episode or len(episode_starts(a.trial)) + 1
+    out = a.out or os.path.join(a.trial, f"path_rules_e{a.episode}.json" if a.episode else "path_rules.json")
     json.dump(res, open(out, "w"), indent=1)
     print(json.dumps({k: v for k, v in res.items() if k != "strokes"}))
     for s in res["strokes"]:

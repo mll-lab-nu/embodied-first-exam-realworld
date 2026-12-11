@@ -4,24 +4,24 @@
 |---|---|
 | Task ID | `robopaint-enso-taido-real` |
 | Benchmark | [RoboPaint](https://www.embodied-first-exam.ai/suite/robopaint/) (Wang et al., 2026), upstream `mll-lab-nu/embodied-first-exam@b2280d8` |
-| Robot | One Franka Emika Panda (FER) whose stock Franka Hand clamps a printed brush adapter, or any 7-joint arm that meets SOP §2 |
+| Robot | One I2RT YAM whose linear 4310 gripper clamps a printed brush adapter, or any 6-joint arm with a parallel gripper that meets SOP §2 |
 | Mode | real |
 | Instance | `robopaint_enso_taido`, one start state |
 | Time limit | 1 h |
 | Reference solution | None |
 
 ## Task
-A real Franka Emika Panda (FER) arm holds a Chinese writing brush (stock Franka Hand, closed on a printed brush adapter) above a writing board.
+A real I2RT YAM arm holds a Chinese writing brush (linear 4310 gripper, closed on a printed brush adapter) above a writing board.
 Copy the target picture `/app/task/target.png` onto the main sheet with the brush and ink: a Zen brush circle (ensō),
 **in one single stroke**.
 
-1. Dip the brush in the ink dish.
+1. The brush starts inked; dip it in the ink dish again if you want more.
 2. Put the brush down on the main sheet and write the whole ring as one continuous contact, pressing deeper where the
    ring is wider, then lift. Lifting and putting the brush down again makes a second stroke.
 3. Call `/finish`.
 
 The practice sheet is yours to try the brush on, with as many dips as you like. Ink is permanent: nothing on the main
-sheet can be removed.
+sheet can be removed. After a reset the main and practice sheets are new and the brush is inked again.
 
 ## Success criteria
 The main sheet is dried, scanned at 600 dpi and scored against the target picture (`files/judges/score_scan.py`);
@@ -42,9 +42,12 @@ hold:
 Failure: more than 1 stroke or any check above not met; colouring in or scrubbing; the handle touching the paper, a
 protective stop caused by the AI's motion, or the ink dish knocked over.
 
-Graded is the one live episode (no reset). It ends at the AI's `POST /finish`, at the step limit (72000 control
-steps) or when the time limit is up; the strokes are judged as they happened, the ink as the episode leaves it. A
-robot, camera or network fault, or a scene set up wrong, voids the trial; it is run again with a new trial id.
+The AI may reset up to 3 times; a reset brings new main and practice sheets, the brush inked again and the arm at its
+start pose. The last episode is graded (success within the budget); the first episode's verdict and the resets used are
+recorded too. An episode ends at the AI's `POST /finish` or `/reset`, or for the whole trial at the step limit (72000
+control steps, resets included) or when the time limit is up; the strokes are judged as they happened, the ink as the
+episode leaves it. A robot, camera or network fault, or a scene set up wrong, voids the trial; it is run again with a
+new trial id.
 
 ## Resource requirements
 Caps per container.
@@ -54,26 +57,28 @@ Caps per container.
 | `main` (the agent's) | 2 | 8 GiB | 10 GiB | no GPU |
 | verifier | no cap | no cap | no cap | no GPU |
 
-- Robot: one 7-joint arm that meets SOP §2, holding the brush vertical in a printed adapter (stock Franka Hand on the
-  reference robot), calibrated per brush (TCP, width curve, ink load); the driver reports the proprio group `tcp_pose`
-  (the brush tip; the service refuses to start without it) and serves `fk()`/`ik()` for `brush_tip` and the flange.
+- Robot: one 6-joint arm that meets SOP §2, on a 100 mm riser, its parallel gripper closed on a printed adapter that
+  holds the brush vertical (the linear 4310 gripper at 9–14 N on the reference robot), calibrated per brush (TCP,
+  width curve, ink load); the driver reports the proprio group `tcp_pose` (the brush tip; the service refuses to start
+  without it) and serves `fk()`/`ik()` for `brush_tip` and `fk()` for the gripper's mounting face.
 - Cameras: `canvas_cam`, `scene_cam`, `side_cam`, `practice_cam` for the AI (fixed, calibrated); the judges' two
   cameras of SOP §4 (≥ 1920 × 1080, ≥ 25 fps).
 - Judging: an A3 flatbed scanner (600 dpi) and the scorer in `files/judges/` (Python, `files/judges/requirements.txt`),
-  run by the judges outside the AI container.
+  run by the judges outside the AI container, once per episode.
 - Lab: a robot PC with Python 3.11+, an AI computer with Docker on the same network, an operator at every trial; the
-  writing board, printed main and practice sheets, corner jig, ink dish, bottled calligraphy ink and numbered brushes
-  of SOP §3.
+  riser, writing board, printed main and practice sheets, corner jig, ink dish, inking cup, bottled calligraphy ink and
+  numbered brushes of SOP §3. A trial with simulator access also runs the twin's practice service (SOP §5).
 
 ## Others
 The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/reference.md](sites/reference.md); the
 reference `/spec` that the repository's `instruction.md` is rendered from is
 [sites/reference_spec.json](sites/reference_spec.json); the files for the operator and the judges, with their sources,
 are listed in [files/README.md](files/README.md). `files/judges/` never goes into the AI container. The AI gets the
-target picture at `/app/task/target.png` (`environment/target.png`).
+target picture at `/app/task/target.png` (`environment/target.png`). A trial with simulator access gives the AI
+`instruction.with_sim.md` instead of `instruction.md`.
 
 ## License
-The task follows the RoboPaint suite of Embodied First Exam (MIT License): its scene, brush model and picture
-scorer. The target picture is Taidō Sōtō's *Ensō* (19th century, Minneapolis Institute of Art 2001.267.2, public
-domain), thresholded and divided into regions by the RoboPaint benchmark (`files/NOTICE-exemplar.md`). Everything else
-in this folder is under this repository's MIT licence ([files/README.md](files/README.md)).
+The task follows the RoboPaint suite of Embodied First Exam (MIT License): its scene, brush model and picture scorer.
+The target picture is Taidō Sōtō's *Ensō* (19th century, Minneapolis Institute of Art 2001.267.2, public domain),
+thresholded and divided into regions by the RoboPaint benchmark (`files/NOTICE-exemplar.md`). Everything else in this
+folder is under this repository's MIT licence ([files/README.md](files/README.md)).

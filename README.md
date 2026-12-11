@@ -106,8 +106,14 @@ Setting up a lab, judging, the live board, the testbed and the repository's chec
 | [roboarc-lock-picking-real](tasks/roboarc/roboarc-lock-picking-real/README.md) | two I2RT YAM arms |
 | [roboarc-orbits-real](tasks/roboarc/roboarc-orbits-real/README.md) | two I2RT YAM arms |
 | [roboarc-slotted-post-ring-real](tasks/roboarc/roboarc-slotted-post-ring-real/README.md) | two I2RT YAM arms |
-| [robopaint-kaishu-yong-real](tasks/robopaint/robopaint-kaishu-yong-real/README.md) | one Franka arm holding a Chinese brush |
-| [robopaint-enso-taido-real](tasks/robopaint/robopaint-enso-taido-real/README.md) | one Franka arm holding a Chinese brush |
+| [robopaint-kaishu-yong-real](tasks/robopaint/robopaint-kaishu-yong-real/README.md) | one I2RT YAM arm holding a Chinese brush |
+| [robopaint-enso-taido-real](tasks/robopaint/robopaint-enso-taido-real/README.md) | one I2RT YAM arm holding a Chinese brush |
+| [robopaint-xingshu-shan-real](tasks/robopaint/robopaint-xingshu-shan-real/README.md) | one I2RT YAM arm holding a Chinese brush |
+| [robopaint-xingshu-feng-real](tasks/robopaint/robopaint-xingshu-feng-real/README.md) | one I2RT YAM arm holding a Chinese brush |
+| [robopaint-xingshu-he-real](tasks/robopaint/robopaint-xingshu-he-real/README.md) | one I2RT YAM arm holding a Chinese brush |
+| [robopaint-xingshu-nian-real](tasks/robopaint/robopaint-xingshu-nian-real/README.md) | one I2RT YAM arm holding a Chinese brush |
+| [robopaint-caoshu-wen-real](tasks/robopaint/robopaint-caoshu-wen-real/README.md) | one I2RT YAM arm holding a Chinese brush |
+| [robopaint-caoshu-zhen-real](tasks/robopaint/robopaint-caoshu-zhen-real/README.md) | one I2RT YAM arm holding a Chinese brush |
 | [pandadyn-s10-swinging-load-transit-dock-real](tasks/pandadyn/pandadyn-s10-swinging-load-transit-dock-real/README.md) | one I2RT YAM arm |
 | [pandadyn-d04-shared-tray-transport-discharge-real](tasks/pandadyn/pandadyn-d04-shared-tray-transport-discharge-real/README.md) | two I2RT YAM arms |
 | [pandadyn-d01-reciprocal-cup-relay-real](tasks/pandadyn/pandadyn-d01-reciprocal-cup-relay-real/README.md) | two I2RT YAM arms |

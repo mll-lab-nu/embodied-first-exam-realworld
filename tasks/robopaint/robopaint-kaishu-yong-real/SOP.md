@@ -21,62 +21,86 @@ Site: `reference`. This task's scene, robot, objects and success criteria. The p
 
 | Object | Position (mm) | Tolerance |
 |---|---|---|
-| Robot base (centre) | (0, −515), base plate at z = −20, facing +y | ±1 mm |
-| Writing board, 1200 (x) × 800 (y) × 20 mm | centred on the origin | ±2 mm |
+| Table | flat and rigid; the board and the riser stand on it, the board top 20 mm above the table top | |
+| Robot riser, 160 × 160 × 100 mm | centre (0, −300) on the table, beside the board's near edge (y = −200) | ±1 mm |
+| Robot base (centre) | (0, −300), base plate on the riser at z = 80 (table + 100), facing +y | ±1 mm |
+| Writing board, 600 (x) × 400 (y) × 20 mm | centred on the origin | ±2 mm |
 | Main sheet, 227.18 mm square | centred on the origin, edges parallel to x and y; the large corner mark at the far-left corner (−x, +y) | ±1 mm, ±0.3° |
 | Practice sheet, 99.4 (x) × 227.2 (y) mm | centre (185.6, 0): 22 mm to the right of the main sheet | ±2 mm |
 | Ink dish | centre (−150, 0); floor 6 mm, ink line 8 mm, rim ≤ 12 mm above the paper | ±2 mm, ±0.5 mm in height |
-| Character in the target picture | 96 mm square, x and y from −48 to +48 | (in the picture) |
-| Brush tip at the start pose | about (0, 100, 73) | from the arm's forward kinematics |
+| Character in the target picture | x −38 to 42, y −40 to 42 | (in the picture) |
+| Brush tip at the start pose | about (0, 99, 73) | from the arm's forward kinematics |
 
 The main sheet's surface is at z = 0.3 mm (board + paper; measure it at 5 points on a mounted
 sheet, ±0.1 mm). 0.5 mm of height error changes the mark width by about 0.6 mm.
 
-**Initial condition**: one. The same target picture, scene and start pose in every trial; the brush is a calibrated,
-clean one (dry, or rinsed and blotted damp).
+**Initial condition**: one. The same target picture, scene and start pose in every episode; the brush is a calibrated
+one, inked as below.
 
 **Lighting and background**: diffuse LED, 500–900 lux on the board, 5000–6500 K, no glare on the paper in
 `canvas_cam`. No people or screens in view, no other dark marks on the board.
 
+**Inking the brush** (before every episode; the simulation starts every episode with the brush loaded)
+1. With the arm at its start pose, cover the main sheet's place with a sheet of scrap paper.
+2. Hold the inking cup (section 3) under the brush and raise it until the tuft is in the ink up to about 15 mm (half
+   its length); hold 3 s.
+3. Lower the cup and touch the tuft's tip twice to the cup's rim to drop the excess: no drop hangs from the tip. Take
+   the cup and the scrap paper away.
+
 **Setting the scene before every trial** (about 5 minutes; not counted in the AI's time)
 1. Check that the robot is at its start pose and stopped.
-2. Lift the previous main sheet by its tape onto the drying rack; write the trial id on its back at the far-left
-   corner. Replace the practice sheet when it is full. Wipe any ink off the board.
-3. Tape a new printed main sheet into the corner jig, the large corner mark at the far-left corner seen from the
-   robot. Tape only the outer 3 mm of the edges, never over a corner mark; the sheet lies flat, without bubbles.
-4. Top up the ink to the ink line.
-5. Fit a calibrated, clean brush: open the gripper with the arm's own tools, seat the adapter at its mark, close the
-   gripper. Start the robot service with this brush's number (section 2) and write it on the trial sheet. Rinse the
-   used brush in clean water, blot it and hang it tip down.
-6. Check: nothing else on the board, the ink dish fixed, the cameras see the sheets. Take the start photo, press
+2. Lift the previous trial's last main sheet by its tape onto the drying rack and write its trial id and episode
+   number on its back at the far-left corner (e.g. `T016 e2`). Replace the practice sheet. Wipe any ink off the board.
+3. Top up the ink in the dish to the ink line.
+4. Fit a calibrated brush: open the gripper with the arm's own tools, seat the adapter at its mark, close the gripper.
+   Start the robot service with this brush's number (section 2) and write it on the trial sheet. Rinse the used brush
+   in clean water, blot it and hang it tip down.
+5. Ink the brush (above).
+6. Tape a new printed main sheet into the corner jig, the large corner mark at the far-left corner seen from the
+   robot. Tape only the outer 3 mm of the edges, never over a corner mark; the sheet lies flat, without bubbles. Keep
+   clear of the brush tip.
+7. Check: nothing else on the board, the ink dish fixed, the cameras see the sheets. Take the start photo, press
    "Reset done".
+
+**At a reset** (the AI's `/reset`, at most 3 per trial; the console says so)
+1. Wait for the robot to reach its start pose and stop.
+2. Lift the main sheet by its tape onto the drying rack and write the trial id and the episode number on its back
+   (e.g. `T017 e1`). Replace the practice sheet. Wipe any ink off the board.
+3. Ink the brush (above); top up the dish if its ink is below the ink line.
+4. Tape a new main sheet into the corner jig as in step 6 above, check the scene and press "Reset done".
 
 ## 2. Robot
 
-Any single 7-joint arm that meets the requirements below. Reference: a Franka Emika Panda (FER) with its stock
-Franka Hand, as in the simulation (where a rigid stick holds the brush).
+Any 6-joint arm with a parallel gripper that meets the requirements below. Reference: one I2RT YAM with its linear
+4310 gripper, as in the simulation, where the same gripper holds the same brush in the same adapter.
 
 | | Requirement | This site |
 |---|---|---|
-| Arm | one arm with 7 joints; base fixed as in section 1 | Franka Emika Panda (FER) |
-| Brush holder | the brush held vertical, pointing down, coaxial within 0.5°; the brush tip 180 mm below the flange; it must not turn or slide when pressed (a Franka Hand closes on the adapter at 40–70 N) | stock Franka Hand, closed on a printed brush adapter |
+| Arm | one arm with 6 joints; base on the riser as in section 1 | I2RT YAM |
+| Brush holder | the gripper closes on the brush adapter (section 3; 20 mm between its finger faces) at 9–14 N (12 N in the simulation; the friction then holds about 19 N against a few N of hair force); the brush vertical, pointing down, coaxial within 0.5°; the brush tip 295 mm below the gripper's mounting face; it must not turn or slide when pressed | linear 4310 gripper, closed on a printed brush adapter |
 | Reach | the brush tip reaches the main sheet, the practice sheet and the ink dish with the brush vertical, from 16 mm below the paper to 160 mm above it | |
-| Control | rows of 8 values: 7 joint targets + the gripper, which the driver does not execute (the gripper stays closed); control period 50 ms (20 Hz). The driver passes the targets to the controller smoothly (on a Franka, interpolated at 1 kHz) within the arm's velocity, acceleration and jerk limits | |
+| Control | joint position targets at 20 Hz (control period 50 ms, as in the simulation); the action is the 6 joint targets, the gripper is not part of it. The driver smooths the targets for the motors (e.g. a jerk-limited filter), so that a sudden change cannot trip a fault | |
 | State | the group `tcp_pose` (7 values: the brush tip's pose in the frame of section 1), plus `joint_pos`, `joint_vel`, `joint_effort`; the robot service refuses to start without `tcp_pose` | |
-| Kinematics | `fk()` and `ik()` for the link `brush_tip`, with the fitted brush's calibrated TCP; they serve `/kinematics` and the safe-area check; `fk()` also gives the flange link of the safe area | |
+| Kinematics | `fk()` and `ik()` for the link `brush_tip`, with the fitted brush's calibrated TCP; they serve `/kinematics` and the safe-area check; `fk()` also gives the gripper's mounting face (link `gripper`) of the safe area | |
 | Brush number | the driver takes the brush number as an argument (e.g. `--driver-args '{"brush": "B03"}'`) and loads that brush's TCP from its calibration | |
-| Start pose | the same before every trial | joints (0, 22.5, 0, -112.5, 0, 135, 45) deg +-0.5, gripper closed on the adapter |
-| Safety | software joint limits per the maker's ranges; safe area (`workspace` in the driver's `info()`) for `brush_tip`: x −600 to 600, y −400 to 400, z ≥ −15.7 mm (16 mm below the paper: marks stop widening at a 15 mm press, the handle reaches the paper at about 30 mm), so deeper rows are refused; and for the flange (`panda_link8` on a Franka): z ≥ 140 mm, which keeps the brush within about 30° of vertical near the paper and the adapter more than 20 mm above it (the reference solution's flange stays above 160 mm); collision thresholds at the maker's defaults; an e-stop within the operator's reach | |
+| Start pose | the same before every episode | joints (0.1, 120.3, 119.3, -89.0, 0, -59.9) deg +-0.5, gripper closed on the adapter |
+| Safety | the maker's joint limits; speed limits (`vmax` in `/spec`) at most 2.75 rad/s for joints 1–3 and 6.25 rad/s for joints 4–6 (half the motors' maxima); safe area (`workspace` in the driver's `info()`) for `brush_tip`: x −300 to 300, y −200 to 200, z ≥ −15.7 mm (16 mm below the paper: marks stop widening at a 15 mm press, the handle reaches the paper at about 30 mm), so deeper rows are refused; and for the gripper's mounting face (link `gripper`): z ≥ 255 mm, which keeps the brush within about 23° of vertical near the paper (the reference solution's stays above 287 mm); motor current limits on; an e-stop within the operator's reach | |
+
+**During the trial** the operator stands outside the robot's reach, next to the e-stop, and does not reach into the
+scene except to reset it. Press the e-stop at once if the brush turns or slides in the adapter, the handle touches
+the paper or the arm moves towards anything outside the scene; then press "Fail" (the AI's motion caused it) or
+"Void" (it did not).
 
 **Brush calibration** (once per brush; write the results under the brush's number)
 1. Tool point (TCP): wet the brush with clean water and point it on the dish rim. Lower it slowly until the tip just
    touches the paper (watch `side_cam`, or feel it on a sheet of tissue paper). That height fixes the TCP along the
    brush axis.
-2. Width curve: dip, then on spare paper draw seven straight 60 mm lines at 15 mm/s, pressed 2, 3, … 8 mm below the
+2. Width curve: ink the brush, then on spare paper draw seven straight 60 mm lines at 15 mm/s, pressed 2, 3, … 8 mm below the
    paper surface; measure each line's width. The simulated brush gives width = 1.187 × press − 0.3 mm (4 mm → 4.4 mm,
-   8 mm → 9.2 mm). Fit an offset d in width = 1.187 × (press + d) − 0.3; if |d| > 0.3 mm, move the TCP along the
-   brush axis by d and draw once more.
-3. Ink: after one dip, the brush writes a 120 mm line 5 mm wide (the longest stroke of 永 has 114 mm of tip path).
+   8 mm → 9.2 mm). Fit an offset d in width = 1.187 × (press + d) − 0.3;
+   if |d| > 0.3 mm, move the TCP along the brush axis by d and draw once more.
+3. Ink: after one dip, the brush writes a 130 mm line 5 mm wide (the longest stroke of 永 has 115 mm of tip path). If
+   it cannot, report it to the evaluator (the simulated brush never runs dry).
 
 **Cameras** (part of the robot; the AI sees only these; fixed; calibrated in the frame of section 1;
 any fixed, calibrated RGB cameras)
@@ -88,22 +112,24 @@ any fixed, calibrated RGB cameras)
 | `scene_cam` | 640 × 480 RGB, vertical field of view 1.2 rad | (0, 400, 780), looking at (0, 100, 80) | the whole scene, across the board towards the robot |
 | `side_cam` | 640 × 360 RGB, vertical field of view 0.9 rad | (420, 0, 50), looking at the origin | low on the robot's right, grazing the paper: the brush height |
 
-The mounts stay clear of the arm and of the reference solution's tip range (x −253 to 44, y −38 to 99, z 0 to 160).
+The mounts stay clear of the arm and of the reference solution's tip range (x −252 to 44, y −38 to 99, z 0 to 160).
 `/observe` and `/submit` return `canvas_cam` unless the AI names other cameras.
 
 ## 3. Objects
 
 | Object | Quantity | Specification | How to make / buy |
 |---|---|---|---|
-| Writing board | 1 | 1200 × 800 × 20 mm, flat and rigid, matte light grey | MDF painted light grey, or a grey laminated board |
-| Main sheets | 1 per trial + spares | 227.18 mm square with the four corner marks the scorer needs; smooth drawing or watercolour paper, 200-250 g/m2 | print `files/print/corner_marks_A3.pdf` on A3 at 100 % (manual feed; the bar measures 100 mm), cut along the crop marks |
-| Practice sheets | 1 + spares | 99.4 × 227.2 mm, plain, the same paper | cut from the same paper |
+| Robot riser | 1 | 160 × 160 mm, 100 mm high, rigid; the YAM bolted on top, the riser clamped or bolted to the table | aluminium block or plate stack, or a short aluminium-profile frame with a 10 mm top plate |
+| Writing board | 1 | 600 × 400 × 20 mm, flat and rigid, matte light grey | MDF painted light grey, or a grey laminated board |
+| Main sheets | 1 per episode + spares | 227.18 mm square with the four corner marks the scorer needs; smooth drawing or watercolour paper, 200-250 g/m2 | print `files/print/corner_marks_A3.pdf` on A3 at 100 % (manual feed; the bar measures 100 mm), cut along the crop marks |
+| Practice sheets | 1 per episode + spares | 99.4 × 227.2 mm, plain, the same paper | cut from the same paper |
 | Origin sheet | 1 | for calibration only | print `files/print/origin_sheet_A3.pdf` on A3 at 100 %, cut along the crop marks |
 | Corner jig | 1 | puts every main sheet back at the same place (±1 mm, ±0.3°) | two fence strips or a printed corner fixed on the board |
 | Ink dish | 1 | round, 40 mm inside, at most 60 mm outside, flat floor; on a riser so that its floor is 6 mm and the ink line 8 mm above the paper; rim at most 12 mm above the paper (the reference's tip passes the rim no lower than 19 mm above the paper) | a small ceramic dish on a riser, fixed with double-sided tape; draw the ink line inside |
+| Inking cup | 1 | a small cup, at least 40 mm across inside, with the same ink at least 20 mm deep | a small ceramic or glass cup |
 | Ink | 1 bottle | bottled liquid calligraphy ink (墨汁), undiluted | art shop |
-| Brushes | 6 or more, numbered | large regular-script (大楷) brush, mixed hair (兼毫), ~9 mm at the ferrule; free tuft 30 mm; handle 8 mm across where it enters the adapter, cut so that the brush measures 96.6 mm from tip to cut end | art shop; soak new brushes in warm water to wash out the size |
-| Brush adapters | 1 per brush | 30 × 20 × 40 mm block with an 8.2 mm through-bore; the brush glued in (two-part epoxy), its cut end flush with the top face; the Hand's fingers close on the 20 × 40 faces | PLA, 100 % infill: `files/stl/brush_adapter_franka_hand_bore8.2mm.stl`, drawing `files/print/brush_adapter_sketch.pdf`; other handle diameters: `files/tools/make_adapter.py` |
+| Brushes | 6 or more, numbered | Palette Exchange RS-5000 Mini (short handle), size 1: 190 mm handle, 8 mm across; free tuft 30 mm; used whole, 220 mm from tip to handle end | [Palette Exchange](https://www.palette-exchange.com/artsupplies); soak new brushes in warm water to wash out the size |
+| Brush adapters | 1 per brush | 20 × 24 × 30 mm block with an 8.2 mm through-bore along the 30 mm axis; the gripper's fingers close on the two 24 × 30 faces; the brush glued in (two-part epoxy), its handle end 40 mm above the top face, so that its tip is 295 mm below the gripper's mounting face when the block is seated at the fingertips (130 mm below it) | PLA, 100 % infill: `files/stl/brush_adapter_yam_bore8.2mm.stl`, drawing `files/print/brush_adapter_sketch.pdf`; other handle diameters: `files/tools/make_adapter.py` |
 | Tape | 1 roll | low-tack drafting tape | stationery |
 | Drying rack, A3 flatbed scanner | 1 each | the scanner: 600 dpi, colour, auto-enhancement off | lab's own |
 
@@ -118,24 +144,27 @@ the scan scorer, the stroke and path-rule tool, the graders' instance with the 5
 judges take it from the repository (`pip install -r files/judges/requirements.txt`).
 
 The judges watch two recordings, made by cameras that are never shown to the AI (≥ 1920 × 1080, ≥ 25 fps), and read
-the robot's record of the trial (`proprio.csv`, `spec.json` in the trial folder):
+the robot's record of the trial (`proprio.csv`, `events.jsonl`, `spec.json` in the trial folder):
 
 | Camera | Position (mm) | Shows |
 |---|---|---|
 | W1 front, low | (0, 450, 25), on a stand beyond the board's far edge, horizontal, facing −y | the brush tip against the paper: every touch-down on the main sheet and every lift |
 | W2 oblique | (350, 450, 550), looking at the origin | the brush moving on the main sheet and the marks it leaves |
 
-1. **Strokes and path rules**: `python3 files/judges/path_rules.py --trial <data>/<trial id> --instance files/judges/instance.json --surface-z 0.3`.
-   It reads the brush tip's pose in `proprio.csv`. A contact = the tip over the main sheet and pressed at least
-   0.5 mm below its surface (a smaller press is within the TCP calibration's error); two contacts are one stroke when
-   the tip stays below the paper surface between them and moves less than 5 mm. It writes `path_rules.json`: the
-   strokes counted, with their times, the tip path, the average mark width (from the brush model), colouring in and
-   scrubbing.
+Every episode is scored the same way, with its own main sheet; the last episode is the trial's verdict (section
+"Episodes" below). For episode e:
+1. **Strokes and path rules**: `python3 files/judges/path_rules.py --trial <data>/<trial id> --instance files/judges/instance.json --surface-z 0.3 --episode e`.
+   It reads the brush tip's pose in `proprio.csv` and the episodes' starts in `events.jsonl`. A contact = the tip
+   over the main sheet and pressed at least 0.5 mm below its surface (a smaller press is within the TCP calibration's
+   error); two contacts are one stroke when the tip stays below the paper surface between them and moves less than
+   5 mm. It writes `path_rules_e<e>.json`: the strokes counted, with their times, the tip path, the average mark width
+   (from the brush model), colouring in and scrubbing.
 2. **Check the strokes on W1**: each judge counts the touch-downs on the main sheet in W1 and compares them with
-   `path_rules.json`. A difference is settled from the recordings: a touch that left a visible mark counts.
-3. **Scan**: after the ink has dried (at least 30 minutes), scan the main sheet on an A3 flatbed scanner at 600 dpi,
-   colour, auto-enhancement off, all four corner marks in the image. File name: the trial id.
-4. **Score**: `python3 files/judges/score_scan.py --scan <trial id>.png --instance files/judges/instance.json --strokes N`
+   `path_rules_e<e>.json`. A difference is settled from the recordings: a touch that left a visible mark counts.
+3. **Scan**: after the ink has dried (at least 30 minutes), scan the episode's main sheet on an A3 flatbed scanner at
+   600 dpi, colour, auto-enhancement off, all four corner marks in the image. File name: the trial id and the episode
+   (`T017_e1.png`).
+4. **Score**: `python3 files/judges/score_scan.py --scan <trial id>_e<e>.png --instance files/judges/instance.json --strokes N`
    (N = the strokes counted in steps 1 and 2). It finds the corner marks, rectifies the sheet onto the target's
    1024 × 1024 raster, evens out the light, measures paper and ink on the sheet itself and scores with the
    simulation's own scorer functions. It writes `result.json` and `overlay.png` (black = both, green = missing, red =
@@ -147,20 +176,40 @@ the robot's record of the trial (`proprio.csv`, `spec.json` in the trial folder)
 | Strokes | `path_rules.py`, checked on W1: one contact with the main sheet = 1 stroke; a stroke over 570 mm of path counts once per started 570 mm; the practice sheet does not count | at most 5 (5) |
 | Overlap (IoU) | scorer | ≥ 0.80 (0.94) |
 | Edges (boundary F, 1 mm) | scorer | ≥ 0.75 (0.99) |
-| Every stroke | scorer: the worst-covered of the 5 strokes | ≥ 0.80 (0.95) |
+| Every stroke | scorer: the worst-covered of the 5 strokes | ≥ 0.80 (0.94) |
 | Stray ink | scorer: ink more than 1 mm from the target, as a share of the target's ink (1247 mm²); drips and drags count | ≤ 0.04, about 50 mm² (0.001) |
 | Writing | W1, W2: each stroke written along its length, the press setting the width; going over a stroke again is allowed; no filling, zigzag, back-and-forth or circling | judged from the recordings |
-| Path rules | `path_rules.py`: the tip path on the main sheet while in contact | colouring in: more than 990 mm of path with marks under 1.15 mm wide on average; scrubbing: strokes longer than 12 × their bounding-box diagonal hold more than 10 % of the path (reference: 320 mm and 4.8 mm by this tool; the simulation measured 329 mm and 3.9 mm from the ink) |
+| Path rules | `path_rules.py`: the tip path on the main sheet while in contact | colouring in: more than 990 mm of path with marks under 1.15 mm wide on average; scrubbing: strokes longer than 12 × their bounding-box diagonal hold more than 10 % of the path (reference: 324 mm and 4.8 mm by this tool; the simulation measured 335 mm and 3.8 mm from the ink) |
 
 The target picture, the simulation's reference solution and their overlay (black = both, green = missing, red = extra):
 
 ![Target, reference solution in simulation, overlay](files/images/reference_vs_target.png)
 
-The scorer shifts the ink as a whole by at most 5 mm to fit, without rotation. Stroke order is not judged. Checked
-on simulated print-and-scan images (600 and 300 dpi, rotated, JPEG, a tilted photo with uneven light): every
-verdict equalled the simulation's, IoU within 0.003.
+The scorer shifts the ink as a whole by at most 5 mm to fit, without rotation. Stroke order is not judged. Checked on simulated
+print-and-scans of the reference (600 dpi PNG and 300 dpi JPEG, both rotated): every verdict equalled the
+simulation's, IoU within 0.002, the worst part within 0.004.
+
+**Episodes**: the AI may reset up to 3 times; each reset starts a new episode on a new main sheet. The trial's
+verdict is the last episode's (success within the budget). Write in the trial sheet's `notes`, next to the practice
+times when there are any: `first <success|failure>; resets <n>` (the first episode's verdict and the resets used). A
+first episode the AI ended with `/reset` is scored like any other.
 
 **Failure**
 - more than 5 strokes, or any check above not met;
 - colouring in or scrubbing;
 - the handle touches the paper, a protective stop, or the ink dish knocked over (press "Fail").
+
+## 5. With simulator access
+
+Only in a trial with simulator access, where the AI first practises on a simulated copy of this task. Everything else is
+as in every trial.
+
+1. Start the practice service of the twin `robopaint-kaishu-yong-yam-i01-realtime-sim` (Embodied First Exam), where the
+   AI container can reach it, and give its address to the trial: `RW_PRACTICE_URL` for `scripts/run_trial.py`.
+2. The AI gets `instruction.with_sim.md` as its prompt instead of `instruction.md` (`run_trial.py` does this when
+   `RW_PRACTICE_URL` is set). It may practise on the twin for as long as it likes, within its time limit.
+3. Then the real clock: set the scene and press "Reset done" as in every trial; the live clock starts at the AI's first
+   request to the robot service. Once it has started, stop the practice service.
+4. After the trial, record its two times apart in the trial sheet's notes: `prep_s`, from the AI's first practice
+   request to its first request to the robot service (the `first_request` event), and `live_s`, the trial's
+   `agent_time_s`.
