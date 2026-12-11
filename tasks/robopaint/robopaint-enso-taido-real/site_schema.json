@@ -7,15 +7,15 @@
   "required": ["site", "robot", "brush", "paper", "dish", "cameras"],
   "properties": {
     "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
-      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-franka-1"}}},
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
     "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
       "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
       "gripper": {"type": "string", "maxLength": 80, "x-prompt": true, "description": "how the arm holds the brush"},
-      "home_pose": {"type": "string", "maxLength": 80, "description": "start pose, for the operator"},
+      "home_pose": {"type": "string", "maxLength": 100, "description": "start pose, for the operator"},
       "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
     "brush": {"type": "object", "additionalProperties": false, "required": ["tuft_mm", "tip_below_flange_mm", "source"], "properties": {
       "tuft_mm": {"type": "number", "minimum": 25, "maximum": 35, "x-unit": "mm", "x-prompt": true, "description": "free tuft length"},
-      "tip_below_flange_mm": {"type": "number", "minimum": 170, "maximum": 190, "x-unit": "mm", "description": "brush tip below the flange, along the flange axis"},
+      "tip_below_flange_mm": {"type": "number", "minimum": 285, "maximum": 305, "x-unit": "mm", "description": "brush tip below the gripper's mounting face (link `gripper`), along the brush axis"},
       "source": {"type": "string", "maxLength": 120, "description": "which brush"}}},
     "paper": {"type": "object", "additionalProperties": false, "required": ["surface_z_mm", "kind"], "properties": {
       "surface_z_mm": {"type": "number", "minimum": 0, "maximum": 1.5, "x-unit": "mm", "x-prompt": true, "description": "height of the main sheet's surface above the board top (measured)"},

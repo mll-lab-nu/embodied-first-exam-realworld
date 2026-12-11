@@ -1,0 +1,57 @@
+schema_version = "1.3"
+artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/protocol/robot_api.md §2)
+
+[task]
+name = "embodied-first-exam-realworld/robopaint-caoshu-zhen-real"
+description = "REAL ROBOT: RoboPaint brush calligraphy, the character 真 in cursive script in at most 3 strokes, on one I2RT YAM arm holding a Chinese brush. The AI talks to the robot service on the robot PC directly; the main sheet is scanned and scored, two blind judges check the strokes."
+keywords = ["robotics", "robopaint", "real-robot", "calligraphy", "brush", "i2rt-yam"]
+
+[metadata]
+task_type = "trajectory"
+simulator = "none"
+robot = "i2rt-yam-brush"
+family = "robopaint_caoshu_zhen"
+dynamics = "static"
+protocol = "eai-standard/3.0"
+end_judgement = "history"   # strokes and path rules count as they happen; the ink on the main sheet as the episode leaves it (SOP section 4)
+sim_twin = "embodied-first-exam/robopaint-caoshu-zhen-yam-i01-standard"   # the same YAM, brush and scene in simulation; every mode in [metadata.sim_twins], differences in ../README.md
+sim_twin_robot = "i2rt-yam"
+service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
+target_picture = "environment/target.png"   # copied into the AI container as /app/task/target.png
+
+[metadata.sim_twins]   # the simulated YAM twin in each mode of Embodied First Exam
+standard = "embodied-first-exam/robopaint-caoshu-zhen-yam-i01-standard"
+privileged = "embodied-first-exam/robopaint-caoshu-zhen-yam-i01-privileged"
+realtime = "embodied-first-exam/robopaint-caoshu-zhen-yam-i01-realtime"
+realtime_sim = "embodied-first-exam/robopaint-caoshu-zhen-yam-i01-realtime-sim"
+
+[verifier]
+timeout_sec = 600.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+# The agent's time is up: stop its processes so that no script keeps driving the robot. The robot service ends the
+# episode by itself at the time limit.
+[[verifier.collect]]
+service = "main"
+command = "kill -9 -1 2>/dev/null; exit 0"
+timeout_sec = 30
+
+[agent]
+timeout_sec = 3600.0
+network_mode = "allowlist"
+# model APIs, package registries, and the robot PC (scripts/make_task.py --out fills in its address from --spec-url)
+allowed_hosts = ["chatgpt.com", "*.chatgpt.com", "auth.openai.com", "api.openai.com", "*.openai.com", "api.anthropic.com", "*.anthropic.com", "pypi.org", "files.pythonhosted.org", "deb.debian.org", "security.debian.org", "<robot-pc-lan-address>"]
+
+[environment]
+build_timeout_sec = 900.0
+cpus = 2
+memory_mb = 8192
+storage_mb = 10240
+
+# The robot's MCP tools (docs/protocol/robot_api.md "MCP tools"): Harbor starts this server for the agent.
+[[environment.mcp_servers]]
+name = "efe-robot"
+transport = "stdio"
+command = "python3"
+args = ["/opt/tools/efe_mcp/server.py"]

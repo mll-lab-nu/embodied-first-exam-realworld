@@ -3,20 +3,27 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 
 [task]
 name = "embodied-first-exam-realworld/robopaint-enso-taido-real"
-description = "REAL ROBOT: RoboPaint one-stroke Zen brush circle (ensō, after Taidō Sōtō) in a single brush contact, on one Franka arm holding a Chinese brush. The AI talks to the robot service on the robot PC directly; the main sheet is scanned and scored, two blind judges check the stroke."
-keywords = ["robotics", "robopaint", "real-robot", "calligraphy", "enso", "brush", "franka"]
+description = "REAL ROBOT: RoboPaint one-stroke Zen brush circle (ensō, after Taidō Sōtō) in a single brush contact, on one I2RT YAM arm holding a Chinese brush. The AI talks to the robot service on the robot PC directly; the main sheet is scanned and scored, two blind judges check the stroke."
+keywords = ["robotics", "robopaint", "real-robot", "calligraphy", "enso", "brush", "i2rt-yam"]
 
 [metadata]
 task_type = "trajectory"
 simulator = "none"
-robot = "franka-fer-brush"
+robot = "i2rt-yam-brush"
 family = "robopaint_enso_taido"
 dynamics = "static"
 protocol = "eai-standard/3.0"
 end_judgement = "history"   # strokes and path rules count as they happen; the ink on the main sheet as the episode leaves it (SOP section 4)
-# sim_twin: none released (the ensō was solved in the RoboPaint simulation but is not a published task)
+sim_twin = "embodied-first-exam/robopaint-enso-taido-yam-i01-standard"   # the same YAM, brush and scene in simulation; every mode in [metadata.sim_twins], differences in ../README.md
+sim_twin_robot = "i2rt-yam"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 target_picture = "environment/target.png"   # copied into the AI container as /app/task/target.png
+
+[metadata.sim_twins]   # the simulated YAM twin in each mode of Embodied First Exam
+standard = "embodied-first-exam/robopaint-enso-taido-yam-i01-standard"
+privileged = "embodied-first-exam/robopaint-enso-taido-yam-i01-privileged"
+realtime = "embodied-first-exam/robopaint-enso-taido-yam-i01-realtime"
+realtime_sim = "embodied-first-exam/robopaint-enso-taido-yam-i01-realtime-sim"
 
 [verifier]
 timeout_sec = 600.0

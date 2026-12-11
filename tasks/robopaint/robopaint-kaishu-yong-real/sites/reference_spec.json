@@ -1,7 +1,7 @@
 {
  "protocol": "eai-standard/3.0",
  "simulator": "none",
- "robot": "franka-fer-brush",
+ "robot": "i2rt-yam",
  "control_hz": 20.0,
  "control_dt": 0.05,
  "max_chunk_s": 10.0,
@@ -311,74 +311,60 @@
  ],
  "action_types": {
   "joint_position": {
-   "dim": 8,
+   "dim": 6,
    "layout": [
-    "panda_joint1",
-    "panda_joint2",
-    "panda_joint3",
-    "panda_joint4",
-    "panda_joint5",
-    "panda_joint6",
-    "panda_joint7",
-    "gripper"
+    "joint1",
+    "joint2",
+    "joint3",
+    "joint4",
+    "joint5",
+    "joint6"
    ],
-   "units": "rad; gripper 0 = closed .. 1 = open, not executed: the gripper stays closed on the brush adapter",
+   "units": "rad, joint1..6; the gripper stays closed on the brush adapter for the whole trial and is not part of the action",
    "limits": {
-    "panda_joint1": [
-     -2.8973,
-     2.8973
+    "joint1": [
+     -2.61799,
+     3.14159
     ],
-    "panda_joint2": [
-     -1.7628,
-     1.7628
-    ],
-    "panda_joint3": [
-     -2.8973,
-     2.8973
-    ],
-    "panda_joint4": [
-     -3.0718,
-     -0.0698
-    ],
-    "panda_joint5": [
-     -2.8973,
-     2.8973
-    ],
-    "panda_joint6": [
-     -0.0175,
-     3.7525
-    ],
-    "panda_joint7": [
-     -2.8973,
-     2.8973
-    ],
-    "gripper": [
+    "joint2": [
      0.0,
-     1.0
+     3.66519
+    ],
+    "joint3": [
+     0.0,
+     3.14159
+    ],
+    "joint4": [
+     -1.69297,
+     1.5708
+    ],
+    "joint5": [
+     -1.5708,
+     1.5708
+    ],
+    "joint6": [
+     -2.0944,
+     2.0944
     ]
    },
    "velocity_limits": {
-    "panda_joint1": 2.175,
-    "panda_joint2": 2.175,
-    "panda_joint3": 2.175,
-    "panda_joint4": 2.175,
-    "panda_joint5": 2.61,
-    "panda_joint6": 2.61,
-    "panda_joint7": 2.61,
-    "gripper": 1.0
+    "joint1": 2.75,
+    "joint2": 2.75,
+    "joint3": 2.75,
+    "joint4": 6.25,
+    "joint5": 6.25,
+    "joint6": 6.25
    },
    "semantics": "absolute joint targets, rows dt apart (a whole multiple of control_dt), streamed at control_hz from the target in force: linear (default) or hold between rows"
   }
  },
  "proprio_layout": [
-  "panda_joint1",
-  "panda_joint2",
-  "panda_joint3",
-  "panda_joint4",
-  "panda_joint5",
-  "panda_joint6",
-  "panda_joint7",
-  "gripper",
+  "joint1",
+  "joint2",
+  "joint3",
+  "joint4",
+  "joint5",
+  "joint6",
   "brush_tip_x",
   "brush_tip_y",
   "brush_tip_z",
@@ -386,45 +372,43 @@
   "brush_tip_qx",
   "brush_tip_qy",
   "brush_tip_qz",
-  "panda_joint1_vel",
-  "panda_joint2_vel",
-  "panda_joint3_vel",
-  "panda_joint4_vel",
-  "panda_joint5_vel",
-  "panda_joint6_vel",
-  "panda_joint7_vel",
-  "panda_joint1_effort",
-  "panda_joint2_effort",
-  "panda_joint3_effort",
-  "panda_joint4_effort",
-  "panda_joint5_effort",
-  "panda_joint6_effort",
-  "panda_joint7_effort"
+  "joint1_vel",
+  "joint2_vel",
+  "joint3_vel",
+  "joint4_vel",
+  "joint5_vel",
+  "joint6_vel",
+  "joint1_effort",
+  "joint2_effort",
+  "joint3_effort",
+  "joint4_effort",
+  "joint5_effort",
+  "joint6_effort"
  ],
  "proprio_groups": {
   "joint_pos": [
    0,
-   8,
-   "rad (gripper: measured, 0 closed .. 1 open)"
+   6,
+   "rad, measured"
   ],
   "tcp_pose": [
-   8,
+   6,
    7,
    "m + quaternion wxyz, the brush tip in the world frame"
   ],
   "joint_vel": [
-   15,
-   7,
-   "rad/s"
+   13,
+   6,
+   "rad/s, measured"
   ],
   "joint_effort": [
-   22,
-   7,
+   19,
+   6,
    "N m (measured joint torque)"
   ]
  },
  "world": {
-  "frame": "x to the robot's right, y forward (away from the robot), z up; origin at the centre of the main sheet's place on the writing board, z = 0 at the board top; robot base at (0, -0.515, -0.02), facing +y",
+  "frame": "x to the robot's right, y forward (away from the robot), z up; origin at the centre of the main sheet's place on the writing board, z = 0 at the board top; robot base at (0, -0.3, 0.08), facing +y",
   "units": {
    "length": "m",
    "angle": "rad"
@@ -432,7 +416,7 @@
   "quaternion_order": "wxyz"
  },
  "budget": {
-  "reset": 0,
+  "reset": 3,
   "steps": 72000,
   "wall_clock_s": 3600.0,
   "clock": "time_s counts from your first request after the operator's Reset done (GET /message does not count); the episode ends when it reaches wall_clock_s"
@@ -502,19 +486,18 @@
  "kinematics": {
   "endpoint": "/kinematics",
   "joint_names": [
-   "panda_joint1",
-   "panda_joint2",
-   "panda_joint3",
-   "panda_joint4",
-   "panda_joint5",
-   "panda_joint6",
-   "panda_joint7",
-   "gripper"
+   "joint1",
+   "joint2",
+   "joint3",
+   "joint4",
+   "joint5",
+   "joint6"
   ],
   "frame": "world",
   "quaternion_order": "wxyz",
   "links": [
-   "brush_tip"
+   "brush_tip",
+   "gripper"
   ],
   "ik_targets": [
    "brush_tip"

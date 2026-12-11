@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "robopaint-xingshu-shan-real: the site slots",
+  "description": "The scene's values, one set for every lab: sites/reference.md, which scripts/make_task.py checks against this file. x-prompt = goes into the AI's prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "robot", "brush", "paper", "dish", "cameras"],
+  "properties": {
+    "site": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": {"type": "string", "maxLength": 40, "description": "site id, e.g. mylab-yam-1"}}},
+    "robot": {"type": "object", "additionalProperties": false, "required": ["model", "gripper", "home_pose"], "properties": {
+      "model": {"type": "string", "maxLength": 40, "x-prompt": true, "description": "arm model"},
+      "gripper": {"type": "string", "maxLength": 80, "x-prompt": true, "description": "how the arm holds the brush"},
+      "home_pose": {"type": "string", "maxLength": 100, "description": "start pose, for the operator"},
+      "notes": {"type": "string", "maxLength": 300, "x-prompt": true, "description": "robot notes for the AI that /spec cannot express (reviewed)"}}},
+    "brush": {"type": "object", "additionalProperties": false, "required": ["tuft_mm", "tip_below_flange_mm", "source"], "properties": {
+      "tuft_mm": {"type": "number", "minimum": 25, "maximum": 35, "x-unit": "mm", "x-prompt": true, "description": "free tuft length"},
+      "tip_below_flange_mm": {"type": "number", "minimum": 285, "maximum": 305, "x-unit": "mm", "description": "brush tip below the gripper's mounting face (link `gripper`), along the brush axis"},
+      "source": {"type": "string", "maxLength": 120, "description": "which brush"}}},
+    "paper": {"type": "object", "additionalProperties": false, "required": ["surface_z_mm", "kind"], "properties": {
+      "surface_z_mm": {"type": "number", "minimum": 0, "maximum": 1.5, "x-unit": "mm", "x-prompt": true, "description": "height of the main sheet's surface above the board top (measured)"},
+      "kind": {"type": "string", "maxLength": 80, "description": "paper of the main and practice sheets"}}},
+    "dish": {"type": "object", "additionalProperties": false, "required": ["inner_diameter_mm", "floor_mm", "ink_mm", "rim_mm"], "properties": {
+      "inner_diameter_mm": {"type": "number", "minimum": 40, "maximum": 56, "x-unit": "mm", "x-prompt": true, "description": "ink dish inner diameter"},
+      "floor_mm": {"type": "number", "minimum": 4, "maximum": 8, "x-unit": "mm", "description": "ink dish inner floor above the paper surface"},
+      "ink_mm": {"type": "number", "minimum": 7, "maximum": 9, "x-unit": "mm", "x-prompt": true, "description": "ink surface above the paper surface, at the ink line"},
+      "rim_mm": {"type": "number", "minimum": 9, "maximum": 12, "x-unit": "mm", "x-prompt": true, "description": "ink dish rim above the paper surface"}}},
+    "cameras": {"type": "object", "additionalProperties": false, "required": ["model", "canvas_height_mm"], "properties": {
+      "model": {"type": "string", "maxLength": 60, "description": "camera models"},
+      "canvas_height_mm": {"type": "number", "minimum": 500, "maximum": 700, "x-unit": "mm", "description": "canvas_cam height above the paper"}}}
+  },
+  "x-checks": [
+    {"expr": "dish.ink_mm - dish.floor_mm >= 1.5", "message": "at least 1.5 mm of ink in the dish"},
+    {"expr": "dish.rim_mm - dish.ink_mm >= 2", "message": "the dish rim at least 2 mm above the ink surface"}
+  ]
+}

@@ -5,11 +5,12 @@ A real {{ robot.model }} arm holds a Chinese writing brush ({{ robot.gripper }})
 Copy the target picture `/app/task/target.png` onto the main sheet with the brush and ink: the character 永 in regular
 script, **in at most 5 strokes**.
 
-1. Dip the brush in the ink dish; you may dip again before every stroke.
+1. The brush starts inked; dip it in the ink dish again whenever it needs more, as often as you like.
 2. Write each stroke as one continuous contact with the paper, pressing deeper where the stroke is wider, then lift.
 3. When the character is done, call `/finish`.
 
-The practice sheet is yours to try the brush on. Ink is permanent: nothing on the main sheet can be removed.
+The practice sheet is yours to try the brush on. Ink is permanent: nothing on the main sheet can be removed. After a
+reset the main and practice sheets are new and the brush is inked again.
 
 ## Goal
 After the episode the main sheet is dried and scanned, and the scan is compared with the target picture. The ink may
@@ -42,21 +43,22 @@ Directions: right = world +x (the robot's right); far = +y, away from the robot;
   clear of them.
 - **Target picture** `/app/task/target.png`: 1024 × 1024 px covering the whole main sheet (0.2219 mm per px); image
   top = the far edge, image left = the robot's left. Pixel (u, v) has its centre at x = (u + 0.5) × 0.22186 − 113.59,
-  y = 113.59 − (v + 0.5) × 0.22186. The character fills a 96 mm square in the middle of the sheet; its strokes are
-  3 to 9 mm wide. Its licence: `/app/task/NOTICE-exemplar.md`.
+  y = 113.59 − (v + 0.5) × 0.22186. The character lies within x −38 to 42 and y −40 to 42. Its licence:
+  `/app/task/NOTICE-exemplar.md`.
 - **Practice sheet** (not scored): 99.4 mm (x) × 227.2 mm (y), 22 mm to the right of the main sheet.
 - **Ink dish**: round, {{ dish.inner_diameter_mm }} mm across inside, centred at (−150, 0). The ink surface is
   {{ dish.ink_mm }} mm above the paper; the rim is at most {{ dish.rim_mm }} mm above it. The brush loads ink when
   its tip is inside the dish and below the ink surface.
-- **Brush**: free tuft {{ brush.tuft_mm }} mm long, clean at the start (dry, or damp with water). `tcp_pose` in the
-  state and the `/kinematics` link `brush_tip` are the tip of the unbent tuft, brush pointing down.
+- **Brush**: free tuft {{ brush.tuft_mm }} mm long, inked at the start of every episode. `tcp_pose` in the state and
+  the `/kinematics` link `brush_tip` are the tip of the unbent tuft, brush pointing down.
 - **Brush model** (the simulation's, which this brush is calibrated to): with the tip pressed p mm below the paper
   surface, the mark is about 1.187 × p − 0.3 mm wide (4 mm → 4.4 mm, 8 mm → 9.2 mm, 10 mm → 11.6 mm), and no wider
   beyond p = 15 mm (about 17.5 mm). A real brush differs a little; the practice sheet is there to check it.
 - **Press limit**: the tip may not go more than 16 mm below the paper surface (the handle reaches the paper at about
-  30 mm). A row that goes deeper is refused like a row outside the safe area (`meta.stopped`). The arm's flange must also
-  stay at least {{ brush.tip_below_flange_mm - 40 }} mm above the board top, so keep the brush near vertical when it is low.
+  30 mm). A row that goes deeper is refused like a row outside the safe area (`meta.stopped`). The gripper's mounting
+  face (`/kinematics` link `gripper`) must also stay at least {{ brush.tip_below_flange_mm - 40 }} mm above the board
+  top, so keep the brush near vertical when it is low.
 - **Long strokes**: one `/submit` runs at most 10 s of motion. A stroke that takes longer needs several calls in a
   row; between them the robot holds the brush still on the paper, where the ink keeps spreading. Plan the whole
   stroke first and send its calls one right after the other.
-- The 8th value of each action row (gripper) is not executed: the gripper stays closed on the brush.
+- The gripper is not part of the action: it stays closed on the brush adapter for the whole trial.

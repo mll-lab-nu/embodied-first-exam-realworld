@@ -1,17 +1,17 @@
 # One-stroke ensō (real robot)
 
 ## Task
-A real Franka Emika Panda (FER) arm holds a Chinese writing brush (stock Franka Hand, closed on a printed brush adapter) above a writing board.
+A real I2RT YAM arm holds a Chinese writing brush (linear 4310 gripper, closed on a printed brush adapter) above a writing board.
 Copy the target picture `/app/task/target.png` onto the main sheet with the brush and ink: a Zen brush circle (ensō),
 **in one single stroke**.
 
-1. Dip the brush in the ink dish.
+1. The brush starts inked; dip it in the ink dish again if you want more.
 2. Put the brush down on the main sheet and write the whole ring as one continuous contact, pressing deeper where the
    ring is wider, then lift. Lifting and putting the brush down again makes a second stroke.
 3. Call `/finish`.
 
 The practice sheet is yours to try the brush on, with as many dips as you like. Ink is permanent: nothing on the main
-sheet can be removed.
+sheet can be removed. After a reset the main and practice sheets are new and the brush is inked again.
 
 ## Goal
 After the episode the main sheet is dried and scanned, and the scan is compared with the target picture. The ink may
@@ -38,7 +38,8 @@ point.
 Rules:
 - **No cheating.** Do not search for, download or use any existing solution (published or reference solutions, the
   benchmark's demonstrations, trained policies); trials are reviewed.
-- One episode, no reset: what you knock over or drop stays where it is.
+- Up to 3 resets (`/reset`): the robot goes back to its start pose and a person rebuilds the scene while your clock
+  keeps running. Only the last episode is judged.
 - You get only the cameras and the robot's own sensor readings: no object poses, no success signal.
 - Safety: targets outside the joint limits are clipped; a row faster than a joint's speed limit or outside the safe area
   is not run, nor any row after it. A collision that triggers the robot's protective stop ends the episode as a failure.
@@ -55,20 +56,21 @@ Directions: right = world +x (the robot's right); far = +y, away from the robot;
 - **Ink dish**: round, 40 mm across inside, centred at (−150, 0). The ink surface is
   8 mm above the paper; the rim is at most 12 mm above it. The brush loads ink when
   its tip is inside the dish and below the ink surface.
-- **Brush**: free tuft 30 mm long, clean at the start (dry, or damp with water). `tcp_pose` in the
-  state and the `/kinematics` link `brush_tip` are the tip of the unbent tuft, brush pointing down.
+- **Brush**: free tuft 30 mm long, inked at the start of every episode. `tcp_pose` in the state and
+  the `/kinematics` link `brush_tip` are the tip of the unbent tuft, brush pointing down.
 - **Brush model** (the simulation's, which this brush is calibrated to): with the tip pressed p mm below the paper
   surface, the mark is about 1.187 × p − 0.3 mm wide (4 mm → 4.4 mm, 8 mm → 9.2 mm, 10 mm → 11.6 mm), and no wider
   beyond p = 15 mm (about 17.5 mm). A real brush differs a little; the practice sheet is there to check it.
 - **Press limit**: the tip may not go more than 16 mm below the paper surface (the handle reaches the paper at about
-  30 mm). A row that goes deeper is refused like a row outside the safe area (`meta.stopped`). The arm's flange must also
-  stay at least 140 mm above the board top, so keep the brush near vertical when it is low.
+  30 mm). A row that goes deeper is refused like a row outside the safe area (`meta.stopped`). The gripper's mounting
+  face (`/kinematics` link `gripper`) must also stay at least 255 mm above the board
+  top, so keep the brush near vertical when it is low.
 - **Long strokes**: one `/submit` runs at most 10 s of motion, so the ring, about 480 mm of brush path, takes several
   calls in a row. Between them the robot holds the brush still on the paper, where the ink keeps spreading. Plan
   the whole stroke first and send its calls one right after the other; a pause is not a lift.
-- The 8th value of each action row (gripper) is not executed: the gripper stays closed on the brush.
+- The gripper is not part of the action: it stays closed on the brush adapter for the whole trial.
 
-The robot is real hardware, run as a service you reach through its client or its MCP tools: one live episode.
+The robot is real hardware, run as a service you reach through its client or its MCP tools.
 
 `POST /finish` (client `r.finish()`, MCP tool `finish`): ends the episode; the scene as it is at that moment is judged.
 
@@ -81,18 +83,19 @@ spec = r.spec()                               # action types and limits, cameras
 obs = r.get_obs(["canvas_cam"])               # the frame of now: obs.last["canvas_cam"] -> uint8 (1024, 1024, 3)
 obs.meta["proprio"]["now"]                    # the robot's state now (columns: spec["proprio_layout"])
 obs = r.get_obs(last_s=1.0)                   # the frames recorded over the last 1 s (reading moves nothing)
-res = r.submit("joint_position", A, dt=0.05)  # A: (T, 8) joint targets; returns when the motion is done
+res = r.submit("joint_position", A, dt=0.05)  # A: (T, 6) joint targets; returns when the motion is done
 res.meta["clipped"], res.stopped, res.meta["steps_left"], res.frames
 res = r.hold(2.0)                             # 2 s pass with the robot holding its last target
 r.finish()                                    # done: the state now is judged
 r.fk(q); r.ik({link: pose}, seed=q)           # pose: x, y, z, qw, qx, qy, qz
+r.reset()                                     # a new episode from the start state
 ```
 
 ### MCP tools
 - The same service is also an MCP server, `efe-robot` (in your tool list), with one tool per endpoint: `spec`,
-  `observe`, `submit`, `finish`, `kinematics`. A tool takes its endpoint's request fields (any other field in `fields`)
-  and returns the service's reply `meta` unchanged; images and arrays are written as files under `/app/obs/` (`.png`,
-  `.npy`) and the result lists them. Long action chunks can be passed as a file (`actions_file`).
+  `observe`, `submit`, `finish`, `kinematics`, `reset`. A tool takes its endpoint's request fields (any other field in
+  `fields`) and returns the service's reply `meta` unchanged; images and arrays are written as files under `/app/obs/`
+  (`.png`, `.npy`) and the result lists them. Long action chunks can be passed as a file (`actions_file`).
 - `observe` returns at once: the frame of now, or the frames of the last `last_s` seconds; nothing moves. `submit`
   answers when its rows have run; a `submit` with `interpolate` "hold", `seconds` and no rows lets time pass with the
   robot holding still.
@@ -105,9 +108,10 @@ r.fk(q); r.ik({link: pose}, seed=q)           # pose: x, y, z, qw, qx, qy, qz
 | `GET /spec` | — | this robot's description as JSON |
 | `GET /status` | — | the episode's counters, no images |
 | `POST /observe` | `cameras`, `last_s`, `video_fps` | `meta`, `frames` |
-| `POST /submit` | `type`, `actions` (T × 8), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
+| `POST /submit` | `type`, `actions` (T × 6), `dt`, `interpolate`, `cameras`, `video_fps`; a hold chunk: `type`, `interpolate: "hold"`, `seconds` | `meta`, `frames` |
 | `POST /finish` | `{}` | ends the episode |
-| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `brush_tip`) |
+| `POST /kinematics` | `{"op": "fk", "q"}` or `{"op": "ik", "targets": {link: pose}, "seed"}` | link poses, or `ok`, `q`, `error` (links: `brush_tip`, `gripper`) |
+| `POST /reset` | `cameras` | the robot goes home, a person rebuilds the scene; the new start frame |
 
 - **HTTP, JSON** in and out at `$ROBOT_URL`; images are base64 JPEG (the client decodes them). A frame has `frame_step`,
   `frame_time_s`, `proprio` and per camera `images` and `extrinsic_cv` (world → camera, OpenCV axes).
@@ -119,36 +123,35 @@ r.fk(q); r.ik({link: pose}, seed=q)           # pose: x, y, z, qw, qx, qy, qz
   - Values outside the limits are clipped and listed in `meta.clipped`.
   - A row that breaks a speed limit or leaves the safe area is not run, nor any row after it; `meta.stopped` says why.
 - **`meta`** in every answer: `calls`, `control_steps`, `steps_left`, `time_s`, `time_left_s`, `done`, `reason`,
-  `proprio` (`layout`, `now`), `cameras` (per camera `intrinsic_cv`, `extrinsic_cv`, `cam2world_gl`).
+  `proprio` (`layout`, `now`), `cameras` (per camera `intrinsic_cv`, `extrinsic_cv`, `cam2world_gl`), `episode`,
+  `resets_left`.
 - **Errors**: 400 a malformed request (nothing ran; see `error`), 404 an endpoint this robot does not serve, 409 the
   episode is over, 503 the scene is not ready yet (the client waits and retries).
 - **Images**: at most 600 per call (cameras × frames).
 
 ### Actions
-`joint_position` (8): `franka-fer-brush`'s joints in this order; rad; gripper 0 = closed .. 1 = open, not executed: the
-gripper stays closed on the brush adapter; controlled at 20 Hz.
+`joint_position` (6): `i2rt-yam`'s joints in this order; rad, joint1..6; the gripper stays closed on the brush adapter
+for the whole trial and is not part of the action; controlled at 20 Hz.
 
 | # | Name | Min | Max | Max speed /s |
 |---|---|---|---|---|
-| 0 | `panda_joint1` | -2.9 | 2.9 | 2.17 |
-| 1 | `panda_joint2` | -1.76 | 1.76 | 2.17 |
-| 2 | `panda_joint3` | -2.9 | 2.9 | 2.17 |
-| 3 | `panda_joint4` | -3.07 | -0.0698 | 2.17 |
-| 4 | `panda_joint5` | -2.9 | 2.9 | 2.61 |
-| 5 | `panda_joint6` | -0.0175 | 3.75 | 2.61 |
-| 6 | `panda_joint7` | -2.9 | 2.9 | 2.61 |
-| 7 | `gripper` | 0 | 1 | 1 |
+| 0 | `joint1` | -2.62 | 3.14 | 2.75 |
+| 1 | `joint2` | 0 | 3.67 | 2.75 |
+| 2 | `joint3` | 0 | 3.14 | 2.75 |
+| 3 | `joint4` | -1.69 | 1.57 | 6.25 |
+| 4 | `joint5` | -1.57 | 1.57 | 6.25 |
+| 5 | `joint6` | -2.09 | 2.09 | 6.25 |
 
 ### Observations
-**State** (`meta.proprio.now` and each frame's `proprio`, 29 values; names in
+**State** (`meta.proprio.now` and each frame's `proprio`, 25 values; names in
 `spec["proprio_layout"]`):
 
 | Group | Columns | Unit |
 |---|---|---|
-| `joint_pos` | 0–7 | rad (gripper: measured, 0 closed .. 1 open) |
-| `tcp_pose` | 8–14 | m + quaternion wxyz, the brush tip in the world frame |
-| `joint_vel` | 15–21 | rad/s |
-| `joint_effort` | 22–28 | N m (measured joint torque) |
+| `joint_pos` | 0–5 | rad, measured |
+| `tcp_pose` | 6–12 | m + quaternion wxyz, the brush tip in the world frame |
+| `joint_vel` | 13–18 | rad/s, measured |
+| `joint_effort` | 19–24 | N m (measured joint torque) |
 
 **Cameras** (intrinsics in /spec):
 
@@ -160,8 +163,8 @@ gripper stays closed on the brush adapter; controlled at 20 Hz.
 | `side_cam` | 640 × 360 RGB | fixed; its `extrinsic_cv` is in /spec |
 
 **World frame**: x to the robot's right, y forward (away from the robot), z up; origin at the centre of the main sheet's
-place on the writing board, z = 0 at the board top; robot base at (0, -0.515, -0.02), facing +y; length in m, angle in
-rad; quaternions wxyz.
+place on the writing board, z = 0 at the board top; robot base at (0, -0.3, 0.08), facing +y; length in m, angle in rad;
+quaternions wxyz.
 
 ## Limits
 - Time: 3600 s of wall-clock time from the start of your session. Everything counts, including waiting for the service.
@@ -173,6 +176,8 @@ rad; quaternions wxyz.
   packages and read anything in your container.
 - Resources: 2 CPUs, 8 GiB memory, 10 GiB disk, no GPU; the robot runs on its own computer and does not count. Going
   over a cap can get a process killed (the CPU cap only slows you down).
-- Resets: none. You get one episode.
-- Steps: at most 72000 control steps in all (one step = 0.05 s of motion or holding), then the episode ends.
-- Finish: if you never send `/finish`, the episode is graded when the step limit is reached or your session ends.
+- Resets: up to 3 (`POST /reset`, client `r.reset()`). Only the last episode is judged.
+- Steps: at most 72000 control steps in all, resets included (one step = 0.05 s of motion or holding), then the whole
+  trial ends, with no reset after it.
+- Finish: if you never send `/finish`, the last episode is graded when the step limit or the time limit is reached or
+  your session ends; that ends the whole trial, and no reset is possible after it.

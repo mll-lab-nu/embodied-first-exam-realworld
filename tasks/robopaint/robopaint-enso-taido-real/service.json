@@ -2,7 +2,7 @@
   "name": "robopaint-enso-taido-real",
   "time_limit_s": 3600,
   "step_limit": 72000,
-  "resets": 0,
+  "resets": 3,
   "max_chunk_s": 10,
   "max_frames_per_call": 600,
   "cameras": [
