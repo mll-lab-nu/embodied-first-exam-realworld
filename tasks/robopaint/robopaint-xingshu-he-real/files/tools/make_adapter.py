@@ -85,7 +85,9 @@ a2.text(0, D / 2 + 3, f"bore Ø {bore:g} through (handle Ø + 0.2)", ha="center"
 for sx in (-1, 1):
     a2.add_patch(Rectangle((sx * W / 2 - (5 if sx > 0 else -0) - (0 if sx > 0 else 5) + (5 if sx > 0 else 0), -9), 5 * 0 + 4, 18, color="#c9c9c9"))
 a2.text(0, -D / 2 - 15, "fingers close on the two 24 x 30 faces", ha="center", fontsize=8.5)
-notes = ("Print: PLA or PETG, 100 % infill, bore vertical.\n"
+notes = ("Print: PLA, bore vertical; 0.4 mm nozzle, 0.2 mm layers,\n"
+         "3 walls, 4 top and bottom layers, 5 % gyroid infill.\n"
+         "Weigh it: 5–7 g (the simulation models 6 g).\n"
          "Brush: used whole (220 mm); glue (epoxy) with the handle\n"
          "end 40 mm above the top face, brush axis = bore axis.\n"
          "Mark the top edge of one finger face; seat the block\n"

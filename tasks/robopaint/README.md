@@ -44,7 +44,7 @@ What every task shares:
   1: 30 mm tuft, 190 mm handle), the tip 295 mm below the gripper's mounting face. The grip is a steady 8–12 N, as the
   simulation's squeeze of 12 N: I2RT publishes no rated gripping force, so its SDK force limit is set to 12 N
   (`limit_gripper_force=12.0`, not the default 50.0) and checked with a force gauge (SOP §2). Brush and adapter weigh
-  about 31 g, about 1.5 % of the YAM's nominal payload of 2 kg. The simulated twins model the same arm, gripper force,
+  about 21 g (brush 15 g, printed adapter about 6 g): about 1 % of the YAM's nominal payload of 2 kg. The simulated twins model the same arm, gripper force,
   adapter and brush. Each real brush is calibrated (TCP, width curve, ink load; SOP §2) to the simulation's brush model
   (mark width about 1.187 × press − 0.3 mm, no wider beyond a 15 mm press).
 - **Scene.** The suite's sheets, ink and target pictures, on a 600 × 400 mm writing board that the YAM reaches with
