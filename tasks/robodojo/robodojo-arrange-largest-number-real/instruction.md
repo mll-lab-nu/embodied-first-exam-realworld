@@ -1,7 +1,7 @@
 # Arrange the largest number (real robot)
 
 ## Task
-Two real ARX X5 arms, each with a parallel two-finger gripper, stand at a table.
+Two real I2RT YAM arms, each with a linear_4310 parallel two-finger gripper, stand side by side at a table.
 
 Digit blocks lie on the table, and a row of mats lies across it. Place the blocks on the mats so that, read from left
 to right, they form the largest possible number: the largest digit on the leftmost mat, the smallest on the rightmost.
@@ -39,6 +39,8 @@ Rules:
   is not run, nor any row after it. A collision that triggers the robot's protective stop ends the episode as a failure.
 
 ## Robot Interface
+The grippers open from 0 to about 95 mm and squeeze with only about 12 N. At the start pose all 12 arm joints are at 0 rad: each arm is folded near its base, its gripper pointing forward about 0.19 m above the table and open.
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Digit blocks**: four or five blue numerals cut out of plastic, each a different digit, up to 5.3 cm
   tall, 2 to 5 cm wide and 1.5 cm thick. They lie flat and face up on the near half of the table,
@@ -105,24 +107,24 @@ r.fk(q); r.ik({link: pose}, seed=q)           # pose: x, y, z, qw, qx, qy, qz
 - **Images**: at most 600 per call (cameras × frames).
 
 ### Actions
-`joint_position` (14): `arx-x5-bimanual`'s joints in this order; rad; grippers 0 = closed .. 1 = open; controlled at 25
-Hz.
+`joint_position` (14): `i2rt-yam-bimanual`'s joints in this order; rad; grippers 0 = closed .. 1 = open; controlled at
+25 Hz.
 
 | # | Name | Min | Max | Max speed /s |
 |---|---|---|---|---|
-| 0 | `left_joint1` | -2.6 | 2.6 | 2 |
-| 1 | `left_joint2` | -0.6 | 2.9 | 2 |
-| 2 | `left_joint3` | -1.2 | 2.9 | 2 |
-| 3 | `left_joint4` | -1.9 | 1.9 | 3 |
-| 4 | `left_joint5` | -1.6 | 1.6 | 3 |
-| 5 | `left_joint6` | -3.1 | 3.1 | 3 |
+| 0 | `left_joint1` | -2.62 | 3.05 | 2 |
+| 1 | `left_joint2` | 0 | 3.67 | 2 |
+| 2 | `left_joint3` | 0 | 3.67 | 2 |
+| 3 | `left_joint4` | -1.57 | 1.57 | 3 |
+| 4 | `left_joint5` | -1.57 | 1.57 | 3 |
+| 5 | `left_joint6` | -2.09 | 2.09 | 3 |
 | 6 | `left_gripper` | 0 | 1 | 2 |
-| 7 | `right_joint1` | -2.6 | 2.6 | 2 |
-| 8 | `right_joint2` | -0.6 | 2.9 | 2 |
-| 9 | `right_joint3` | -1.2 | 2.9 | 2 |
-| 10 | `right_joint4` | -1.9 | 1.9 | 3 |
-| 11 | `right_joint5` | -1.6 | 1.6 | 3 |
-| 12 | `right_joint6` | -3.1 | 3.1 | 3 |
+| 7 | `right_joint1` | -2.62 | 3.05 | 2 |
+| 8 | `right_joint2` | 0 | 3.67 | 2 |
+| 9 | `right_joint3` | 0 | 3.67 | 2 |
+| 10 | `right_joint4` | -1.57 | 1.57 | 3 |
+| 11 | `right_joint5` | -1.57 | 1.57 | 3 |
+| 12 | `right_joint6` | -2.09 | 2.09 | 3 |
 | 13 | `right_gripper` | 0 | 1 | 2 |
 
 ### Observations
@@ -146,9 +148,9 @@ Hz.
 | `cam_left_wrist` | 640 × 480 RGB | on `left_link6`; its pose comes with every frame (`extrinsic_cv`) |
 | `cam_right_wrist` | 640 × 480 RGB | on `right_link6`; its pose comes with every frame (`extrinsic_cv`) |
 
-**World frame**: x right (from the left arm to the right arm), y forward (away from the arms), z up; table top at z =
-0.765; arm bases at (-0.3, -0.45, 0.765) and (0.3, -0.45, 0.765), both facing +y; length in m, angle in rad; quaternions
-wxyz.
+**World frame**: x right (from the left arm to the right arm), y forward (away from the arms), z up; z = 0 at the table
+top; arm bases on the table top at (-0.3, -0.45, 0) and (0.3, -0.45, 0), both facing +y; length in m, angle in rad;
+quaternions wxyz.
 
 ## Limits
 - Time: 3600 s of wall-clock time from the start of your session. Everything counts, including waiting for the service.

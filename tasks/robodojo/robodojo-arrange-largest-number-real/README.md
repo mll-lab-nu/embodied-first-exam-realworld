@@ -4,14 +4,14 @@
 |---|---|
 | Task ID | `robodojo-arrange-largest-number-real` |
 | Benchmark | [RoboDojo](https://github.com/RoboDojo-Benchmark/RoboDojo) (Chen et al., 2026), upstream `RoboDojo-Benchmark/RoboDojo@cb2a37d` |
-| Robot | Two ARX X5 arms (6 joints each, parallel two-finger grippers) at a table, or any two-arm robot that meets SOP §2 |
+| Robot | Two I2RT YAM arms (6 joints each, linear_4310 parallel two-finger grippers) side by side at a table, or any two-arm robot that meets SOP §2 |
 | Mode | real |
 | Instance | `arrange_largest_number`, 10 initial conditions (`files/ic_table.csv`) |
 | Time limit | 1 h |
 | Reference solution | None |
 
 ## Task
-Two real ARX X5 arms, each with a parallel two-finger gripper, stand at a table.
+Two real I2RT YAM arms, each with a linear_4310 parallel two-finger gripper, stand side by side at a table.
 
 Digit blocks lie on the table, and a row of mats lies across it. Place the blocks on the mats so that, read from left
 to right, they form the largest possible number: the largest digit on the leftmost mat, the smallest on the rightmost.
@@ -61,6 +61,6 @@ The operator's procedure is [SOP.md](SOP.md); the scene's values are in [sites/r
 files for the operator and the judges, with their sources, are listed in [files/README.md](files/README.md).
 
 ## License
-The task follows RoboDojo's `arrange_largest_number` (MIT License). The numeral, mat and wrist-mount models, the layouts
-and the simulation image come from the RoboDojo assets (Hugging Face `RoboDojo-Benchmark/RoboDojo`, Apache License 2.0);
+The task follows RoboDojo's `arrange_largest_number` (MIT License). The numeral and mat models, the layouts and the
+simulation image come from the RoboDojo assets (Hugging Face `RoboDojo-Benchmark/RoboDojo`, Apache License 2.0);
 everything else in this folder is under this repository's MIT licence ([files/README.md](files/README.md)).

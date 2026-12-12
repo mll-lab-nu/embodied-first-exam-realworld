@@ -3,20 +3,27 @@ artifacts = ["/app/output/"]   # the trial's records stay on the robot PC (docs/
 
 [task]
 name = "embodied-first-exam-realworld/robodojo-swap-blocks-real"
-description = "REAL ROBOT: RoboDojo swap_blocks on two arms. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
-keywords = ["robotics", "robodojo", "real-robot", "bimanual", "arx-x5"]
+description = "REAL ROBOT: RoboDojo swap_blocks on two I2RT YAM arms. The AI talks to the robot service on the robot PC directly; two blind judges score the recordings."
+keywords = ["robotics", "robodojo", "real-robot", "bimanual", "i2rt-yam"]
 
 [metadata]
 task_type = "trajectory"
 simulator = "none"
-robot = "arx-x5-bimanual"
+robot = "i2rt-yam-bimanual"
 family = "swap_blocks"
 dynamics = "static"
 protocol = "eai-standard/3.0"
 end_judgement = "history"
-sim_twin = "embodied-first-exam/robodojo-swap-blocks-i00-standard"
+sim_twin = "embodied-first-exam/robodojo-yam-swap-blocks-i00-standard"   # two YAM arms in simulation; every mode below, differences in ../README.md
+sim_twin_robot = "i2rt-yam-bimanual"
 service_config = "service.json"   # time limit, steps, resets, cameras: read by the robot service
 initial_conditions = "files/ic_table.csv"
+
+[metadata.sim_twins]   # the simulated YAM twin in each mode of Embodied First Exam
+standard = "embodied-first-exam/robodojo-yam-swap-blocks-i00-standard"
+privileged = "embodied-first-exam/robodojo-yam-swap-blocks-i00-privileged"
+realtime = "embodied-first-exam/robodojo-yam-swap-blocks-i00-realtime"
+realtime_sim = "embodied-first-exam/robodojo-yam-swap-blocks-i00-realtime-sim"
 
 [verifier]
 timeout_sec = 600.0

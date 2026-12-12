@@ -1,8 +1,7 @@
 # Cover blocks (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
-{{ robot.notes }}
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand side by side at a table.
 
 1. Cover the three blocks with the three cups, one at a time: left block first, then middle, then right.
 2. Remember which colour is under which cup. Once covered, the colours are hidden.
@@ -35,6 +34,8 @@ The judges look for these six states, in this order:
 The judges decide from the recordings after the episode.
 
 ## Robot Interface
+{{ robot.notes }}
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Blocks**: three {{ blocks.size_mm }} mm cubes, one red, one green, one blue, in a left-to-right row on the near half of
   the table, {{ blocks.spacing_mm / 10 }} cm apart. The colour order changes between trials. *Left*, *middle* and *right* mean the places at the start.

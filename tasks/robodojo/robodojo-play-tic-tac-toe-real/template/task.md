@@ -1,8 +1,7 @@
 # Play tic-tac-toe (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
-{{ robot.notes }}
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand side by side at a table.
 
 Play tic-tac-toe as the first player against a person, and fill the board together: you place your five rings, the
 person places their four crosses, until all nine cells hold a piece. Winning is not required.
@@ -35,6 +34,8 @@ Rules:
 - **Hands off**: never move an arm away from its start pose while the person's hand is over the table.
 
 ## Robot Interface
+{{ robot.notes }}
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Board**: a black square board, {{ 3 * board.cell_mm / 10 }} cm across and {{ board.thickness_mm / 10 }} cm thick, fixed to the
   table in the middle, just in front of the centre. Yellow lines divide it into a 3 × 3 grid of square cells,

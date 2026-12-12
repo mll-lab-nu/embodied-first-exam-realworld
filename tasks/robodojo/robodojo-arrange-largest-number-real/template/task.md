@@ -1,8 +1,7 @@
 # Arrange the largest number (real robot)
 
 ## Task
-Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand at a table.
-{{ robot.notes }}
+Two real {{ robot.model }} arms, each with a {{ robot.gripper }}, stand side by side at a table.
 
 Digit blocks lie on the table, and a row of mats lies across it. Place the blocks on the mats so that, read from left
 to right, they form the largest possible number: the largest digit on the leftmost mat, the smallest on the rightmost.
@@ -30,6 +29,8 @@ All of these hold when the episode ends:
 The judges decide from the recordings after the episode.
 
 ## Robot Interface
+{{ robot.notes }}
+
 Directions: left/right = world −x/+x; front = +y, away from the arms.
 - **Digit blocks**: four or five {{ digits.colour }} numerals cut out of plastic, each a different digit, up to {{ digits.height_mm / 10 }} cm
   tall, 2 to 5 cm wide and {{ digits.thickness_mm / 10 }} cm thick. They lie flat and face up on the near half of the table,
